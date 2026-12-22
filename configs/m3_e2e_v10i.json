@@ -1,0 +1,267 @@
+{
+  "seed": 73521,
+  "environments": 100,
+  "threads": 8,
+  "episode_steps": 1000,
+  "rollout_steps": 50,
+  "action_scale_rad": [
+    0.25,
+    0.45,
+    0.5,
+    0.85,
+    0.65,
+    0.45,
+    0.35,
+    0.45,
+    0.5,
+    0.85,
+    0.65,
+    0.45,
+    0.35
+  ],
+  "learning_rate": 0.00015,
+  "min_lr": 6e-06,
+  "max_lr": 0.0003,
+  "target_kl": 0.01,
+  "discount": 0.99,
+  "gae_lambda": 0.95,
+  "clip": 0.2,
+  "epochs": 4,
+  "minibatches": 8,
+  "value_cost": 0.5,
+  "entropy_cost": 0.001,
+  "mirror_weight": 0.5,
+  "max_grad_norm": 1.0,
+  "evaluation_interval": 50,
+  "checkpoint_interval": 25,
+  "evaluation_seeds": [
+    61003,
+    61031,
+    61057,
+    62011
+  ],
+  "curriculum_pass_rate": 0.75,
+  "curriculum_patience": 2,
+  "curriculum": [
+    {
+      "name": "walk_020",
+      "speeds": [
+        0.2
+      ],
+      "profiles": [
+        "nominal"
+      ],
+      "cycle_probability": 0.0,
+      "gate_speed": 0.2,
+      "gate_mode": "std"
+    },
+    {
+      "name": "walk_025",
+      "speeds": [
+        0.2,
+        0.25,
+        0.25
+      ],
+      "profiles": [
+        "nominal"
+      ],
+      "cycle_probability": 0.0,
+      "gate_speed": 0.25,
+      "gate_mode": "std",
+      "gate_speeds": [
+        0.25
+      ]
+    },
+    {
+      "name": "walk_030",
+      "speeds": [
+        0.2,
+        0.25,
+        0.3,
+        0.3
+      ],
+      "profiles": [
+        "nominal"
+      ],
+      "cycle_probability": 0.0,
+      "gate_speed": 0.3,
+      "gate_mode": "std",
+      "gate_speeds": [
+        0.25,
+        0.3
+      ]
+    },
+    {
+      "name": "walk_035",
+      "speeds": [
+        0.2,
+        0.25,
+        0.3,
+        0.35,
+        0.35
+      ],
+      "profiles": [
+        "nominal"
+      ],
+      "cycle_probability": 0.0,
+      "gate_speed": 0.35,
+      "gate_mode": "std",
+      "gate_speeds": [
+        0.25,
+        0.3,
+        0.35
+      ]
+    },
+    {
+      "name": "walk_0375",
+      "speeds": [
+        0.2,
+        0.25,
+        0.3,
+        0.35,
+        0.375,
+        0.375
+      ],
+      "profiles": [
+        "nominal"
+      ],
+      "cycle_probability": 0.0,
+      "gate_speed": 0.375,
+      "gate_mode": "std",
+      "gate_speeds": [
+        0.25,
+        0.3,
+        0.35,
+        0.375
+      ]
+    },
+    {
+      "name": "walk_040",
+      "speeds": [
+        0.2,
+        0.25,
+        0.3,
+        0.35,
+        0.35,
+        0.4,
+        0.4
+      ],
+      "profiles": [
+        "nominal"
+      ],
+      "cycle_probability": 0.0,
+      "gate_speed": 0.4,
+      "gate_mode": "std",
+      "gate_speeds": [
+        0.25,
+        0.3,
+        0.35,
+        0.4
+      ]
+    },
+    {
+      "name": "stop_restart",
+      "speeds": [
+        0.0,
+        0.2,
+        0.25,
+        0.3,
+        0.35,
+        0.35,
+        0.4
+      ],
+      "profiles": [
+        "nominal"
+      ],
+      "cycle_probability": 1.0,
+      "gate_speed": 0.35,
+      "gate_mode": "cycle",
+      "gate_speeds": [
+        0.25,
+        0.3,
+        0.35,
+        0.4
+      ]
+    },
+    {
+      "name": "robust",
+      "speeds": [
+        0.0,
+        0.2,
+        0.25,
+        0.3,
+        0.35,
+        0.35,
+        0.4
+      ],
+      "profiles": [
+        "nominal",
+        "delay",
+        "bias",
+        "mount",
+        "friction",
+        "backlash",
+        "drop",
+        "low_voltage",
+        "weak_drive",
+        "impact"
+      ],
+      "cycle_probability": 0.5,
+      "gate_speed": 0.35,
+      "gate_mode": "cycle",
+      "gate_speeds": [
+        0.25,
+        0.3,
+        0.35,
+        0.4
+      ]
+    }
+  ],
+  "reward": {
+    "tracking": 4.5,
+    "progress": 2.0,
+    "lateral": 1.0,
+    "path": 1.0,
+    "heading": 1.0,
+    "upright": 0.5,
+    "clearance": 0.5,
+    "slip": 0.3,
+    "action_rate": 0.18,
+    "energy": 0.02,
+    "saturation": 15.0,
+    "impact": 35.0,
+    "collision": 0.6,
+    "termination": 3.0,
+    "stall": 0.35,
+    "balance": 1.0,
+    "single_support": 0.6,
+    "alternating_step": 0.5,
+    "flight": 0.6,
+    "cadence": 0.5,
+    "symmetry": 0.5,
+    "stance": 1.0
+  },
+  "reward_version": 10,
+  "gate_all_speeds": true,
+  "gait_cadence_hz": 3.5,
+  "reward_options": {
+    "speed_judge": "smoothed",
+    "overshoot_after_ramp": true,
+    "stand_home_weight": 4.0,
+    "stand_home_cap": 4.0
+  },
+  "gait_cadence_points": [
+    [
+      0.2,
+      3.5
+    ],
+    [
+      0.35,
+      4.0
+    ],
+    [
+      0.4,
+      4.5
+    ]
+  ]
+}

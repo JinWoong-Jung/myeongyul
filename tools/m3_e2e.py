@@ -188,6 +188,20 @@ def read_config(path):
     for k in ("mirror_weight", "entropy_cost", "value_cost", "clip"):
         if not np.isfinite(c[k]) or c[k] < 0:
             raise ValueError(f"Invalid {k}")
+    if "min_action_std" in c and not (
+        isinstance(c["min_action_std"], (int, float))
+        and 0.005 <= c["min_action_std"] <= 0.2
+    ):
+        raise ValueError("min_action_std must be between 0.005 and 0.2")
+    if "max_action_std" in c and not (
+        isinstance(c["max_action_std"], (int, float))
+        and c.get("min_action_std", 0.05) < c["max_action_std"] <= 0.7
+    ):
+        raise ValueError("max_action_std must be above min_action_std and at most 0.7")
+    if not isinstance(c.get("lead_cue", False), bool) or (
+        c.get("lead_cue", False) and version < 2
+    ):
+        raise ValueError("lead_cue must be a boolean and needs reward_version >= 2")
     if not isinstance(c.get("gate_all_speeds", False), bool) or (
         c.get("gate_all_speeds", False) and version < 2
     ):
@@ -209,9 +223,19 @@ def read_config(path):
     options = c.get("reward_options", {})
     if (
         not isinstance(options, dict)
-        or not set(options) <= {"speed_judge", "overshoot_after_ramp"}
+        or not set(options)
+        <= {"speed_judge", "overshoot_after_ramp", "stand_home_weight", "stand_home_cap"}
         or options.get("speed_judge", "ema") not in ("ema", "smoothed")
         or not isinstance(options.get("overshoot_after_ramp", False), bool)
+        or not (
+            isinstance(options.get("stand_home_weight", 0.0), (int, float))
+            and 0 <= options.get("stand_home_weight", 0.0) <= 10
+        )
+        or not (
+            isinstance(options.get("stand_home_cap", 1.0), (int, float))
+            and 1 <= options.get("stand_home_cap", 1.0) <= 10
+        )
+        or (options.get("stand_home_weight", 0.0) and version < 8)
         or (options and version < 6)
     ):
         raise ValueError("Invalid reward_options")
@@ -379,6 +403,12 @@ def train(args, target, c):
                 )
             learner.actor.load_state_dict(source["actor"])
             learner.critic.load_state_dict(source["critic"])
+            if c.get("lead_cue", False) and not source["config"].get("lead_cue", False):
+                # Observation 7 was always zero in the source run, so its first-layer
+                # weights never trained: start the new lead-leg cue input from zero.
+                with torch.no_grad():
+                    learner.actor.net[0].weight[:, 7] = 0
+                    learner.critic.net[0].weight[:, 7] = 0
             initialization = f"finetune:{args.init.resolve()}"
         if args.stage is not None:
             stage = names.index(args.stage)
@@ -886,30 +916,26 @@ def train(args, target, c):
                         )
                     )
                 if final and not args.no_video:
-                    progress.write("Rendering latest and best policy videos...")
-                    latest_dir = eval_root / "reference_035"
-                    video(target, latest_dir)
-                    best_dir = out / best["evaluation"] / "reference_035"
-                    if (
-                        best_dir != latest_dir
-                        and not (best_dir / "M3_gait.mp4").exists()
-                    ):
-                        video(target, best_dir)
-                    publish_video(latest_dir / "M3_gait.mp4", out / "videos/latest.mp4")
-                    publish_video(best_dir / "M3_gait.mp4", out / "videos/best.mp4")
-                    if v2 and last_gate:
-                        gate_latest = out / last_gate["path"]
-                        gate_best = out / stage_best[last_gate["stage"]]["gate"]["path"]
-                        for label, directory in (
-                            ("gate_latest", gate_latest),
-                            ("gate_best", gate_best),
-                        ):
-                            if not (directory / "M3_gait.mp4").exists():
-                                video(target, directory)
-                            publish_video(
-                                directory / "M3_gait.mp4",
-                                out / "videos" / f"{label}.mp4",
-                            )
+                    # Videos of the selected policy only (no latest): every evaluated speed of
+                    # the last stage's best checkpoint (best_<speed>.mp4, e.g. best_035.mp4)
+                    # plus that stage's gate trials (gate_best.mp4).
+                    progress.write("Rendering best policy videos per speed...")
+                    if v2 and last_gate and last_gate["stage"] in stage_best:
+                        chosen = stage_best[last_gate["stage"]]
+                        best_eval = out / chosen["evaluation"]
+                        sources = [(f"best_{d.name.split('_')[1]}", d) for d in sorted(
+                            [*best_eval.glob("command_*/"), best_eval / "reference_035"]
+                        ) if (d / "summary.json").exists()]
+                        sources.append(("gate_best", out / chosen["gate"]["path"]))
+                    else:
+                        best_dir = out / best["evaluation"] / "reference_035"
+                        sources = [("best_035", best_dir)]
+                    for label, directory in sources:
+                        if not (directory / "M3_gait.mp4").exists():
+                            video(target, directory)
+                        publish_video(
+                            directory / "M3_gait.mp4", out / "videos" / f"{label}.mp4"
+                        )
                     progress.write(f"Videos: {out / 'videos'}")
                 update_summary("completed" if final else "training", stats)
     finally:

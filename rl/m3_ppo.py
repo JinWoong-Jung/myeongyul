@@ -24,8 +24,10 @@ def mlp(inputs, outputs):
 
 
 class Actor(nn.Module):
-    def __init__(self):
+    def __init__(self, min_std=0.05, max_std=0.7):
         super().__init__()
+        self.min_log_std = math.log(min_std)
+        self.max_log_std = math.log(max_std)
         self.register_buffer("scale", torch.tensor(ACTOR_SCALE))
         self.net = mlp(len(ACTOR_SCALE), ACTION_SIZE)
         self.log_std = nn.Parameter(torch.full((ACTION_SIZE,), math.log(0.20)))
@@ -41,7 +43,7 @@ class Actor(nn.Module):
 
     def distribution(self, obs):
         loc = self.location(obs)
-        std = self.log_std.clamp(math.log(0.05), math.log(0.7)).exp()
+        std = self.log_std.clamp(self.min_log_std, self.max_log_std).exp()
         return loc, std.expand_as(loc)
 
 
@@ -68,7 +70,9 @@ class PPO:
         self.config = config
         self.device = torch.device(device)
         torch.manual_seed(config["seed"])
-        self.actor = Actor().to(self.device)
+        self.actor = Actor(
+            config.get("min_action_std", 0.05), config.get("max_action_std", 0.7)
+        ).to(self.device)
         self.critic = Critic().to(self.device)
         self.optimizer = torch.optim.Adam(
             [*self.actor.parameters(), *self.critic.parameters()],

@@ -12,6 +12,48 @@
   - 문제 1: **좁은 보폭 폭(stance width).** 좌우 발이 골반에서 3.2~3.6 cm(기준 자세 5.25 cm)로 두 다리를 모두 안쪽으로 모음(hip roll +5~6°). 그 결과 3~6M 동안 0.20 gate 실패 대부분이 geometry(다리 사이 간격 < -0.05 mm, 충돌)였음.
   - 문제 2: walk_035 진입 후 1M 동안 방향 유지 붕괴. 진행 방향 -7~-10°, 횡이탈 72~97 cm, 포화 22%, 충격 2.0~2.2 BW이고 명령 추종 실패(0.25/0.35 명령에 0.234/0.254). 평가할 때마다 악화되는 추세. path/heading 벌점은 각각 30 cm, 3×0.35 rad에서 포화되어 그 이상 벗어나면 gradient가 없음.
   - 0.20 충격 p95가 4M 1.44에서 7M 1.76 BW로 기준(1.8)에 근접함.
+- **v10i(`m3_e2e_v10i`, 3M, v10h best_stop_restart 2.5M에서 `--init`, home 비용 상한 4) 결과: 결정적 재출발이 대부분 성공하게 됨. gate 최고 4/8(2.75M), 진급 기준(6/8 × 2회 연속)에는 아직 못 미침.**
+  - cycle gate 통과 / 재출발 1회당 성공률: 0.25·0.5M 0/8·0%, 0.75M 0/8·27%, 1.0M 2/8·62%, 1.25M 1/8·59%, 1.5M 2/8·70%, **1.75M 3/8·91%**, 2.0M 1/8·42%, 2.25M 1/8·56%, 2.5M 3/8·71%, **2.75M 4/8·78%**, 3.0M 2/8·65%. 학습 중 넘어짐 1~5%(v10h 3~12%).
+  - 36 s를 완주하고도 실패한 trial은 착지 충격 때문: 1.75M에 완주 6개 중 3개가 충격 p95 1.81~1.83 BW로 기준 1.8을 근소하게 넘음. 통과 trial은 최대 기울기 8~11°, 포화 5.5~6.1%, 횡이탈 3.6~5.8 cm, 정지 이동 0.6~1.7 mm, 구간 속도 0.336~0.345.
+  - 정지 자세(9.9 s, home 대비): 무릎 +22°(v10e) → +17°(0.25M) → **+12/+11°(3.0M)**, hip pitch -15/-20° → -7/-12°, ankle pitch -8/-3° → -5/+1°, 평균 편차 8.8° → 6.9°. **발끝 안쪽 회전(hip yaw)은 -11.5/-14.3°로 그대로.** 발 간격 10.9~11.5 cm(정상). 상한을 없앴는데도 hip yaw만 줄지 않는 것은, 감속 마지막 걸음에서 발이 안쪽으로 돌아간 채 착지하고 그 뒤에는 발이 바닥에 붙어 있어 돌릴 수 없기 때문으로 추정(미검증).
+  - 0.40 std: 1.5M 5/8(0.380), 2.25M 1/8 외 0/8. 속도 0.369~0.380.
+  - best 체크포인트: `checkpoints/curriculum/best_stop_restart.pt`는 1.5M(2/8)로 선택됨(rank가 gate 통과 수보다 0.40 등 전체 속도 결과를 우선한 것으로 보임). gate 기준 최선 시점은 1.75M(재출발 91%)과 2.75M(4/8). 영상(`videos/best_0xx.mp4`, `gate_best.mp4`)은 1.5M 정책.
+- **정지 자세 '다리 오므림' 점검(사용자 지적, v10h gate_best 영상).** 발 간격 자체는 v10h에서 정상(정지 10.3~10.9 cm, home 10.5, v10e 정지는 8.5 cm로 좁았음). 오므린 것처럼 보이는 원인은 정지 중 발끝 안쪽 회전(hip yaw, 걷기 -5° → 정지 -11~-14°)과 무릎 굽힘(home 대비 +18~21°). 기존 toe 비용은 12.6°에서, v10h home 비용은 14.3°에서 상한이라 이 범위에서 gradient가 거의 없었음. v10i(상한 제거)로 함께 다룸.
+- **v10h(`m3_e2e_v10h`, 3M, v10e 4M에서 `--init`, 정지 중 home 자세 비용 4.0) 결과: 결정적 cycle gate가 처음으로 통과 trial을 냄(2.5M 2/8, 2.75M 2/8). 3.0M은 0/8로 다시 떨어져 불안정함.**
+  - 재출발 1회당 성공률(trial당 재출발 최대 3번, 넘어진 시각으로 계산): 0.25~1.5M 0%, 1.75M 20%, 2.0M 25%, 2.25M 0%, **2.5M 62%(10/16), 2.75M 71%(12/17)**, 3.0M 11%. 같은 학습량의 v10g(첫발 신호, 사실상 대조군)는 약 10~15%, v10e 4M은 20%.
+  - 통과 trial 품질(2.75M): 최대 기울기 10~11°, RMS 3.7~3.9°, 포화 5.5~5.9%, 충격 1.77~1.92(61003_0은 충격 1.92로 실패). 정지 이동 1.3~3.7 mm. 넘어지는 trial은 여전히 재출발 직후 기울기 30°.
+  - **정지 자세는 거의 바뀌지 않음**(9.9 s, home 대비 평균 편차 8.5~9.4°, v10e 8.8°). 무릎 +22 → +18°, hip pitch -15/-20 → -10/-17°로 조금 줄었지만 hip yaw는 -6/-8 → -12/-14°로 오히려 커짐. 원인: 비용이 관절별 0.25 rad(14.3°)에서 상한이라, 이미 그보다 크게 벗어난 무릎(18~22°)과 오른쪽 hip pitch(17~20°)에는 gradient가 없었음. 설계 결함.
+  - 0.40 std: 1.0M 5/8(0.380) 외에는 0/8, 속도 0.346~0.377.
+  - 최선 체크포인트: `m3_e2e_v10h/M3_E2E/checkpoints/curriculum/best_stop_restart.pt`(2.5M).
+- **v10g(`m3_e2e_v10g`, 3M, v10e 4M에서 `--init`, `lead_cue` 첫발 신호) 결과: 결정적 cycle gate 0/8(12번 평가 모두). 첫발 신호를 거의 학습하지 못함.**
+  - gate: 모든 평가에서 대부분 trial이 11.3~12.2 s에 넘어짐(재출발 2번 중 1번까지 간 trial이 2.25M·3.0M에 1~2개). 정지 이동 0.7~3.9 mm, 충격 ≤ 1.78, 포화 ≤ 11.5%.
+  - 0.40 std: 1.75M 3/8(0.380) 외에는 0/8, 속도 0.367~0.379.
+  - 신호 추종(`cue_follow.py`, 3M, 16 env × 22 s): 재출발 첫걸음이 신호 발과 일치하는 비율이 확률적 행동 10/33, 결정적 16/34로 우연 수준. 관측 7번 첫 층 가중치 크기 0.065(다른 입력 약 2.5)로 1.75M 이후 거의 변화 없음. 첫걸음 `single_support` 부호 차이(가중치 0.6 × dt × swing 시간)가 너무 작은 보상이었음.
+  - 결정적 정책도 재출발 후 한 발이 잠깐 떨어지기는 함(34번 모두 single support 발생). 첫발 선택만의 문제가 아니라 그 뒤 걸음이 커지지 못하는 문제임.
+  - 액추에이터 프로필 결정적 cycle 평가(v10e 4M, 0.35, 7 프로필 × 8): delay·bias·backlash·mount·weak_drive·low_voltage는 대부분 11.4~11.9 s에 넘어짐. friction만 5/8이 36 s 완주(나머지는 2·3번째 재출발에서 넘어짐). gate 통과는 56개 중 0. 실기의 불완전성이 재출발을 자연스럽게 해결해 주리라 기대하기 어려움.
+  - 정지 자세가 처음 출발 자세와 다름(v10e 4M, seed 61031/62011, 9.9 s): 무릎 52~53°(양쪽), hip yaw -6/-8°, hip pitch 좌 -21° / 우 -26°(앞뒤로 엇갈린 발), 골반 3.5 mm 낮음. 처음 출발(리셋 직후 기준 자세 근처)은 결정적 정책으로도 모든 속도에서 성공함.
+- **v10f 시험 학습 3종(각 1M, v10e 4M latest에서 `--init`, stop_restart) 결과: 모두 결정적 cycle gate 0/8(첫 재출발 직후 11.3~12.1 s에 넘어짐). 원인 재진단함.**
+  - A `m3_e2e_v10f_mirror01`(mirror_weight 0.1): 효과 없음. 0.35 좌우 비대칭 1.5~3.6%로 걸음은 대칭 유지. 학습 중 넘어짐 2~5%.
+  - B `m3_e2e_v10f_std002`(std 하한 0.02): 실제 std가 거의 그대로(0.048~0.12)라 노이즈 감소 실험이 되지 못함.
+  - B′ `m3_e2e_v10f_stdmax003`(std 상한 0.03, `min_action_std` 0.01 / `max_action_std` 0.03): 학습 중 노이즈를 0.03 이하로 줄여도 학습 중 넘어짐은 3~7%로 적음. 결정적 gate는 250k·500k에 1~2 trial만 21.4 s까지(재출발 2번 중 1번 성공), 1M에는 0.
+  - 공통: 0.40 std 속도 0.363~0.379로 하한 0.38 미달(stop_restart 중 퇴행 지속).
+  - **재진단(v10e 4M, seed 61031, 결정적 vs 노이즈 0.5배 트레이스 비교):**
+    - 결정적: 정지 중 두 발 하중 14.1/14.4로 완전히 정지. 재출발 후에도 한 발이 완전히 들리는 순간이 없음(하중이 7~21 사이에서만 오감). 몸만 앞으로 가속하면서 기울기 0.4° → 24°로 넘어짐. 정지 자세는 원래 좌우 약 3° 비대칭(hip pitch, ankle pitch, hip yaw)이고, 재출발 뒤에는 좌우 관절 차이가 ±20°까지 커지므로 "완전 대칭 상태라 움직이지 못함"은 아님.
+    - 노이즈 0.5배: 정지 중에도 체중이 좌우로 흔들림(16/12 ↔ 12/17). 재출발 0.6 s 만에 한쪽 발 하중이 0이 되는 정상 걸음이 됨.
+    - 평가에는 이미 Phase 6-0 센서 노이즈(IMU, 엔코더)가 들어가 있는데도 결정적 정책은 완전히 정지함. 그래서 실기에서도 같은 문제가 생길 가능성이 높음.
+    - 해석: 학습에서는 항상 행동 노이즈가 정지 중 체중 흔들림을 만들어 첫 발 떼기를 대신해 줌. 왼발 먼저와 오른발 먼저 둘 다 성공하므로 정책 평균(mean)은 둘을 상쇄해 "가만히 서 있기"로 남음. 그래서 mirror 완화나 노이즈 크기 조절로는 고쳐지지 않음.
+- **v10e(`m3_e2e_v10e`, 4M, v10d best_walk_040에서 `--init`, stop_restart cycle 100%) 결과: stop_restart 0/8 그대로. 단, 원인이 "노이즈 없는(결정적) 평가에서만 재출발 실패"로 좁혀짐.**
+  - cycle gate(0.35): 정지 중 이동은 0.5M부터 0.1~0.5 mm로 해결. 하지만 0.5~4.0M 모든 평가에서 첫 재출발(10 s) 직후 11.3~11.8 s에 넘어짐(최대 기울기 30~32°). 4.0M에 처음으로 1 trial이 재출발 3번 중 2번 성공(31.8 s).
+  - 학습 중(확률적 행동)에는 재출발이 됨: 넘어진 에피소드 비율이 0~1M 42%, 1~2M 36%, 2~3M 6%, 3~4M 4%로 줄어듦(모든 환경이 cycle이라 매 에피소드 10 s에 재출발 포함).
+  - 노이즈 검증(4.0M latest, cycle 0.35, seed 4개 × 2, 학습 정책 std 0.05~0.13 기준 배율):
+    - 노이즈 0(=gate): 0/8, 36 s 완주 0
+    - **노이즈 0.5배: 7/8 통과, 8/8 36 s 완주**(정지 이동 0.1~0.2 cm)
+    - 노이즈 1.0배: 8/8 완주, 통과 1/8(횡이탈 > 10 cm, 충격 등 노이즈로 인한 품질 저하)
+    - 노이즈 0.5배를 재출발 전 0.5 s ~ 후 0.3 s에만: 0/8. 후 1.0 s까지: 6/8 통과(7/8 완주)
+    - 대조군 v10d best_walk_040 + 노이즈 0.5배: 8/8 완주하지만 정지 이동 10~11 cm(정지를 못 배운 정책)
+  - 해석: v10e는 정지와 재출발을 실제로 배웠지만, 재출발 후 첫 약 1 s 동안은 탐색 노이즈가 있어야 걸음이 시작됨. 평균 행동만 쓰면 두 발을 디딘 채 체중만 옮기다 넘어짐. 학습은 항상 노이즈가 있는 상태로 진행되므로 이 결함이 보상에 드러나지 않음. mirror loss 0.5(학습 중 mirror_loss 0.005~0.008)로 정책이 거의 완전한 좌우 대칭이라 대칭 정지 자세에서 어느 발로 시작할지 정하지 못하는 것이 기여했을 가능성이 있음. **v10d 분석의 "대칭 때문이 아님" 결론(σ 0.03 노이즈 1/8)은 재출발을 덜 배운 정책에서 나온 것이라 이번 결과로 수정함.**
+  - std 보행 gate: 0.25/0.30/0.35는 전 구간 8/8. 0.40은 2.75M 7/8 외에는 0/8이고, 속도가 0.365~0.375로 하한 0.38 미달(stop_restart 학습 중 0.40 퇴행).
+  - 검증 스크립트: 세션 임시 폴더 `noise_eval.py`, `noise_window.py`.
 - **v10d(`m3_e2e_v10d`, 4M) 결과: 0.40 m/s 통과(시뮬 nominal 목표 달성). walk_040에서 0.25/0.30/0.35/0.40 모두 8/8(2.25M, 2.5M) → stop_restart 진급. stop_restart는 0/8.**
   - **현재 최선 정책: `m3_e2e_v10d/M3_E2E/checkpoints/curriculum/best_walk_040.pt`(2.5M).** 다시 평가해도 0.40에서 8/8: 0.386 m/s, 포화 18.4%, 충격 1.70 BW, tilt RMS 4.8°, 최대 6.7°, 횡이탈 최대 4.5 cm. 걸음: cadence 4.38/s, 보폭 8.8 cm(0.40L). 자세: 발 간격 9.9 cm, 발끝 -5.7/-0.1°, 무릎 35°. 영상: `myeongyul_runs/m3_e2e_v10d/eval_best_walk_040_at_040/M3_gait.mp4`.
   - 충격 가중치 35의 효과: walk_040 전 구간에서 0.40 충격이 1.64~1.77로 유지됨(v10c 1.81~2.08). 0.40은 250k, 1.0M, 2.0M, 2.25M, 2.5M에 8/8.
@@ -77,13 +119,21 @@
 - 참고: 한때 "최고 속도 0.35"로 정하고 walk_040을 제거했으나(2026-12-22), 요구사항이 "최소 0.35"로 확인되어 위 결정으로 대체됨.
 
 
-## 다음 작업 (사용자 결정 대기)
+## 다음 작업
 
-- stop_restart 대응. 사용자가 B안(cycle_probability 1.0)을 요청했다가 보류하고 문서 정리를 먼저 요청함(2026-12-22). 후보:
-  - A: v10d를 그대로 resume(stop_restart 학습은 1.5M뿐). 다만 3.5M 이후 재출발 실패가 굳어진 양상.
-  - B: config만 변경해 stop_restart의 `cycle_probability`를 0.5 → 1.0으로 올리고, v10d best_walk_040에서 `--init --stage stop_restart`.
-  - C: reward 조정(코드 변경). 재출발 직후 첫 걸음을 장려하고, 발을 떼지 않은 채 앞으로 기우는 동작에 벌점.
-- 그 뒤: robust 단계 → 보상 정리 → scratch 재현.
+(2026-12-22 v10i 분석 후 사용자 요청으로 작업 중단, 다음 날 이어서 진행)
+
+1. 재출발은 v10i로 대부분 해결됨(재출발 성공률 65~91%). 남은 gate 실패 원인 3가지 중 무엇부터 할지 결정:
+   - (a) 남은 재출발 실패(1회당 10~35%): 코드 변경 없이 v10i를 이어 학습해 볼 수 있음:
+     ```bash
+     python -B tools/m3_e2e.py --work "$PWD/myeongyul_runs/m3_e2e_v10i" \
+       --config configs/m3_e2e_v10i.json train --transitions 5000000 --resume
+     ```
+   - (b) 착지 충격 p95 1.81~1.83(기준 1.8 근소 초과). cycle에서는 감속·재출발 걸음이 포함되어 std보다 충격이 큼.
+   - (c) 0.40 std 속도 퇴행(0.369~0.380, 하한 0.38). stop_restart의 gate_all_speeds가 0.40 std 통과도 요구하므로 진급에 필요.
+2. 정지 중 발끝 안쪽 회전(hip yaw -11~-14°) 미해결. 감속 마지막 걸음의 발 착지 방향 확인 필요.
+3. best 선정: stop_restart 단계에서 rank가 gate 통과 수가 적은 1.5M을 골랐음. `criteria_rank` 순서 확인 필요.
+4. 그 다음: robust 단계 → 설정 하나로 scratch부터 재현하는 기준 run.
 
 ## Run 요약
 
@@ -106,6 +156,11 @@
 | `m3_e2e_v10b` | v10b(v10 + impact 20) | v10 5M `--init`, walk_035 | 4M | **0.25/0.30/0.35 8/8(500k, 750k)** → walk_040. 0.40은 포화 21~28%로 0/8 | **`checkpoints/curriculum/best_walk_035.pt`(500k, 현재 최선)** |
 | `m3_e2e_v10c` | v10c(v10b + saturation 15, tracking 4.5, walk_0375) | v10b best_walk_035 `--init`, walk_035 | 5M | **0.25~0.375 8/8(2.0M)** → walk_040. 0.40은 2.25M 2/8, 이후 충격으로 0/8 | **`checkpoints/curriculum/best_walk_0375.pt`(2.0M, 현재 최선)**, `best_walk_040.pt`(2.25M) |
 | `m3_e2e_v10d` | v10d(v10c + impact 35) | v10c best_walk_0375 `--init`, walk_040 | 4M | **0.25~0.40 8/8(2.25M, 2.5M) → stop_restart.** stop_restart 0/8(정지 이동 → 재출발 실패) | **`checkpoints/curriculum/best_walk_040.pt`(2.5M, 현재 최선)** |
+| `m3_e2e_v10i` | v10i(v10h + home 비용 상한 4) | v10h best_stop_restart(2.5M) `--init`, stop_restart | 3M | 결정적 재출발 성공률 65~91%(1.75M 이후), gate 최고 4/8(2.75M). 완주 후 실패는 충격 1.81~1.83. 정지 무릎 +12°로 개선, 발끝 안쪽 회전은 그대로 | `checkpoints/latest.pt`(3M), `best_stop_restart.pt`(1.5M) |
+| `m3_e2e_v10h` | v10h(v10e + 정지 중 home 자세 비용 4.0) | v10e 4M `--init`, stop_restart | 3M | 결정적 cycle gate 첫 통과 trial(2.5M·2.75M 2/8, 재출발 성공률 62~71%), 3.0M 0/8. 정지 자세는 거의 그대로(비용 상한 결함) | `checkpoints/curriculum/best_stop_restart.pt`(2.5M) |
+| `m3_e2e_v10g` | v10g(v10e + lead_cue 첫발 신호) | v10e 4M `--init`, stop_restart | 3M | 결정적 재출발 0/8. 첫발 신호를 학습하지 못함(신호 발 일치 우연 수준) | – |
+| `m3_e2e_v10f_mirror01` / `_std002` / `_stdmax003` | v10e + mirror 0.1 / std 하한 0.02 / std 상한 0.03 | v10e 4M `--init`, stop_restart | 각 1M | 모두 결정적 재출발 0/8. 노이즈 의존 원인 재진단(위 참고) | – |
+| `m3_e2e_v10e` | v10e(v10d + stop_restart cycle 100%) | v10d best_walk_040 `--init`, stop_restart | 4M | stop_restart 0/8. 정지는 해결, 결정적 평가에서 재출발 직후 넘어짐(노이즈 0.5배면 7/8). 0.40 속도 퇴행 | `checkpoints/latest.pt`(4M) |
 
 - 코드 백업: `myeongyul_runs/code_snapshot_before_v{3,4,5,6,7,8,9,10}/`, `code_snapshot_before_v7_options/`. 각 버전 구현 직전의 `tools/m3_e2e.py`, `simulator/`, `rl/` 원본임. 코드를 수정할 때마다 fingerprint가 바뀌어 이전 run은 `--resume`할 수 없고, 해당 백업을 복원하면 다시 가능함.
 
@@ -614,3 +669,39 @@ v3 ft의 0.35 m/s std gate(walk_035 단계, 기준 속도 0.33~0.37):
 - v10d 학습 시작(사용자 실행, 커맨드는 "다음 작업" 1번). Claude가 종료까지 모니터링함. README 6절에 영상 4종(latest/best/gate_latest/gate_best)의 의미 표를 추가함.
 - v10d 4M 완료 후 분석: 위 "현재 상태" 참고. best_walk_040 정책의 0.40 영상을 렌더링해 재평가함(8/8). 재출발 실패 진단용 스크립트는 세션 임시 폴더(`check_restart.py`)에 있음.
 - 문서 갱신(사용자 요청): README 1절(현재 상태: 0.40 통과, stop_restart 진행 중), 2절 커맨드(v10d 기준), 4절 curriculum(walk_0375 포함 8단계), 5절 reward 가중치(tracking 4.5, saturation 15, impact 35)와 버전 표(v10c, v10d), 7절 계보(→ v10c → v10d), 9절 예시. `docs/M3_E2E.md`에 v10b/v10c/v10d 요약 추가. AGENTS.md의 현재 구성은 이미 v10d.
+- 결정(사용자): B안. `configs/m3_e2e_v10e.json`(+`_smoke`) = v10d + stop_restart `cycle_probability` 0.5 → 1.0. robust 단계는 0.5 유지. reward 코드는 그대로라 v10d run은 resume 가능. config 검증 통과.
+- v10e 4M 완료 후 분석(사용자 실행): 위 "현재 상태" 참고. 학습 로그의 넘어짐 비율과 gate 결과가 다른 점에서 출발해, 학습 수준 행동 노이즈를 넣은 cycle 평가로 노이즈 의존을 확인함(노이즈 0: 0/8, 0.5배: 7/8, 재출발 후 1.0 s까지만 노이즈: 6/8).
+- 결정(사용자): 재출발 노이즈 의존 해결 후보 A/B를 1M 시험 학습으로 비교(Claude 실행).
+  - 코드: `rl/m3_ppo.py` `Actor(min_std)`와 config 키 `min_action_std`(기본 0.05 = 기존과 동일, 0.005~0.2 검증은 `tools/m3_e2e.py`). 백업 `myeongyul_runs/code_snapshot_before_v10f/`. fingerprint가 바뀌어 v10e 이전 run은 `--resume` 불가.
+  - config: `configs/m3_e2e_v10f_mirror01.json`(v10e + `mirror_weight` 0.1), `configs/m3_e2e_v10f_std002.json`(v10e + `min_action_std` 0.02).
+  - 실행:
+    ```bash
+    for n in mirror01 std002; do python -B tools/m3_e2e.py --work "$PWD/myeongyul_runs/m3_e2e_v10f_$n" --config configs/m3_e2e_v10f_$n.json train --transitions 1000000 --init "$PWD/myeongyul_runs/m3_e2e_v10e/M3_E2E/checkpoints/latest.pt" --stage stop_restart --no-video; done
+    ```
+- v10f 시험 학습 결과: 위 "현재 상태" 참고. 1차 B(하한 0.02)가 실제 노이즈를 줄이지 못해 상한 옵션(`max_action_std`, 기본 0.7 = 기존과 동일)을 추가하고 `configs/m3_e2e_v10f_stdmax003.json`(min 0.01, max 0.03)으로 B′를 실행함:
+  ```bash
+  python -B tools/m3_e2e.py --work "$PWD/myeongyul_runs/m3_e2e_v10f_stdmax003" --config configs/m3_e2e_v10f_stdmax003.json train --transitions 1000000 --init "$PWD/myeongyul_runs/m3_e2e_v10e/M3_E2E/checkpoints/latest.pt" --stage stop_restart --no-video
+  ```
+  트레이스 비교로 원인을 "정지 중 완전 정지 + 첫 발을 떼지 못함"으로 수정함.
+- 결정(사용자): 첫발 신호 입력으로 진행. 구현(백업 `myeongyul_runs/code_snapshot_before_v10g/`):
+  - `simulator/m3_env.py`: config `lead_cue`가 true이면 actor 관측 7번(이전에는 항상 0, mirror 부호 -1이라 좌우 반전 시 신호도 반전됨)에 `0.4 × lead × lead_pending`을 넣음. `lead`는 리셋 때 무작위 ±1(+1 왼발), 정지(standing) 중 `lead_pending`이 다시 켜지고 첫걸음 후 두 발이 모두 닿으면 꺼지며 `lead`가 반전됨. 상태 3개(`lead`, `lead_pending`, `first_swing`)는 snapshot에 포함. `lead_cue`가 없으면 난수 추출과 관측이 기존과 같음.
+  - `simulator/reward.py`: 첫걸음(재출발 후 첫 single support부터 두 발 착지까지)의 `single_support` 보상에 신호 발이면 +1, 반대 발이면 -1을 곱함. 항목 수 그대로.
+  - `tools/m3_e2e.py`: `lead_cue` 검증(boolean, reward_version ≥ 2). 신호 없는 체크포인트에서 `--init`하면 actor/critic 첫 층의 관측 7번 가중치를 0으로 시작함(입력이 항상 0이라 학습된 적 없는 무작위 초기값이었음).
+  - config: `configs/m3_e2e_v10g.json`(+`_smoke`) = v10e + `lead_cue: true`.
+  - 검증(v10e 4M 정책 + 학습 노이즈, cycle 0.35, 8 env × 24 s, 스크립트 세션 임시 폴더 `check_lead.py`): 0번 발이 왼발(발 간격 +10.3~10.7 cm), 관측 7번 = `0.4 × lead × pending` 매 스텝 일치, 첫걸음 후 신호 꺼짐과 재출발마다 교대(예: env 1 +1 → -1 → +1), 반대 발 첫걸음에서 `single_support` 음수(47 스텝). smoke 학습(`--init`, stop_restart, 2000 transitions)에서 관측 7번 가중치가 0에서 시작해 학습됨.
+- v10g 3M 완료 후 분석(사용자 실행, Claude 모니터링): 위 "현재 상태" 참고. 추가 진단으로 v10e 4M 정책의 액추에이터 프로필 결정적 cycle 평가(56 trial 통과 0)와 정지 자세·처음 출발 자세 비교를 함. 스크립트: 세션 임시 폴더 `cue_follow.py`, `v10g_table.py`.
+  ```bash
+  python -B tools/m3_e2e.py --work "$PWD/myeongyul_runs/m3_e2e_v10e" --config configs/m3_e2e_v10e.json eval --actor myeongyul_runs/m3_e2e_v10e/M3_E2E/checkpoints/latest_actor.jit --speed 0.35 --mode cycle --profiles delay,bias,backlash,mount,friction,weak_drive,low_voltage --output <출력 폴더>
+  ```
+- 결정(사용자): 정지 자세를 출발 자세로 맞추는 방향(v10h). 구현(백업 `myeongyul_runs/code_snapshot_before_v10h/`):
+  - `simulator/reward.py`(v8+ stance 블록): `reward_options.stand_home_weight`가 0이 아니면 정지 중 `weight × mean_j clip((|q_j - home_j| - 0.05)/0.20, 0, 1)`를 stance 비용에 더함. 기본 0이라 기존 config는 동작이 같음.
+  - `tools/m3_e2e.py`: `stand_home_weight` 검증(0~10, reward_version ≥ 8).
+  - config: `configs/m3_e2e_v10h.json`(+`_smoke`) = v10e + `stand_home_weight` 4.0. `lead_cue`는 끔.
+  - 검증(v10e 4M 결정적 정책, cycle 0.35, seed 61003, 4 env, 스크립트 세션 임시 폴더 `check_home.py`): 추가 비용이 걷기(1~6 s)와 감속(6~7.34 s) 중에는 0, 정지(7.44~10 s) 중에는 스텝당 -0.032(가중치·dt 포함). 기존 정지 중 stance 비용 -0.030의 약 2배가 됨. 정지 1회(약 2.6 s)당 약 -4.1. 정지 자세의 home 편차: hip pitch 15/19°, 무릎 22/22°, hip yaw 6/9°, ankle pitch 7/4°. 가중치 2.0(정지 1회당 약 -2)은 v10g처럼 신호가 약할 수 있어 4.0으로 정함. smoke 학습(`--init`, stop_restart) 통과.
+- v10h 3M 완료 후 분석(사용자 실행, Claude 모니터링): 위 "현재 상태" 참고. 정지 자세 측정 스크립트: 세션 임시 폴더 `stand_pose.py`(gate trace의 9.9 s 관절각 - home).
+- 결정(사용자): v10i. 구현(백업 `myeongyul_runs/code_snapshot_before_v10i/`): `simulator/reward.py`의 home 비용 상한을 `reward_options.stand_home_cap`(기본 1.0 = v10h, 1~10 검증은 `tools/m3_e2e.py`)으로 바꿈. `configs/m3_e2e_v10i.json`(+`_smoke`) = v10h + `stand_home_cap` 4.0.
+  - 검증(v10h best_stop_restart 결정적 정책, cycle 0.35, seed 61003, 4 env, 세션 임시 폴더 `check_home_i.py`): 걷기·감속 중 추가 비용 0, 정지 중 v10e 대비 추가 비용이 스텝당 v10h -0.038 → v10i -0.049(상한을 넘은 무릎·hip pitch가 반영됨). smoke 학습(`--init`, stop_restart) 통과.
+- 정지 자세 오므림 점검(사용자 요청): 위 "현재 상태" 참고. FK 스크립트: 세션 임시 폴더 `stand_width.py`.
+- 영상 저장 방식 변경(사용자 요청: 속도별 저장, latest 저장 안 함). `tools/m3_e2e.py` 학습 종료 시: 마지막 단계 best 평가의 `command_*`/`reference_035`를 `videos/best_<속도×100>.mp4`로, 그 단계 gate를 `videos/gate_best.mp4`로 저장. latest/best(0.35 기준)/gate_latest 영상은 만들지 않음. smoke 학습(영상 포함)에서 best_020/025/030/035/040, gate_best 6개 생성 확인. README 6절 영상 표 갱신. 변경 전 파일은 `myeongyul_runs/code_snapshot_before_v10i/tools/m3_e2e.py.with_v10i_options`.
+- v10i 학습(사용자 실행, Claude 모니터링) 3M 완료 후 분석: 위 "현재 상태" 참고. 사용자 요청으로 분석까지 하고 중단함. 다음 세션은 "다음 작업" 1번부터.
+- 문서 갱신(사용자 확인 요청): README 1절(현재 상태: v10i, stop_restart gate 최고 4/8), 2절 커맨드(v10i config), 4절 curriculum(stop_restart 주기 100%), 5절 stance 설명과 버전 표(v10e~v10i), 7절 계보. `docs/M3_E2E.md`에 v10h/v10i 결과와 영상 방식 추가.

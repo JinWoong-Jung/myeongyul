@@ -188,6 +188,23 @@ def reward_terms(env, command, velocity, reading, action, previous, terminal):
     env.air_time[:] = np.where(contacts, 0, env.air_time + dt)
     env.previous_contact[:] = contacts
     swing_window = single_support * np.clip(1 - env.air_time.max(1) / 0.60, 0, 1)
+    # Lead-leg cue (config "lead_cue"): the first swing after a (re)start keeps its
+    # single-support credit only with the cued foot; the other foot is charged the
+    # same amount. Without this the exploration noise picks the leading foot, both
+    # choices pay alike and the deterministic policy averages them into standing still.
+    lead_sign = np.ones_like(command)
+    if env.lead_cue:
+        env.lead_pending[:] |= standing
+        cued = (env.lead < 0).astype(int)  # foot index: 0 left, 1 right
+        swing_side = np.argmin(contacts, axis=1)
+        begin = env.lead_pending & moving & single_support & (env.first_swing < 0)
+        env.first_swing[:] = np.where(begin, swing_side, env.first_swing)
+        first = env.lead_pending & (env.first_swing >= 0)
+        lead_sign = np.where(first & (env.first_swing != cued), -1.0, 1.0)
+        finished = first & contacts.all(1)
+        env.lead[:] = np.where(finished, -env.lead, env.lead)
+        env.lead_pending[:] &= ~finished
+        env.first_swing[:] = np.where(finished, -1, env.first_swing)
     locomotion = stability * (0.15 + 0.85 * np.maximum(swing_window, env.gait_activity))
     locomotion *= ~terminal
     walking_quality = quality * locomotion
@@ -216,6 +233,17 @@ def reward_terms(env, command, velocity, reading, action, previous, terminal):
                 contacts.sum(1), 1
             )
             stance_cost = stance_cost + toe + crouch
+        home_weight = options.get("stand_home_weight", 0.0)
+        if home_weight:
+            # Stand in the reset (home) pose while stopped: a deterministic policy starts
+            # walking reliably from home, but not from its own crouched, staggered stop
+            # pose. Per joint: free within 0.05 rad, 1 at 0.25 rad, linear up to
+            # stand_home_cap (default 1 = v10h; v10h's knees sat past the cap with no
+            # gradient back toward home); joint mean.
+            deviation = np.abs(reading.joint_pos - env.e.home)
+            cap = options.get("stand_home_cap", 1.0)
+            off_home = np.mean(np.clip((deviation - 0.05) / 0.20, 0, cap), axis=1)
+            stance_cost = stance_cost + home_weight * off_home * standing
     if v6:
         # Joint order: torso_yaw, left hip yaw/roll/pitch, knee, ankle pitch/roll, right ...
         # A symmetric gait alternates within a stride, so the 1 s average difference ~ 0.
@@ -237,7 +265,11 @@ def reward_terms(env, command, velocity, reading, action, previous, terminal):
             + np.square(drop)
             + (np.minimum(np.square(reading.gyro[:, 0] / 1.5), 4.0) if v9 else 0.0)
         ),
-        "single_support": swing_window * moving * stability * (0.3 + 0.7 * quality),
+        "single_support": lead_sign
+        * swing_window
+        * moving
+        * stability
+        * (0.3 + 0.7 * quality),
         "alternating_step": env.alternating_landing * step_quality,
         **({"cadence": -quick_step, "symmetry": -asymmetry} if v6 else {}),
         **({"stance": -stance_cost} if v8 else {}),

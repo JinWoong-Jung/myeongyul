@@ -9,10 +9,10 @@
 | 항목 | 내용 |
 |---|---|
 | 요구사항 | 보행 속도 **최소 0.35 m/s(실기 기준)**. 시뮬 목표는 0.40 m/s nominal 통과와 0.35 m/s 외란 프로필 통과 |
-| 현재 본 학습 구성 | `configs/m3_e2e_v10d.json` (`reward_version` 10) |
-| 현재 최선 정책 | `myeongyul_runs/m3_e2e_v10d/M3_E2E/checkpoints/curriculum/best_walk_040.pt` (로컬 전용, 아래 7절 참고) |
+| 현재 최신 구성 | `configs/m3_e2e_v10i.json` (`reward_version` 10, v10d + stop_restart 주기 100% + 정지 중 기준 자세 비용) |
+| 최선 정책 | 보행: `myeongyul_runs/m3_e2e_v10d/M3_E2E/checkpoints/curriculum/best_walk_040.pt`. 정지·재출발: `myeongyul_runs/m3_e2e_v10i/M3_E2E/checkpoints/latest.pt`(3M) (로컬 전용, 아래 7절 참고) |
 | 달성 | **0.25/0.30/0.35/0.40 m/s std gate 모두 8/8(시뮬 nominal 목표 달성).** 0.40 m/s: 0.386 m/s, 포화 18.4%, 충격 1.70 BW, tilt RMS 4.8°(최대 6.7°), 횡이탈 ≤ 4.5 cm, cadence 4.4/s, 보폭 8.8 cm, 발 간격 9.9 cm, 무릎 35° |
-| 진행 중 | **stop_restart(정지·재출발) 0/8**: 정지는 가능(이동 1~2 mm)하지만 재출발 때 발을 떼지 못하고 앞으로 넘어짐 |
+| 진행 중 | **stop_restart(정지·재출발) gate 최고 4/8**(v10i 2.75M, 진급은 6/8 × 2회 연속). 재출발 1회당 성공률 65~91%, 정지 이동 ≤ 2 mm. 남은 실패: 일부 재출발 직후 넘어짐, cycle 착지 충격 1.81~1.83 BW(기준 1.8), 이 단계에서 0.40 std 속도 퇴행(0.37~0.38). 정지 중 발끝 안쪽 회전 11~14° |
 | 미달성 | stop_restart, robust(외란 대응) 단계 |
 | 알려진 한계 | swing 중 발 높이 1.1~1.3 cm(발을 낮게 듦). 학습 후반에 충격이 오르는 경향(best 체크포인트로 대응). reward 코드에 v2~v10 분기가 누적되어 정리 필요 |
 
@@ -39,22 +39,22 @@ Windows x64 원본 환경은 `requirements.txt`를 사용한다(레거시 경로
 ### 동작 확인
 
 ```bash
-python -B tools/m3_e2e.py --work "$PWD/myeongyul_runs/e2e_inspect" --config configs/m3_e2e_v10d_smoke.json inspect
-python -B tools/m3_e2e.py --work "$PWD/myeongyul_runs/e2e_smoke" --config configs/m3_e2e_v10d_smoke.json train --transitions 400 --no-video
+python -B tools/m3_e2e.py --work "$PWD/myeongyul_runs/e2e_inspect" --config configs/m3_e2e_v10i_smoke.json inspect
+python -B tools/m3_e2e.py --work "$PWD/myeongyul_runs/e2e_smoke" --config configs/m3_e2e_v10i_smoke.json train --transitions 400 --no-video
 ```
 
 ### 학습, 이어 학습, 평가
 
 ```bash
 # 새 학습(scratch). --work는 실험마다 새 경로를 쓴다.
-python -B tools/m3_e2e.py --work "$PWD/myeongyul_runs/<run>" --config configs/m3_e2e_v10d.json train --transitions 5000000
+python -B tools/m3_e2e.py --work "$PWD/myeongyul_runs/<run>" --config configs/m3_e2e_v10i.json train --transitions 5000000
 
 # 같은 run 연장: config와 코드 fingerprint가 같아야 함
-python -B tools/m3_e2e.py --work "$PWD/myeongyul_runs/<run>" --config configs/m3_e2e_v10d.json train --transitions 8000000 --resume
+python -B tools/m3_e2e.py --work "$PWD/myeongyul_runs/<run>" --config configs/m3_e2e_v10i.json train --transitions 8000000 --resume
 
 # 다른 run의 체크포인트에서 시작(actor/critic만 가져오고 optimizer는 새로 생성), 원하는 curriculum 단계부터
-python -B tools/m3_e2e.py --work "$PWD/myeongyul_runs/<new_run>" --config configs/m3_e2e_v10d.json train --transitions 4000000 \
-  --init "$PWD/myeongyul_runs/m3_e2e_v10d/M3_E2E/checkpoints/curriculum/best_walk_040.pt" --stage stop_restart
+python -B tools/m3_e2e.py --work "$PWD/myeongyul_runs/<new_run>" --config configs/m3_e2e_v10i.json train --transitions 3000000 \
+  --init "$PWD/myeongyul_runs/m3_e2e_v10h/M3_E2E/checkpoints/curriculum/best_stop_restart.pt" --stage stop_restart
 
 # 독립 평가(+영상). 속도: 0.1/0.2/0.25/0.3/0.35/0.4, 모드: std(20 s) 또는 cycle(36 s, 정지·재출발)
 python -B tools/m3_e2e.py --work "$PWD/myeongyul_runs/m3_e2e_v10d" eval \
@@ -89,7 +89,7 @@ python -B tools/m3_e2e.py --work "$PWD/myeongyul_runs/m3_e2e_v10d" eval \
 - **물리/제어**: MuJoCo 500 Hz, 정책 50 Hz. 13축 관절 목표각 = 홈 자세 + `tanh(action) × action_scale_rad`(허리 0.25, 다리 hip yaw/roll/pitch, knee, ankle pitch/roll = 0.45/0.50/0.85/0.65/0.45/0.35 rad). 저수준은 원본 C++ 서보 모델(`research/Phase6_0_.../Source/legacy/sensor_plant.cpp`)로, PD, 토크-속도 곡선, hold/brake 한계, 자기충돌 예측 guard를 포함한다.
 - **관측**: Actor 53 = gyro 3, gravity 3, 속도 명령 3, 관절각 13, 관절속도 13, 직전 행동 13, 추정 속도 2, 추정 방향 sin/cos 2, 추정 횡변위 1(실기에서 얻을 수 있는 값만). Critic 95 = Actor + 시뮬 참값(root 속도, 높이, COM, 토크, 포화, 접촉 하중, 발 속도·높이).
 - **학습**: 100 env × 50 step = 업데이트당 5,000 transitions. PPO(clip 0.2, epoch 4, minibatch 8, γ 0.99, λ 0.95), target KL 0.01 기반 LR 조정, mirror loss 0.5(좌우 equivariance).
-- **Curriculum**(v10c/v10d, 8단계): 250k마다 평가하고, 현재 단계 gate를 **75% 이상으로 2회 연속** 통과하면 다음 단계로 간다. 환경마다 목표 속도 슬롯이 고정되어 있어 실패로 reset되어도 속도별 비중이 유지된다.
+- **Curriculum**(v10c 이후, 8단계): 250k마다 평가하고, 현재 단계 gate를 **75% 이상으로 2회 연속** 통과하면 다음 단계로 간다. 환경마다 목표 속도 슬롯이 고정되어 있어 실패로 reset되어도 속도별 비중이 유지된다.
 
   | 단계 | 학습 속도(m/s) | gate(판정 속도) |
   |---|---|---|
@@ -99,7 +99,7 @@ python -B tools/m3_e2e.py --work "$PWD/myeongyul_runs/m3_e2e_v10d" eval \
   | walk_035 | 0.20, 0.25, 0.30, 0.35×2 | 0.25~0.35 |
   | walk_0375 | 0.20, 0.25, 0.30, 0.35, 0.375×2 | 0.25~0.375 |
   | walk_040 | 0.20~0.35, 0.40×2 | 0.25~0.40 |
-  | stop_restart | 0~0.40, 정지·재출발 주기 50% | 0.35 cycle + 0.25~0.40 |
+  | stop_restart | 0~0.40, 정지·재출발 주기 100%(v10e부터, v10d까지 50%) | 0.35 cycle + 0.25~0.40 |
   | robust | 같은 속도, 외란 10종(delay, bias, mount, friction, backlash, drop, low_voltage, weak_drive, impact) | 0.35 cycle(외란 포함) + 0.25~0.40 |
 
   `gate_all_speeds`가 켜져 있으면 `gate_speeds`의 **모든 속도가 동시에** 통과해야 진급한다(가장 낮은 통과율 기준). 0.20은 학습에는 쓰지만 판정에서는 뺐다(요구사항 결정).
@@ -109,13 +109,13 @@ python -B tools/m3_e2e.py --work "$PWD/myeongyul_runs/m3_e2e_v10d" eval \
 
 `simulator/reward.py`의 `reward_terms`가 `reward_version`에 따라 분기한다. 가중치는 config의 `reward`에 있다(`termination`, `alternating_step`, `cadence`는 이벤트당, 나머지는 초당).
 
-| 분류 | 항목(가중치, v10d) | 내용 |
+| 분류 | 항목(가중치, v10d~v10i 동일) | 내용 |
 |---|---|---|
 | 속도 | tracking 4.5, progress 2.0, stall 0.35 | 명령 속도 추종(0.1 s 평활 속도, 폭 0.05). 명령 초과 시 quality 감소(명령 ramp 이후, 0.10 m/s 초과에서 0) |
 | 방향 | lateral 1.0, path 1.0, heading 1.0 | 횡속도, 횡변위(상한 1 m), yaw 오차 |
 | 자세/균형 | upright 0.5, balance 1.0 | tilt², 높이 저하², IMU roll 각속도² |
 | 걸음 | single_support 0.6, alternating_step 0.5, cadence 0.5, flight 0.6 | 교대 착지(swing 시간 기준 credit), 속도별 목표 cadence(`gait_cadence_points`, ±15% 밖은 비용), 양발 공중 금지 |
-| 다리 자세 | symmetry 0.5, stance 1.0, clearance 0.5 | 1 s 평균 좌우 관절각 차이 / 발 간격 < 10 cm, 자기충돌 간격 < 4 mm, 발끝 \|hip yaw\| > 4°, 지지 무릎 > 40° / swing 발 높이 < 4 cm |
+| 다리 자세 | symmetry 0.5, stance 1.0, clearance 0.5 | 1 s 평균 좌우 관절각 차이 / 발 간격 < 10 cm, 자기충돌 간격 < 4 mm, 발끝 \|hip yaw\| > 4°, 지지 무릎 > 40°, (v10h부터, 정지 중) 기준 자세 편차 / swing 발 높이 < 4 cm |
 | 하드웨어 | saturation 15.0, impact 35.0, energy 0.02, action_rate 0.18, slip 0.3, collision 0.6 | 포화(0.25·평균 + 0.75·최대 관절), 1.5 BW 초과 충격 등 |
 | 실패 | termination 3.0 | 넘어짐 |
 
@@ -133,7 +133,12 @@ python -B tools/m3_e2e.py --work "$PWD/myeongyul_runs/m3_e2e_v10d" eval \
 | v10 | stance에 발끝·지지 무릎, clearance 4 cm | 쪼그림·안짱 해결. 충격 증가 |
 | v10b | (config) 충격 20 | 자세까지 바른 0.35 통과 |
 | v10c | (config) 포화 15, tracking 4.5, walk_0375 단계 | 0.375 통과. 0.40은 포화·속도 해결, 충격으로 실패 |
-| v10d | (config) 충격 35 | **0.40 통과(현재 최선)**. stop_restart에서 재출발 실패 |
+| v10d | (config) 충격 35 | **0.40 통과(보행 최선)**. stop_restart에서 재출발 실패 |
+| v10e | (config) stop_restart 주기 100% | 정지 해결. 노이즈 없는(결정적) 평가에서만 재출발 직후 넘어짐(행동 노이즈 0.5배면 7/8) |
+| v10f | (config/옵션) mirror 0.1, 정책 std 하한·상한(`min_action_std`/`max_action_std`) | 효과 없음 |
+| v10g | 첫발 신호 입력(`lead_cue`, 관측 7번) | 신호를 학습하지 못함, 효과 없음 |
+| v10h | 정지 중 기준 자세 비용(`reward_options.stand_home_weight` 4) | 결정적 재출발 첫 통과(2/8, 성공률 62~71%). 비용 상한 때문에 자세는 거의 그대로 |
+| v10i | 비용 상한 제거(`stand_home_cap` 4) | **재출발 성공률 65~91%, gate 최고 4/8**. 정지 무릎 +22° → +12°. 발끝 안쪽 회전은 그대로 |
 
 버전별 상세, 근거, 수치는 [docs/PROGRESS.md](docs/PROGRESS.md)와 [docs/M3_E2E.md](docs/M3_E2E.md)를 본다.
 
@@ -154,17 +159,17 @@ myeongyul_runs/<run>/
     │   ├── curriculum_gate/                 현재 단계 gate(0.35 std면 reference_035로 대체)
     │   └── command_<speed>/                 다른 학습 속도의 평가
     ├── logs/training.jsonl, progress.csv, goal_metrics.csv, tensorboard/
-    └── videos/latest.mp4, best.mp4, gate_latest.mp4, gate_best.mp4
+    └── videos/best_<속도>.mp4 (best_020 … best_040), gate_best.mp4
 ```
 
-**영상 4종**은 학습 종료 시 생성되며, 각 평가의 첫 2개 trial(seed 61003의 두 초기 자세)을 나란히 보여준다. "gate"는 curriculum 단계 진급 시험(현재 단계의 판정 속도로 하는 평가)을 뜻한다.
+**영상**은 학습 종료 시 생성되며, 각 평가의 첫 2개 trial(seed 61003의 두 초기 자세)을 나란히 보여준다. 모두 **마지막 단계의 best 시점**(`curriculum/best_<stage>.pt`) 정책이며, 마지막 체크포인트(latest) 영상은 만들지 않는다. "gate"는 curriculum 단계 진급 시험(현재 단계의 판정 속도·모드로 하는 평가)을 뜻한다.
 
-| 영상 | 평가 속도 | 정책 시점 |
-|---|---|---|
-| `latest.mp4` | 0.35 기준 평가(단계와 무관하게 고정) | 마지막 체크포인트 |
-| `best.mp4` | 0.35 기준 평가 | 0.35 평가 성적이 가장 좋았던 시점(`best.pt`) |
-| `gate_latest.mp4` | 마지막 단계의 판정 속도(예: walk_040이면 0.40) | 마지막 체크포인트 |
-| `gate_best.mp4` | 마지막 단계의 판정 속도 | 그 단계의 best 시점(`curriculum/best_<stage>.pt`) |
+| 영상 | 내용 |
+|---|---|
+| `best_020.mp4` … `best_040.mp4` | 그 시점에 평가한 속도별 std 평가(20 s). 파일 이름은 속도 × 100(0.375는 `best_038`) |
+| `gate_best.mp4` | 그 단계의 gate 평가(예: stop_restart이면 0.35 cycle 36 s) |
+
+이 형식은 v10i부터 적용된다. 이전 run의 `videos/`에는 `latest.mp4`, `best.mp4`(0.35 기준 best), `gate_latest.mp4`, `gate_best.mp4`가 있다.
 
 이전 단계의 best 정책(예: `best_walk_0375`)을 그 단계 속도로 보려면 `eval --video`로 따로 렌더링한다.
 
@@ -176,7 +181,8 @@ myeongyul_runs/<run>/
 
 ```
 m3_e2e_v7_main (scratch) → v8 → v9 (best_walk_020) → v9d (best_walk_035) → v10 → v10b (best_walk_035)
-  → v10c (best_walk_0375) → v10d (best_walk_040: 현재 최선)
+  → v10c (best_walk_0375) → v10d (best_walk_040: 보행 최선) → v10e (stop_restart) → v10h → v10i (재출발 최신)
+  (v10f, v10g는 v10e에서 갈라진 시험 run)
 ```
 
 팀에 정책을 공유할 때는 `checkpoints/curriculum/best_<stage>.pt`(이어 학습용 전체 상태, 약 6 MB)와 `*_actor.jit`(추론용), `config.json`, 평가 요약을 `verification/<날짜>_<내용>/`에 복사해서 올린다. 이어 학습으로 얻은 정책은 계보에 의존하므로, reward를 확정한 뒤 scratch로 한 번 재현 학습하는 것을 원칙으로 한다.

@@ -86,6 +86,10 @@ v1의 에피소드마다 목표를 다시 추첨하던 구조는 실패한 고�
 - v9b/v9c/v9d: v9 reward의 config 변형. v9d(포화 가중치 8, cadence 목표 [[0.2,3.5],[0.35,4.0],[0.4,4.5]], 점진 curriculum walk_025/walk_030)가 처음으로 0.25~0.35를 통과함.
 - v10(`configs/m3_e2e_v10.json`): 항목 수는 그대로이고, `stance`에 발끝 각도(|hip yaw| > 4°)와 지지 무릎 굽힘(> 40°)을 포함함. 발 간격 기준 10 cm. `clearance` 기준 4 cm, 가중치 0.5.
 - v10b/v10c/v10d: v10 reward의 config 변형. v10b = 충격 20(0.35 통과). v10c = 포화 15, tracking 4.5, walk_0375 단계 추가(0.375 통과). v10d(`configs/m3_e2e_v10d.json`, 현재 본 학습 구성) = v10c + 충격 35로 **0.40 통과**. 이후 stop_restart 단계에서 재출발 실패가 남아 있음.
+- v10e/v10f/v10g: stop_restart 대응. v10e = v10d + stop_restart cycle 100%. v10f = v10e + `mirror_weight` 0.1 또는 정책 std 범위(`min_action_std`/`max_action_std`, 기본 0.05/0.7) 시험(효과 없음). v10g(`configs/m3_e2e_v10g.json`) = v10e + `lead_cue: true`: actor 관측 7번(이전에는 항상 0)에 첫발 신호(+0.4 왼발, -0.4 오른발)를 넣고, 정지부터 재출발 후 첫걸음이 끝날 때까지만 켬. 재출발마다 신호 발을 교대함. 첫걸음의 `single_support` 보상은 신호 발이면 +, 반대 발이면 같은 크기의 -로 바뀜(항목 수 그대로). 신호 없는 체크포인트에서 `--init`하면 관측 7번의 첫 층 가중치를 0으로 시작함. **실기 배포 시 컨트롤러가 이 신호를 같은 규칙으로 넣어야 함.**
+- v10h(`configs/m3_e2e_v10h.json`) = v10e + `reward_options.stand_home_weight: 4.0`: 정지 중(`standing`) 관절각이 기준 자세(home: hip pitch -6.3°, 무릎 30°, ankle pitch -23.7°)에서 벗어나면 `stance` 비용에 더함(관절별 0.05 rad까지 무료, 0.25 rad에서 최대, 13관절 평균 × 가중치). 항목 수 그대로. 처음 출발(리셋 직후 home)은 결정적 정책으로도 성공하므로 재출발 조건을 같게 만들려는 목적.
+- v10i(`configs/m3_e2e_v10i.json`) = v10h + `reward_options.stand_home_cap: 4.0`: 관절별 home 비용의 상한을 1(0.25 rad)에서 4(0.85 rad)로 올려, v10h에서 상한을 넘어 gradient가 없던 무릎·hip pitch에도 비용이 계속 커지게 함. 기본값 1.0은 v10h와 같음.
+  - 결과: v10h는 결정적 cycle gate 2/8(재출발 성공률 62~71%). v10i는 3M에서 재출발 성공률 65~91%, gate 최고 4/8(2.75M), 정지 무릎 +12°. 남은 실패는 재출발 일부, cycle 충격 1.81~1.83, 0.40 속도 퇴행. 학습 종료 영상은 v10i부터 마지막 단계 best 시점의 속도별 `videos/best_0xx.mp4`와 `gate_best.mp4`만 저장.
 - `train --stage <name>`: 새 run을 지정한 curriculum 단계부터 시작함(주로 `--init`과 함께 사용).
 - `train --init <checkpoint.pt>`: 다른 run의 actor/critic 가중치로 새 run을 시작함(schema와 action scale이 같아야 함). 코드나 reward 변경으로 resume이 불가능할 때 사용함.
 - 진행 기록과 수치는 [PROGRESS.md](PROGRESS.md)를 참고.

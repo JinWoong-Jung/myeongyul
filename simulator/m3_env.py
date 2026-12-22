@@ -255,6 +255,13 @@ class M3Env:
         self.since_alternate = np.full(self.n, 10.0)
         # Slow (tau 1 s) left-minus-right leg joint angles; mirror signs are +1.
         self.symmetry_ema = np.zeros((self.n, 6))
+        # Optional lead-leg cue (config "lead_cue"): +1 left foot first, -1 right foot
+        # first. Shown from a stop until the first step after a (re)start has landed,
+        # then flipped so consecutive restarts alternate the leading foot.
+        self.lead_cue = bool(self.config.get("lead_cue", False))
+        self.lead = np.ones(self.n)
+        self.lead_pending = np.ones(self.n, bool)
+        self.first_swing = np.full(self.n, -1, dtype=int)
         self.last_trace = None
         self.tick = 0
         self.stage = None
@@ -335,6 +342,10 @@ class M3Env:
         self.since_landing[rows] = 0
         self.since_alternate[rows] = 10.0
         self.symmetry_ema[rows] = 0
+        if self.lead_cue:
+            self.lead[rows] = self.rng.choice([-1.0, 1.0], n)
+        self.lead_pending[rows] = True
+        self.first_swing[rows] = -1
         packet = self.sensor.packet(0, self.e, rows)
         fresh = self.Estimator(
             self.Body(self.spec), ["D2"] * n, self.settings["base"]["predict"]
@@ -375,7 +386,8 @@ class M3Env:
                 s["gyro"],
                 s["gravity"],
                 command,
-                np.zeros((self.n, 2)),
+                0.4 * self.lead * self.lead_pending * self.lead_cue,
+                np.zeros(self.n),
                 s["pos"] - self.e.home,
                 s["vel"],
                 self.previous,
@@ -536,6 +548,9 @@ class M3Env:
                     "since_landing",
                     "since_alternate",
                     "symmetry_ema",
+                    "lead",
+                    "lead_pending",
+                    "first_swing",
                 ),
             ),
             engine=fields(self.e, ("select", "par", "mem", "states", "sensor", "f")),
