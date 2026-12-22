@@ -84,7 +84,8 @@ v1의 에피소드마다 목표를 다시 추첨하던 구조는 실패한 고�
 - v8(`configs/m3_e2e_v8.json`): v7에 `stance` 벌점을 추가함(좌우 발 간격 8 cm 미만, 자기충돌 간격 4 mm 미만). path/heading 벌점 상한은 3에서 10으로 올려 큰 이탈에도 gradient를 유지함.
 - v9(`configs/m3_e2e_v9.json`): 항목 목록은 v8과 같고 목표값만 바꿈. cadence 목표를 명령 속도에 따라 보간(`gait_cadence_points`, 목표 ±15% 밖은 빠르거나 느려도 비용). swing 기준은 목표 주기의 60%, stance 기준 9.5 cm, balance에 IMU roll 각속도 포함. lateral/path/heading 가중치는 1.0.
 - v9b/v9c/v9d: v9 reward의 config 변형. v9d(포화 가중치 8, cadence 목표 [[0.2,3.5],[0.35,4.0],[0.4,4.5]], 점진 curriculum walk_025/walk_030)가 처음으로 0.25~0.35를 통과함.
-- v10(`configs/m3_e2e_v10.json`, 현재 본 학습 구성): 항목 수는 그대로이고, `stance`에 발끝 각도(|hip yaw| > 4°)와 지지 무릎 굽힘(> 40°)을 포함함. 발 간격 기준 10 cm. `clearance` 기준 4 cm, 가중치 0.5.
+- v10(`configs/m3_e2e_v10.json`): 항목 수는 그대로이고, `stance`에 발끝 각도(|hip yaw| > 4°)와 지지 무릎 굽힘(> 40°)을 포함함. 발 간격 기준 10 cm. `clearance` 기준 4 cm, 가중치 0.5.
+- v10b/v10c/v10d: v10 reward의 config 변형. v10b = 충격 20(0.35 통과). v10c = 포화 15, tracking 4.5, walk_0375 단계 추가(0.375 통과). v10d(`configs/m3_e2e_v10d.json`, 현재 본 학습 구성) = v10c + 충격 35로 **0.40 통과**. 이후 stop_restart 단계에서 재출발 실패가 남아 있음.
 - `train --stage <name>`: 새 run을 지정한 curriculum 단계부터 시작함(주로 `--init`과 함께 사용).
 - `train --init <checkpoint.pt>`: 다른 run의 actor/critic 가중치로 새 run을 시작함(schema와 action scale이 같아야 함). 코드나 reward 변경으로 resume이 불가능할 때 사용함.
 - 진행 기록과 수치는 [PROGRESS.md](PROGRESS.md)를 참고.
