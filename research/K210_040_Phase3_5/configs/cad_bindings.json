@@ -1,0 +1,1598 @@
+[
+ {
+  "l_idler": {
+   "link": "l_shank",
+   "solids_per_instance": 1
+  },
+  "r_idler": {
+   "link": "r_shank",
+   "solids_per_instance": 1
+  },
+  "l_horn": {
+   "link": "l_shank",
+   "solids_per_instance": 1
+  },
+  "r_horn": {
+   "link": "r_shank",
+   "solids_per_instance": 1
+  },
+  "l_bearing": {
+   "link": "l_shank",
+   "solids_per_instance": 1
+  },
+  "r_bearing": {
+   "link": "r_shank",
+   "solids_per_instance": 1
+  },
+  "BX_L_006": {
+   "link": "torso",
+   "solids_per_instance": 1
+  },
+  "PCBR_PCA": {
+   "link": "torso",
+   "solids_per_instance": 54
+  },
+  "BX_L_007": {
+   "link": "torso",
+   "solids_per_instance": 1
+  },
+  "Lower_fasteners_including_4_reseated_waist_000": {
+   "link": "r_hip_yaw",
+   "solids_per_instance": 1
+  },
+  "Lower_fasteners_including_4_reseated_waist_002": {
+   "link": "l_hip_yaw",
+   "solids_per_instance": 1
+  },
+  "Lower_fasteners_including_4_reseated_waist_004": {
+   "link": "r_shank",
+   "solids_per_instance": 1
+  },
+  "Lower_fasteners_including_4_reseated_waist_005": {
+   "link": "l_foot",
+   "solids_per_instance": 1
+  },
+  "Lower_fasteners_including_4_reseated_waist_006": {
+   "link": "r_thigh",
+   "solids_per_instance": 1
+  },
+  "Lower_fasteners_including_4_reseated_waist_007": {
+   "link": "r_thigh",
+   "solids_per_instance": 1
+  },
+  "Lower_fasteners_including_4_reseated_waist_008": {
+   "link": "l_shank",
+   "solids_per_instance": 1
+  },
+  "Lower_fasteners_including_4_reseated_waist_011": {
+   "link": "r_hip_yaw",
+   "solids_per_instance": 1
+  },
+  "Lower_fasteners_including_4_reseated_waist_015": {
+   "link": "l_hip_yaw",
+   "solids_per_instance": 1
+  },
+  "Lower_fasteners_including_4_reseated_waist_016": {
+   "link": "r_hip_yaw",
+   "solids_per_instance": 1
+  },
+  "Lower_fasteners_including_4_reseated_waist_017": {
+   "link": "r_hip_yaw",
+   "solids_per_instance": 1
+  },
+  "Lower_fasteners_including_4_reseated_waist_018": {
+   "link": "l_shank",
+   "solids_per_instance": 1
+  },
+  "Lower_fasteners_including_4_reseated_waist_019": {
+   "link": "r_hip_yaw",
+   "solids_per_instance": 1
+  },
+  "Lower_fasteners_including_4_reseated_waist_020": {
+   "link": "l_hip_yaw",
+   "solids_per_instance": 1
+  },
+  "Lower_fasteners_including_4_reseated_waist_021": {
+   "link": "r_shank",
+   "solids_per_instance": 1
+  },
+  "Lower_fasteners_including_4_reseated_waist_023": {
+   "link": "l_thigh",
+   "solids_per_instance": 1
+  },
+  "Lower_fasteners_including_4_reseated_waist_024": {
+   "link": "l_hip_yaw",
+   "solids_per_instance": 1
+  },
+  "Lower_fasteners_including_4_reseated_waist_025": {
+   "link": "r_hip_yaw",
+   "solids_per_instance": 1
+  },
+  "Lower_fasteners_including_4_reseated_waist_026": {
+   "link": "l_shank",
+   "solids_per_instance": 1
+  },
+  "Lower_fasteners_including_4_reseated_waist_027": {
+   "link": "l_hip_yaw",
+   "solids_per_instance": 1
+  },
+  "Lower_fasteners_including_4_reseated_waist_029": {
+   "link": "r_foot",
+   "solids_per_instance": 1
+  },
+  "Lower_fasteners_including_4_reseated_waist_030": {
+   "link": "r_foot",
+   "solids_per_instance": 1
+  },
+  "Lower_fasteners_including_4_reseated_waist_031": {
+   "link": "r_hip_yaw",
+   "solids_per_instance": 1
+  },
+  "Lower_fasteners_including_4_reseated_waist_032": {
+   "link": "r_hip_yaw",
+   "solids_per_instance": 1
+  },
+  "Lower_fasteners_including_4_reseated_waist_033": {
+   "link": "l_hip_yaw",
+   "solids_per_instance": 1
+  },
+  "Lower_fasteners_including_4_reseated_waist_034": {
+   "link": "r_thigh",
+   "solids_per_instance": 1
+  },
+  "Lower_fasteners_including_4_reseated_waist_036": {
+   "link": "l_hip_yaw",
+   "solids_per_instance": 1
+  },
+  "Lower_fasteners_including_4_reseated_waist_037": {
+   "link": "r_hip_yaw",
+   "solids_per_instance": 1
+  },
+  "Lower_fasteners_including_4_reseated_waist_038": {
+   "link": "l_hip_yaw",
+   "solids_per_instance": 1
+  },
+  "Lower_fasteners_including_4_reseated_waist_040": {
+   "link": "l_thigh",
+   "solids_per_instance": 1
+  },
+  "Lower_fasteners_including_4_reseated_waist_041": {
+   "link": "l_hip_yaw",
+   "solids_per_instance": 1
+  },
+  "Lower_fasteners_including_4_reseated_waist_042": {
+   "link": "l_thigh",
+   "solids_per_instance": 1
+  },
+  "Lower_fasteners_including_4_reseated_waist_044": {
+   "link": "r_foot",
+   "solids_per_instance": 1
+  },
+  "Lower_fasteners_including_4_reseated_waist_045": {
+   "link": "l_thigh",
+   "solids_per_instance": 1
+  },
+  "Lower_fasteners_including_4_reseated_waist_046": {
+   "link": "l_thigh",
+   "solids_per_instance": 1
+  },
+  "Lower_fasteners_including_4_reseated_waist_048": {
+   "link": "l_thigh",
+   "solids_per_instance": 1
+  },
+  "Lower_fasteners_including_4_reseated_waist_050": {
+   "link": "l_hip_yaw",
+   "solids_per_instance": 1
+  },
+  "Lower_fasteners_including_4_reseated_waist_051": {
+   "link": "r_shank",
+   "solids_per_instance": 1
+  },
+  "Lower_fasteners_including_4_reseated_waist_052": {
+   "link": "l_hip_yaw",
+   "solids_per_instance": 1
+  },
+  "Lower_fasteners_including_4_reseated_waist_053": {
+   "link": "r_foot",
+   "solids_per_instance": 1
+  },
+  "Lower_fasteners_including_4_reseated_waist_054": {
+   "link": "l_shank",
+   "solids_per_instance": 1
+  },
+  "Lower_fasteners_including_4_reseated_waist_055": {
+   "link": "r_thigh",
+   "solids_per_instance": 1
+  },
+  "Lower_fasteners_including_4_reseated_waist_056": {
+   "link": "l_hip_yaw",
+   "solids_per_instance": 1
+  },
+  "Lower_fasteners_including_4_reseated_waist_058": {
+   "link": "r_hip_yaw",
+   "solids_per_instance": 1
+  },
+  "Lower_fasteners_including_4_reseated_waist_059": {
+   "link": "l_shank",
+   "solids_per_instance": 1
+  },
+  "Lower_fasteners_including_4_reseated_waist_060": {
+   "link": "r_thigh",
+   "solids_per_instance": 1
+  },
+  "Lower_fasteners_including_4_reseated_waist_061": {
+   "link": "l_shank",
+   "solids_per_instance": 1
+  },
+  "Lower_fasteners_including_4_reseated_waist_062": {
+   "link": "r_foot",
+   "solids_per_instance": 1
+  },
+  "Lower_fasteners_including_4_reseated_waist_063": {
+   "link": "l_hip_yaw",
+   "solids_per_instance": 1
+  },
+  "Lower_fasteners_including_4_reseated_waist_064": {
+   "link": "l_thigh",
+   "solids_per_instance": 1
+  },
+  "Lower_fasteners_including_4_reseated_waist_066": {
+   "link": "r_hip_yaw",
+   "solids_per_instance": 1
+  },
+  "Lower_fasteners_including_4_reseated_waist_068": {
+   "link": "r_hip_yaw",
+   "solids_per_instance": 1
+  },
+  "Lower_fasteners_including_4_reseated_waist_069": {
+   "link": "r_shank",
+   "solids_per_instance": 1
+  },
+  "Lower_fasteners_including_4_reseated_waist_070": {
+   "link": "l_foot",
+   "solids_per_instance": 1
+  },
+  "Lower_fasteners_including_4_reseated_waist_072": {
+   "link": "l_shank",
+   "solids_per_instance": 1
+  },
+  "Lower_fasteners_including_4_reseated_waist_073": {
+   "link": "r_shank",
+   "solids_per_instance": 1
+  },
+  "Lower_fasteners_including_4_reseated_waist_074": {
+   "link": "r_thigh",
+   "solids_per_instance": 1
+  },
+  "Lower_fasteners_including_4_reseated_waist_076": {
+   "link": "r_shank",
+   "solids_per_instance": 1
+  },
+  "Lower_fasteners_including_4_reseated_waist_077": {
+   "link": "l_thigh",
+   "solids_per_instance": 1
+  },
+  "Lower_fasteners_including_4_reseated_waist_078": {
+   "link": "r_hip_yaw",
+   "solids_per_instance": 1
+  },
+  "Lower_fasteners_including_4_reseated_waist_079": {
+   "link": "l_foot",
+   "solids_per_instance": 1
+  },
+  "Lower_fasteners_including_4_reseated_waist_080": {
+   "link": "r_shank",
+   "solids_per_instance": 1
+  },
+  "Lower_fasteners_including_4_reseated_waist_081": {
+   "link": "l_foot",
+   "solids_per_instance": 1
+  },
+  "Lower_fasteners_including_4_reseated_waist_082": {
+   "link": "r_shank",
+   "solids_per_instance": 1
+  },
+  "Lower_fasteners_including_4_reseated_waist_084": {
+   "link": "l_shank",
+   "solids_per_instance": 1
+  },
+  "Lower_fasteners_including_4_reseated_waist_085": {
+   "link": "r_foot",
+   "solids_per_instance": 1
+  },
+  "Lower_fasteners_including_4_reseated_waist_086": {
+   "link": "l_foot",
+   "solids_per_instance": 1
+  },
+  "Lower_fasteners_including_4_reseated_waist_087": {
+   "link": "l_hip_yaw",
+   "solids_per_instance": 1
+  },
+  "Lower_fasteners_including_4_reseated_waist_091": {
+   "link": "l_hip_yaw",
+   "solids_per_instance": 1
+  },
+  "Lower_fasteners_including_4_reseated_waist_109": {
+   "link": "r_thigh",
+   "solids_per_instance": 1
+  },
+  "Lower_fasteners_including_4_reseated_waist_110": {
+   "link": "r_hip_yaw",
+   "solids_per_instance": 1
+  },
+  "Lower_fasteners_including_4_reseated_waist_111": {
+   "link": "r_hip_yaw",
+   "solids_per_instance": 1
+  },
+  "Lower_fasteners_including_4_reseated_waist_160": {
+   "link": "l_hip_yaw",
+   "solids_per_instance": 1
+  },
+  "Lower_fasteners_including_4_reseated_waist_161": {
+   "link": "l_foot",
+   "solids_per_instance": 1
+  },
+  "Lower_fasteners_including_4_reseated_waist_162": {
+   "link": "r_hip_yaw",
+   "solids_per_instance": 1
+  },
+  "Lower_fasteners_including_4_reseated_waist_163": {
+   "link": "r_thigh",
+   "solids_per_instance": 1
+  },
+  "Lower_fasteners_including_4_reseated_waist_001": {
+   "link": "pelvis",
+   "solids_per_instance": 1
+  },
+  "Lower_fasteners_including_4_reseated_waist_003": {
+   "link": "pelvis",
+   "solids_per_instance": 1
+  },
+  "Lower_fasteners_including_4_reseated_waist_009": {
+   "link": "pelvis",
+   "solids_per_instance": 1
+  },
+  "Lower_fasteners_including_4_reseated_waist_010": {
+   "link": "pelvis",
+   "solids_per_instance": 1
+  },
+  "Lower_fasteners_including_4_reseated_waist_012": {
+   "link": "pelvis",
+   "solids_per_instance": 1
+  },
+  "Lower_fasteners_including_4_reseated_waist_013": {
+   "link": "pelvis",
+   "solids_per_instance": 1
+  },
+  "Lower_fasteners_including_4_reseated_waist_035": {
+   "link": "pelvis",
+   "solids_per_instance": 1
+  },
+  "Lower_fasteners_including_4_reseated_waist_039": {
+   "link": "pelvis",
+   "solids_per_instance": 1
+  },
+  "Lower_fasteners_including_4_reseated_waist_043": {
+   "link": "pelvis",
+   "solids_per_instance": 1
+  },
+  "Lower_fasteners_including_4_reseated_waist_047": {
+   "link": "pelvis",
+   "solids_per_instance": 1
+  },
+  "Lower_fasteners_including_4_reseated_waist_049": {
+   "link": "pelvis",
+   "solids_per_instance": 1
+  },
+  "Lower_fasteners_including_4_reseated_waist_057": {
+   "link": "pelvis",
+   "solids_per_instance": 1
+  },
+  "Lower_fasteners_including_4_reseated_waist_065": {
+   "link": "pelvis",
+   "solids_per_instance": 1
+  },
+  "Lower_fasteners_including_4_reseated_waist_067": {
+   "link": "pelvis",
+   "solids_per_instance": 1
+  },
+  "Lower_fasteners_including_4_reseated_waist_075": {
+   "link": "pelvis",
+   "solids_per_instance": 1
+  },
+  "Lower_fasteners_including_4_reseated_waist_083": {
+   "link": "pelvis",
+   "solids_per_instance": 1
+  },
+  "Lower_fasteners_including_4_reseated_waist_088": {
+   "link": "pelvis",
+   "solids_per_instance": 1
+  },
+  "Lower_fasteners_including_4_reseated_waist_089": {
+   "link": "pelvis",
+   "solids_per_instance": 1
+  },
+  "Lower_fasteners_including_4_reseated_waist_090": {
+   "link": "pelvis",
+   "solids_per_instance": 1
+  },
+  "Lower_fasteners_including_4_reseated_waist_092": {
+   "link": "l_ankle",
+   "solids_per_instance": 1
+  },
+  "Lower_fasteners_including_4_reseated_waist_093": {
+   "link": "l_ankle",
+   "solids_per_instance": 1
+  },
+  "Lower_fasteners_including_4_reseated_waist_094": {
+   "link": "l_ankle",
+   "solids_per_instance": 1
+  },
+  "Lower_fasteners_including_4_reseated_waist_099": {
+   "link": "l_ankle",
+   "solids_per_instance": 1
+  },
+  "Lower_fasteners_including_4_reseated_waist_100": {
+   "link": "l_ankle",
+   "solids_per_instance": 1
+  },
+  "Lower_fasteners_including_4_reseated_waist_102": {
+   "link": "l_ankle",
+   "solids_per_instance": 1
+  },
+  "Lower_fasteners_including_4_reseated_waist_103": {
+   "link": "l_ankle",
+   "solids_per_instance": 1
+  },
+  "Lower_fasteners_including_4_reseated_waist_105": {
+   "link": "l_ankle",
+   "solids_per_instance": 1
+  },
+  "Lower_fasteners_including_4_reseated_waist_108": {
+   "link": "pelvis",
+   "solids_per_instance": 1
+  },
+  "Lower_fasteners_including_4_reseated_waist_114": {
+   "link": "l_hip_roll",
+   "solids_per_instance": 1
+  },
+  "Lower_fasteners_including_4_reseated_waist_115": {
+   "link": "l_hip_roll",
+   "solids_per_instance": 1
+  },
+  "Lower_fasteners_including_4_reseated_waist_117": {
+   "link": "l_hip_roll",
+   "solids_per_instance": 1
+  },
+  "Lower_fasteners_including_4_reseated_waist_118": {
+   "link": "l_hip_roll",
+   "solids_per_instance": 1
+  },
+  "Lower_fasteners_including_4_reseated_waist_121": {
+   "link": "l_hip_roll",
+   "solids_per_instance": 1
+  },
+  "Lower_fasteners_including_4_reseated_waist_122": {
+   "link": "l_hip_roll",
+   "solids_per_instance": 1
+  },
+  "Lower_fasteners_including_4_reseated_waist_124": {
+   "link": "l_hip_roll",
+   "solids_per_instance": 1
+  },
+  "Lower_fasteners_including_4_reseated_waist_127": {
+   "link": "l_hip_roll",
+   "solids_per_instance": 1
+  },
+  "Lower_fasteners_including_4_reseated_waist_128": {
+   "link": "r_ankle",
+   "solids_per_instance": 1
+  },
+  "Lower_fasteners_including_4_reseated_waist_129": {
+   "link": "r_ankle",
+   "solids_per_instance": 1
+  },
+  "Lower_fasteners_including_4_reseated_waist_131": {
+   "link": "r_ankle",
+   "solids_per_instance": 1
+  },
+  "Lower_fasteners_including_4_reseated_waist_135": {
+   "link": "r_ankle",
+   "solids_per_instance": 1
+  },
+  "Lower_fasteners_including_4_reseated_waist_137": {
+   "link": "r_ankle",
+   "solids_per_instance": 1
+  },
+  "Lower_fasteners_including_4_reseated_waist_138": {
+   "link": "r_ankle",
+   "solids_per_instance": 1
+  },
+  "Lower_fasteners_including_4_reseated_waist_139": {
+   "link": "r_ankle",
+   "solids_per_instance": 1
+  },
+  "Lower_fasteners_including_4_reseated_waist_142": {
+   "link": "r_ankle",
+   "solids_per_instance": 1
+  },
+  "Lower_fasteners_including_4_reseated_waist_144": {
+   "link": "r_hip_roll",
+   "solids_per_instance": 1
+  },
+  "Lower_fasteners_including_4_reseated_waist_147": {
+   "link": "r_hip_roll",
+   "solids_per_instance": 1
+  },
+  "Lower_fasteners_including_4_reseated_waist_149": {
+   "link": "r_hip_roll",
+   "solids_per_instance": 1
+  },
+  "Lower_fasteners_including_4_reseated_waist_151": {
+   "link": "r_hip_roll",
+   "solids_per_instance": 1
+  },
+  "Lower_fasteners_including_4_reseated_waist_153": {
+   "link": "r_hip_roll",
+   "solids_per_instance": 1
+  },
+  "Lower_fasteners_including_4_reseated_waist_154": {
+   "link": "r_hip_roll",
+   "solids_per_instance": 1
+  },
+  "Lower_fasteners_including_4_reseated_waist_155": {
+   "link": "r_hip_roll",
+   "solids_per_instance": 1
+  },
+  "Lower_fasteners_including_4_reseated_waist_158": {
+   "link": "r_hip_roll",
+   "solids_per_instance": 1
+  },
+  "l_l_knee_channel_horn_end_48": {
+   "link": "l_thigh",
+   "solids_per_instance": 1
+  },
+  "l_l_knee_channel_horn_end_62": {
+   "link": "l_thigh",
+   "solids_per_instance": 1
+  },
+  "l_l_knee_channel_idler_end_10": {
+   "link": "l_thigh",
+   "solids_per_instance": 1
+  },
+  "l_l_knee_channel_idler_end_97": {
+   "link": "l_thigh",
+   "solids_per_instance": 1
+  },
+  "r_r_knee_channel_horn_end_46": {
+   "link": "r_thigh",
+   "solids_per_instance": 1
+  },
+  "r_r_knee_channel_horn_end_58": {
+   "link": "r_thigh",
+   "solids_per_instance": 1
+  },
+  "r_r_knee_channel_idler_end_166": {
+   "link": "r_thigh",
+   "solids_per_instance": 1
+  },
+  "r_r_knee_channel_idler_end_81": {
+   "link": "r_thigh",
+   "solids_per_instance": 1
+  },
+  "Lower_fasteners_including_4_reseated_waist_095": {
+   "link": "l_ankle",
+   "solids_per_instance": 1
+  },
+  "Lower_fasteners_including_4_reseated_waist_096": {
+   "link": "l_ankle",
+   "solids_per_instance": 1
+  },
+  "Lower_fasteners_including_4_reseated_waist_097": {
+   "link": "l_ankle",
+   "solids_per_instance": 1
+  },
+  "Lower_fasteners_including_4_reseated_waist_098": {
+   "link": "l_ankle",
+   "solids_per_instance": 1
+  },
+  "Lower_fasteners_including_4_reseated_waist_101": {
+   "link": "l_ankle",
+   "solids_per_instance": 1
+  },
+  "Lower_fasteners_including_4_reseated_waist_104": {
+   "link": "l_ankle",
+   "solids_per_instance": 1
+  },
+  "Lower_fasteners_including_4_reseated_waist_106": {
+   "link": "l_ankle",
+   "solids_per_instance": 1
+  },
+  "Lower_fasteners_including_4_reseated_waist_107": {
+   "link": "l_ankle",
+   "solids_per_instance": 1
+  },
+  "Lower_fasteners_including_4_reseated_waist_130": {
+   "link": "r_ankle",
+   "solids_per_instance": 1
+  },
+  "Lower_fasteners_including_4_reseated_waist_132": {
+   "link": "r_ankle",
+   "solids_per_instance": 1
+  },
+  "Lower_fasteners_including_4_reseated_waist_133": {
+   "link": "r_ankle",
+   "solids_per_instance": 1
+  },
+  "Lower_fasteners_including_4_reseated_waist_134": {
+   "link": "r_ankle",
+   "solids_per_instance": 1
+  },
+  "Lower_fasteners_including_4_reseated_waist_136": {
+   "link": "r_ankle",
+   "solids_per_instance": 1
+  },
+  "Lower_fasteners_including_4_reseated_waist_140": {
+   "link": "r_ankle",
+   "solids_per_instance": 1
+  },
+  "Lower_fasteners_including_4_reseated_waist_141": {
+   "link": "r_ankle",
+   "solids_per_instance": 1
+  },
+  "Lower_fasteners_including_4_reseated_waist_143": {
+   "link": "r_ankle",
+   "solids_per_instance": 1
+  },
+  "Lower_fasteners_including_4_reseated_waist_112": {
+   "link": "l_hip_roll",
+   "solids_per_instance": 1
+  },
+  "Lower_fasteners_including_4_reseated_waist_113": {
+   "link": "l_hip_roll",
+   "solids_per_instance": 1
+  },
+  "Lower_fasteners_including_4_reseated_waist_116": {
+   "link": "l_hip_roll",
+   "solids_per_instance": 1
+  },
+  "Lower_fasteners_including_4_reseated_waist_119": {
+   "link": "l_hip_roll",
+   "solids_per_instance": 1
+  },
+  "Lower_fasteners_including_4_reseated_waist_120": {
+   "link": "l_hip_roll",
+   "solids_per_instance": 1
+  },
+  "Lower_fasteners_including_4_reseated_waist_123": {
+   "link": "l_hip_roll",
+   "solids_per_instance": 1
+  },
+  "Lower_fasteners_including_4_reseated_waist_125": {
+   "link": "l_hip_roll",
+   "solids_per_instance": 1
+  },
+  "Lower_fasteners_including_4_reseated_waist_126": {
+   "link": "l_hip_roll",
+   "solids_per_instance": 1
+  },
+  "Lower_fasteners_including_4_reseated_waist_145": {
+   "link": "r_hip_roll",
+   "solids_per_instance": 1
+  },
+  "Lower_fasteners_including_4_reseated_waist_146": {
+   "link": "r_hip_roll",
+   "solids_per_instance": 1
+  },
+  "Lower_fasteners_including_4_reseated_waist_148": {
+   "link": "r_hip_roll",
+   "solids_per_instance": 1
+  },
+  "Lower_fasteners_including_4_reseated_waist_150": {
+   "link": "r_hip_roll",
+   "solids_per_instance": 1
+  },
+  "Lower_fasteners_including_4_reseated_waist_152": {
+   "link": "r_hip_roll",
+   "solids_per_instance": 1
+  },
+  "Lower_fasteners_including_4_reseated_waist_156": {
+   "link": "r_hip_roll",
+   "solids_per_instance": 1
+  },
+  "Lower_fasteners_including_4_reseated_waist_157": {
+   "link": "r_hip_roll",
+   "solids_per_instance": 1
+  },
+  "Lower_fasteners_including_4_reseated_waist_159": {
+   "link": "r_hip_roll",
+   "solids_per_instance": 1
+  },
+  "l_horn_center_bolt": {
+   "link": "l_shank",
+   "solids_per_instance": 1
+  },
+  "r_horn_center_bolt": {
+   "link": "r_shank",
+   "solids_per_instance": 1
+  },
+  "l_M2_horn0": {
+   "link": "l_shank",
+   "solids_per_instance": 1
+  },
+  "l_M2_horn1": {
+   "link": "l_shank",
+   "solids_per_instance": 1
+  },
+  "l_M2_horn2": {
+   "link": "l_shank",
+   "solids_per_instance": 1
+  },
+  "l_M2_horn3": {
+   "link": "l_shank",
+   "solids_per_instance": 1
+  },
+  "l_M2_idler0": {
+   "link": "l_shank",
+   "solids_per_instance": 1
+  },
+  "l_M2_idler1": {
+   "link": "l_shank",
+   "solids_per_instance": 1
+  },
+  "l_M2_idler2": {
+   "link": "l_shank",
+   "solids_per_instance": 1
+  },
+  "l_M2_idler3": {
+   "link": "l_shank",
+   "solids_per_instance": 1
+  },
+  "r_M2_horn0": {
+   "link": "r_shank",
+   "solids_per_instance": 1
+  },
+  "r_M2_horn1": {
+   "link": "r_shank",
+   "solids_per_instance": 1
+  },
+  "r_M2_horn2": {
+   "link": "r_shank",
+   "solids_per_instance": 1
+  },
+  "r_M2_horn3": {
+   "link": "r_shank",
+   "solids_per_instance": 1
+  },
+  "r_M2_idler0": {
+   "link": "r_shank",
+   "solids_per_instance": 1
+  },
+  "r_M2_idler1": {
+   "link": "r_shank",
+   "solids_per_instance": 1
+  },
+  "r_M2_idler2": {
+   "link": "r_shank",
+   "solids_per_instance": 1
+  },
+  "r_M2_idler3": {
+   "link": "r_shank",
+   "solids_per_instance": 1
+  },
+  "Lower_fasteners_including_4_reseated_waist_014": {
+   "link": "torso",
+   "solids_per_instance": 1
+  },
+  "Lower_fasteners_including_4_reseated_waist_022": {
+   "link": "torso",
+   "solids_per_instance": 1
+  },
+  "Lower_fasteners_including_4_reseated_waist_028": {
+   "link": "torso",
+   "solids_per_instance": 1
+  },
+  "Lower_fasteners_including_4_reseated_waist_071": {
+   "link": "torso",
+   "solids_per_instance": 1
+  },
+  "neck_M3x14_0": {
+   "link": "torso",
+   "solids_per_instance": 3
+  },
+  "neck_M3x14_1": {
+   "link": "torso",
+   "solids_per_instance": 3
+  },
+  "neck_M3x14_2": {
+   "link": "torso",
+   "solids_per_instance": 3
+  },
+  "neck_M3x14_3": {
+   "link": "torso",
+   "solids_per_instance": 3
+  },
+  "l_washer_horn0": {
+   "link": "l_shank",
+   "solids_per_instance": 1
+  },
+  "l_washer_horn1": {
+   "link": "l_shank",
+   "solids_per_instance": 1
+  },
+  "l_washer_horn2": {
+   "link": "l_shank",
+   "solids_per_instance": 1
+  },
+  "l_washer_horn3": {
+   "link": "l_shank",
+   "solids_per_instance": 1
+  },
+  "l_washer_idler0": {
+   "link": "l_shank",
+   "solids_per_instance": 1
+  },
+  "l_washer_idler1": {
+   "link": "l_shank",
+   "solids_per_instance": 1
+  },
+  "l_washer_idler2": {
+   "link": "l_shank",
+   "solids_per_instance": 1
+  },
+  "l_washer_idler3": {
+   "link": "l_shank",
+   "solids_per_instance": 1
+  },
+  "r_washer_horn0": {
+   "link": "r_shank",
+   "solids_per_instance": 1
+  },
+  "r_washer_horn1": {
+   "link": "r_shank",
+   "solids_per_instance": 1
+  },
+  "r_washer_horn2": {
+   "link": "r_shank",
+   "solids_per_instance": 1
+  },
+  "r_washer_horn3": {
+   "link": "r_shank",
+   "solids_per_instance": 1
+  },
+  "r_washer_idler0": {
+   "link": "r_shank",
+   "solids_per_instance": 1
+  },
+  "r_washer_idler1": {
+   "link": "r_shank",
+   "solids_per_instance": 1
+  },
+  "r_washer_idler2": {
+   "link": "r_shank",
+   "solids_per_instance": 1
+  },
+  "r_washer_idler3": {
+   "link": "r_shank",
+   "solids_per_instance": 1
+  },
+  "horn_screws_L_000": {
+   "link": "arm_L",
+   "solids_per_instance": 1
+  },
+  "horn_screws_L_002": {
+   "link": "arm_L",
+   "solids_per_instance": 1
+  },
+  "horn_screws_L_004": {
+   "link": "arm_L",
+   "solids_per_instance": 1
+  },
+  "horn_screws_L_006": {
+   "link": "arm_L",
+   "solids_per_instance": 1
+  },
+  "horn_screws_R_000": {
+   "link": "arm_R",
+   "solids_per_instance": 1
+  },
+  "horn_screws_R_002": {
+   "link": "arm_R",
+   "solids_per_instance": 1
+  },
+  "horn_screws_R_004": {
+   "link": "arm_R",
+   "solids_per_instance": 1
+  },
+  "horn_screws_R_006": {
+   "link": "arm_R",
+   "solids_per_instance": 1
+  },
+  "horn_screws_L_001": {
+   "link": "arm_L",
+   "solids_per_instance": 1
+  },
+  "horn_screws_L_003": {
+   "link": "arm_L",
+   "solids_per_instance": 1
+  },
+  "horn_screws_L_005": {
+   "link": "arm_L",
+   "solids_per_instance": 1
+  },
+  "horn_screws_L_007": {
+   "link": "arm_L",
+   "solids_per_instance": 1
+  },
+  "horn_screws_R_001": {
+   "link": "arm_R",
+   "solids_per_instance": 1
+  },
+  "horn_screws_R_003": {
+   "link": "arm_R",
+   "solids_per_instance": 1
+  },
+  "horn_screws_R_005": {
+   "link": "arm_R",
+   "solids_per_instance": 1
+  },
+  "horn_screws_R_007": {
+   "link": "arm_R",
+   "solids_per_instance": 1
+  },
+  "XC330_L__case": {
+   "link": "torso",
+   "solids_per_instance": 9
+  },
+  "XC330_R__case": {
+   "link": "torso",
+   "solids_per_instance": 9
+  },
+  "XC330_L__output": {
+   "link": "arm_L",
+   "solids_per_instance": 6
+  },
+  "XC330_R__output": {
+   "link": "arm_R",
+   "solids_per_instance": 6
+  },
+  "XC430_l_ankle_pitch__case": {
+   "link": "l_ankle",
+   "solids_per_instance": 10
+  },
+  "XC430_l_hip_roll__case": {
+   "link": "l_hip_roll",
+   "solids_per_instance": 10
+  },
+  "XC430_r_ankle_pitch__case": {
+   "link": "r_ankle",
+   "solids_per_instance": 10
+  },
+  "XC430_r_hip_roll__case": {
+   "link": "r_hip_roll",
+   "solids_per_instance": 10
+  },
+  "XC430_l_ankle_pitch__output": {
+   "link": "l_shank",
+   "solids_per_instance": 14
+  },
+  "XC430_r_ankle_pitch__output": {
+   "link": "r_shank",
+   "solids_per_instance": 14
+  },
+  "XC430_l_hip_roll__output": {
+   "link": "l_hip_yaw",
+   "solids_per_instance": 8
+  },
+  "XC430_r_hip_roll__output": {
+   "link": "r_hip_yaw",
+   "solids_per_instance": 8
+  },
+  "XL430_l_ankle_roll__case": {
+   "link": "l_ankle",
+   "solids_per_instance": 6
+  },
+  "XL430_l_hip_pitch__case": {
+   "link": "l_hip_roll",
+   "solids_per_instance": 6
+  },
+  "XL430_l_hip_yaw__case": {
+   "link": "pelvis",
+   "solids_per_instance": 6
+  },
+  "XL430_r_ankle_roll__case": {
+   "link": "r_ankle",
+   "solids_per_instance": 6
+  },
+  "XL430_r_hip_pitch__case": {
+   "link": "r_hip_roll",
+   "solids_per_instance": 6
+  },
+  "XL430_r_hip_yaw__case": {
+   "link": "pelvis",
+   "solids_per_instance": 6
+  },
+  "XL430_torso_yaw__case": {
+   "link": "pelvis",
+   "solids_per_instance": 6
+  },
+  "XL430_l_ankle_roll__output": {
+   "link": "l_foot",
+   "solids_per_instance": 1
+  },
+  "XL430_r_ankle_roll__output": {
+   "link": "r_foot",
+   "solids_per_instance": 1
+  },
+  "XL430_torso_yaw__output": {
+   "link": "torso",
+   "solids_per_instance": 1
+  },
+  "XL430_l_hip_pitch__output": {
+   "link": "l_thigh",
+   "solids_per_instance": 3
+  },
+  "XL430_l_hip_yaw__output": {
+   "link": "l_hip_yaw",
+   "solids_per_instance": 3
+  },
+  "XL430_r_hip_pitch__output": {
+   "link": "r_thigh",
+   "solids_per_instance": 3
+  },
+  "XL430_r_hip_yaw__output": {
+   "link": "r_hip_yaw",
+   "solids_per_instance": 3
+  },
+  "l_case": {
+   "link": "l_thigh",
+   "solids_per_instance": 10
+  },
+  "r_case": {
+   "link": "r_thigh",
+   "solids_per_instance": 10
+  },
+  "Rev1_print_11": {
+   "link": "l_ankle",
+   "solids_per_instance": 1
+  },
+  "Rev1_print_15": {
+   "link": "r_ankle",
+   "solids_per_instance": 1
+  },
+  "Rev1_print_10": {
+   "link": "l_ankle",
+   "solids_per_instance": 1
+  },
+  "Rev1_print_14": {
+   "link": "r_ankle",
+   "solids_per_instance": 1
+  },
+  "arm_L": {
+   "link": "arm_L",
+   "solids_per_instance": 1
+  },
+  "arm_R": {
+   "link": "arm_R",
+   "solids_per_instance": 1
+  },
+  "BX_L_000": {
+   "link": "torso",
+   "solids_per_instance": 1
+  },
+  "BX_L_001": {
+   "link": "torso",
+   "solids_per_instance": 1
+  },
+  "Rev1_print_0": {
+   "link": "r_foot",
+   "solids_per_instance": 1
+  },
+  "Rev1_print_6": {
+   "link": "l_foot",
+   "solids_per_instance": 1
+  },
+  "BX_L_003": {
+   "link": "torso",
+   "solids_per_instance": 1
+  },
+  "BX_L_151": {
+   "link": "head",
+   "solids_per_instance": 1
+  },
+  "BX_L_152": {
+   "link": "head",
+   "solids_per_instance": 1
+  },
+  "BX_L_137": {
+   "link": "head",
+   "solids_per_instance": 1
+  },
+  "Rev1_print_4": {
+   "link": "l_hip_yaw",
+   "solids_per_instance": 1
+  },
+  "Rev1_print_8": {
+   "link": "r_hip_yaw",
+   "solids_per_instance": 1
+  },
+  "Rev1_print_12": {
+   "link": "l_hip_roll",
+   "solids_per_instance": 1
+  },
+  "Rev1_print_17": {
+   "link": "r_hip_roll",
+   "solids_per_instance": 1
+  },
+  "Rev1_print_13": {
+   "link": "l_hip_roll",
+   "solids_per_instance": 1
+  },
+  "Rev1_print_16": {
+   "link": "r_hip_roll",
+   "solids_per_instance": 1
+  },
+  "hip_guard_front_mount": {
+   "link": "pelvis",
+   "solids_per_instance": 1
+  },
+  "hip_guard_rear_mount": {
+   "link": "pelvis",
+   "solids_per_instance": 1
+  },
+  "hip_guard_ring_left": {
+   "link": "pelvis",
+   "solids_per_instance": 1
+  },
+  "hip_guard_ring_right": {
+   "link": "pelvis",
+   "solids_per_instance": 1
+  },
+  "BX_L_002": {
+   "link": "torso",
+   "solids_per_instance": 1
+  },
+  "Rev1_print_7": {
+   "link": "pelvis",
+   "solids_per_instance": 1
+  },
+  "Rev1_print_2": {
+   "link": "pelvis",
+   "solids_per_instance": 1
+  },
+  "l_shank": {
+   "link": "l_shank",
+   "solids_per_instance": 1
+  },
+  "r_shank": {
+   "link": "r_shank",
+   "solids_per_instance": 1
+  },
+  "shoe_heel_left": {
+   "link": "l_foot",
+   "solids_per_instance": 1
+  },
+  "shoe_heel_right": {
+   "link": "r_foot",
+   "solids_per_instance": 1
+  },
+  "shoe_toe_left": {
+   "link": "l_foot",
+   "solids_per_instance": 1
+  },
+  "shoe_toe_right": {
+   "link": "r_foot",
+   "solids_per_instance": 1
+  },
+  "l_thigh": {
+   "link": "l_thigh",
+   "solids_per_instance": 1
+  },
+  "r_thigh": {
+   "link": "r_thigh",
+   "solids_per_instance": 1
+  },
+  "BX_L_004": {
+   "link": "torso",
+   "solids_per_instance": 1
+  },
+  "BX_L_005": {
+   "link": "torso",
+   "solids_per_instance": 1
+  },
+  "GPIO_folded_strip_proxy": {
+   "link": "torso",
+   "solids_per_instance": 5
+  },
+  "l_loom_OD4_R14_reservation": {
+   "link": "l_thigh",
+   "solids_per_instance": 1
+  },
+  "r_loom_OD4_R14_reservation": {
+   "link": "r_thigh",
+   "solids_per_instance": 1
+  },
+  "l_plug_reservation": {
+   "link": "l_thigh",
+   "solids_per_instance": 1
+  },
+  "r_plug_reservation": {
+   "link": "r_thigh",
+   "solids_per_instance": 1
+  },
+  "Pi_cooler_factory_lead": {
+   "link": "torso",
+   "solids_per_instance": 1
+  },
+  "i7C_sink_study_proxy": {
+   "link": "torso",
+   "solids_per_instance": 1
+  },
+  "route_nominal_battery_lead": {
+   "link": "torso",
+   "solids_per_instance": 4
+  },
+  "route_nominal_camera": {
+   "link": "torso",
+   "solids_per_instance": 9
+  },
+  "route_nominal_dxl_L": {
+   "link": "torso",
+   "solids_per_instance": 6
+  },
+  "route_nominal_dxl_R": {
+   "link": "torso",
+   "solids_per_instance": 6
+  },
+  "route_nominal_estop": {
+   "link": "torso",
+   "solids_per_instance": 6
+  },
+  "route_nominal_leg_feed_L": {
+   "link": "torso",
+   "solids_per_instance": 6
+  },
+  "route_nominal_leg_feed_R": {
+   "link": "torso",
+   "solids_per_instance": 6
+  },
+  "route_nominal_main_switch": {
+   "link": "torso",
+   "solids_per_instance": 4
+  },
+  "route_nominal_mic": {
+   "link": "torso",
+   "solids_per_instance": 9
+  },
+  "route_nominal_pi_button": {
+   "link": "torso",
+   "solids_per_instance": 4
+  },
+  "route_nominal_pi_j2": {
+   "link": "torso",
+   "solids_per_instance": 5
+  },
+  "route_nominal_pi_power": {
+   "link": "torso",
+   "solids_per_instance": 3
+  },
+  "route_nominal_pi_raw": {
+   "link": "torso",
+   "solids_per_instance": 7
+  },
+  "route_nominal_shunt_L": {
+   "link": "torso",
+   "solids_per_instance": 5
+  },
+  "route_nominal_shunt_R": {
+   "link": "torso",
+   "solids_per_instance": 5
+  },
+  "route_nominal_speaker": {
+   "link": "torso",
+   "solids_per_instance": 4
+  },
+  "route_nominal_u2d_data": {
+   "link": "torso",
+   "solids_per_instance": 8
+  },
+  "route_nominal_usb_u2d": {
+   "link": "torso",
+   "solids_per_instance": 4
+  },
+  "route_nominal_waist_trunk": {
+   "link": "torso",
+   "solids_per_instance": 6
+  },
+  "BX_L_008": {
+   "link": "torso",
+   "solids_per_instance": 1
+  },
+  "BX_L_009": {
+   "link": "torso",
+   "solids_per_instance": 1
+  },
+  "BX_L_010": {
+   "link": "torso",
+   "solids_per_instance": 1
+  },
+  "BX_L_041": {
+   "link": "torso",
+   "solids_per_instance": 1
+  },
+  "BX_L_042": {
+   "link": "torso",
+   "solids_per_instance": 1
+  },
+  "BX_L_043": {
+   "link": "torso",
+   "solids_per_instance": 1
+  },
+  "BX_L_044": {
+   "link": "torso",
+   "solids_per_instance": 1
+  },
+  "BX_L_045": {
+   "link": "torso",
+   "solids_per_instance": 1
+  },
+  "BX_L_046": {
+   "link": "torso",
+   "solids_per_instance": 1
+  },
+  "BX_L_047": {
+   "link": "torso",
+   "solids_per_instance": 1
+  },
+  "BX_L_048": {
+   "link": "torso",
+   "solids_per_instance": 1
+  },
+  "BX_L_049": {
+   "link": "torso",
+   "solids_per_instance": 1
+  },
+  "BX_L_050": {
+   "link": "torso",
+   "solids_per_instance": 1
+  },
+  "BX_L_051": {
+   "link": "torso",
+   "solids_per_instance": 1
+  },
+  "BX_L_052": {
+   "link": "torso",
+   "solids_per_instance": 1
+  },
+  "BX_L_053": {
+   "link": "torso",
+   "solids_per_instance": 1
+  },
+  "BX_L_054": {
+   "link": "torso",
+   "solids_per_instance": 1
+  },
+  "BX_L_064": {
+   "link": "torso",
+   "solids_per_instance": 1
+  },
+  "BX_L_065": {
+   "link": "torso",
+   "solids_per_instance": 1
+  },
+  "BX_L_095": {
+   "link": "torso",
+   "solids_per_instance": 1
+  },
+  "BX_L_096": {
+   "link": "torso",
+   "solids_per_instance": 1
+  },
+  "BX_L_097": {
+   "link": "torso",
+   "solids_per_instance": 1
+  },
+  "BX_L_107": {
+   "link": "torso",
+   "solids_per_instance": 1
+  },
+  "BX_L_113": {
+   "link": "torso",
+   "solids_per_instance": 1
+  },
+  "BX_L_114": {
+   "link": "torso",
+   "solids_per_instance": 1
+  },
+  "BX_L_115": {
+   "link": "torso",
+   "solids_per_instance": 1
+  },
+  "BX_L_116": {
+   "link": "torso",
+   "solids_per_instance": 1
+  },
+  "BX_L_117": {
+   "link": "torso",
+   "solids_per_instance": 1
+  },
+  "BX_L_118": {
+   "link": "torso",
+   "solids_per_instance": 1
+  },
+  "BX_L_119": {
+   "link": "torso",
+   "solids_per_instance": 1
+  },
+  "BX_L_124": {
+   "link": "torso",
+   "solids_per_instance": 1
+  },
+  "BX_L_125": {
+   "link": "torso",
+   "solids_per_instance": 1
+  },
+  "BX_L_126": {
+   "link": "torso",
+   "solids_per_instance": 1
+  },
+  "BX_L_110": {
+   "link": "torso",
+   "solids_per_instance": 1
+  },
+  "BX_L_111": {
+   "link": "torso",
+   "solids_per_instance": 1
+  },
+  "BX_L_121": {
+   "link": "torso",
+   "solids_per_instance": 1
+  },
+  "BX_L_122": {
+   "link": "torso",
+   "solids_per_instance": 1
+  },
+  "BX_L_123": {
+   "link": "torso",
+   "solids_per_instance": 1
+  },
+  "BX_L_127": {
+   "link": "torso",
+   "solids_per_instance": 1
+  },
+  "BX_L_131": {
+   "link": "torso",
+   "solids_per_instance": 1
+  },
+  "BX_L_132": {
+   "link": "torso",
+   "solids_per_instance": 1
+  },
+  "BX_L_133": {
+   "link": "torso",
+   "solids_per_instance": 1
+  },
+  "BX_L_134": {
+   "link": "torso",
+   "solids_per_instance": 1
+  },
+  "BX_L_135": {
+   "link": "torso",
+   "solids_per_instance": 1
+  },
+  "BX_L_136": {
+   "link": "torso",
+   "solids_per_instance": 1
+  },
+  "BX_L_138": {
+   "link": "head",
+   "solids_per_instance": 1
+  },
+  "BX_L_139": {
+   "link": "head",
+   "solids_per_instance": 1
+  },
+  "BX_L_140": {
+   "link": "head",
+   "solids_per_instance": 1
+  },
+  "BX_L_141": {
+   "link": "head",
+   "solids_per_instance": 1
+  },
+  "BX_L_142": {
+   "link": "head",
+   "solids_per_instance": 1
+  },
+  "BX_L_143": {
+   "link": "head",
+   "solids_per_instance": 1
+  },
+  "BX_L_144": {
+   "link": "head",
+   "solids_per_instance": 1
+  },
+  "BX_L_145": {
+   "link": "head",
+   "solids_per_instance": 1
+  },
+  "BX_L_146": {
+   "link": "head",
+   "solids_per_instance": 1
+  },
+  "BX_L_147": {
+   "link": "head",
+   "solids_per_instance": 1
+  },
+  "BX_L_148": {
+   "link": "head",
+   "solids_per_instance": 1
+  },
+  "BX_L_149": {
+   "link": "head",
+   "solids_per_instance": 1
+  },
+  "BX_L_150": {
+   "link": "head",
+   "solids_per_instance": 1
+  }
+ },
+ {
+  "XL430_torso_yaw": {
+   "origin_mm": "[0.0, 0.0, 300.9]",
+   "axis_dir": "[0.0, 0.0, 1.0]"
+  },
+  "XC330 in BX_L_SPLIT_C_installed": {
+   "origin_mm": "[-96.0, 4.0, 375.0]",
+   "axis_dir": "[-1.0, 0.0, 0.0]"
+  },
+  "XL430_l_hip_yaw": {
+   "origin_mm": "[52.5, -6.0, 228.0]",
+   "axis_dir": "[0.0, 0.0, 1.0]"
+  },
+  "XC430_l_hip_roll": {
+   "origin_mm": "[52.5, -6.0, 228.0]",
+   "axis_dir": "[0.0, 1.0, 0.0]"
+  },
+  "XL430_l_hip_pitch": {
+   "origin_mm": "[52.5, -22.8, 204.00000000000003]",
+   "axis_dir": "[1.0, 0.0, 0.0]"
+  },
+  "XL430_l_knee": {
+   "origin_mm": "[52.5, -22.8, 126.5]",
+   "axis_dir": "[1.0, 0.0, 0.0]"
+  },
+  "XC430_l_ankle_pitch": {
+   "origin_mm": "[52.5, -22.8, 56.00000000000001]",
+   "axis_dir": "[1.0, 0.0, 0.0]"
+  },
+  "XL430_l_ankle_roll": {
+   "origin_mm": "[52.5, -22.8, 32.00000000000001]",
+   "axis_dir": "[0.0, 1.0, 0.0]"
+  },
+  "XL430_r_hip_yaw": {
+   "origin_mm": "[-52.5, -6.0, 228.0]",
+   "axis_dir": "[0.0, 0.0, -1.0]"
+  },
+  "XC430_r_hip_roll": {
+   "origin_mm": "[-52.5, -6.0, 228.0]",
+   "axis_dir": "[0.0, -1.0, 0.0]"
+  },
+  "XL430_r_hip_pitch": {
+   "origin_mm": "[-52.5, -22.8, 204.00000000000003]",
+   "axis_dir": "[1.0, 0.0, 0.0]"
+  },
+  "XL430_r_knee": {
+   "origin_mm": "[-52.5, -22.8, 126.5]",
+   "axis_dir": "[1.0, 0.0, 0.0]"
+  },
+  "XC430_r_ankle_pitch": {
+   "origin_mm": "[-52.5, -22.8, 56.00000000000001]",
+   "axis_dir": "[1.0, 0.0, 0.0]"
+  },
+  "XL430_r_ankle_roll": {
+   "origin_mm": "[-52.5, -22.8, 32.00000000000001]",
+   "axis_dir": "[0.0, -1.0, 0.0]"
+  }
+ }
+]

@@ -1,0 +1,13 @@
+{
+  "Python": "3.12.11",
+  "platform": "Windows-11-10.0.26300-SP0",
+  "pytorch": "2.12.1+cpu",
+  "mujoco": "3.14.0",
+  "numpy": "2.2.6",
+  "torch_cuda_available": false,
+  "original_vs_jit_max_abs_action": 0.0,
+  "prior_files_checked": 440,
+  "prior_mismatches": 0,
+  "archive_normalizer_count": 80117760.0,
+  "train_seed": 63117
+}

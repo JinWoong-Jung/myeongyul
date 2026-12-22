@@ -1,0 +1,5 @@
+﻿variant,segment,sorted_last,allocated_link,inspect_route,expected_region,assumed_half_fixed_g,xyz_sorted_mm,xyz_5l4_start_mm,xyz_5l4_end_mm
+H1,knee_L,KL_H1_JM34,l_hip_roll,KL_H1_5l4,l_thigh,2.0,"[25.043, -38.109, 217.546]","[41.522, -35.985, 112.257]","[41.522, -71.615, 158.0]"
+H1,knee_R,KR_H1_JM34,r_hip_roll,KR_H1_5l4,r_thigh,2.0,"[-25.043, -38.109, 217.546]","[-41.522, -35.985, 112.257]","[-41.522, -71.615, 158.0]"
+H2,knee_L,KL_H2_JM34,l_hip_roll,KL_H2_5l4,l_thigh,2.0,"[25.12, -38.347, 217.558]","[40.5, -39.8, 112.25]","[40.5, -67.8, 158.0]"
+H2,knee_R,KR_H2_JM34,r_hip_roll,KR_H2_5l4,r_thigh,2.0,"[-25.12, -38.347, 217.558]","[-40.5, -39.8, 112.25]","[-40.5, -67.8, 158.0]"

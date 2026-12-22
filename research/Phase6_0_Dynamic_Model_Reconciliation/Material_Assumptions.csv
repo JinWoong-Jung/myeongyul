@@ -1,0 +1,23 @@
+﻿material,basis,rows,raw_g,min_g,nominal_g,max_g,measured,notes
+AL,연구 추정,3,11.977,25.461215999999904,25.461215999999904,25.461215999999904,없음,"E-X 재질 대체, 자체 관성도 변경"
+Al6061,CAD 체적,6,45.128,45.128,45.128,45.128,없음,"중립 체적, CAD 질량·중심, 메시 단위관성"
+CF,연구 추정,12,7.838,9.565462406787946,9.565462406787946,9.565462406787946,없음,"E-X 재질 대체, 자체 관성도 변경"
+PE,연구 추정,14,56.29,26.165056,30.695055999999997,35.226056,없음,"E-X 재질 대체, 자체 관성도 변경"
+PETG,CAD 체적+가정,75,777.56,449.5950415024204,563.6705345550467,677.0014125972867,없음,0.2 mm 복셀·고체 대비 1차/2차 모멘트 보정
+PT 4S 2200,공칭값(판매처 인용),1,232.0,232.0,232.0,232.0,없음,solid |dCOM|=0.000 mm / vendor spec PT 4S 2200 232 g (Electrical_Packaging 전자팀_요약); envelope 107.5x33x31 = N2_Battery_REF; alternative VEGA 4S 3300 378 g does not fit inside (same source)
+PU,연구 추정,2,3.18,2.703,3.18,3.657,없음,"solid |dCOM|=0.006 mm / research N2_X F / touch pad (formed foam, +-15 %)"
+REF,미산입,147,0.0,0.0,0.0,0.0,없음,참조 형상만 사용 또는 제외
+XC330-T181-T,제조사 공칭값(5A9 인용),28,46.004,46.004,46.004,46.004,없음,부품별 분배는 CAD 체적비
+XC430-W240-T,제조사 공칭값(5A9 인용),12,390.0,390.0,390.0,390.0,없음,부품별 분배는 CAD 체적비
+XL430-W250-T,제조사 공칭값(5A9 인용),15,286.0,286.0,286.0,286.0,없음,부품별 분배는 CAD 체적비
+XM430-W210-T,제조사 공칭값(5A9 인용),2,164.0,164.0,164.0,164.0,없음,부품별 분배는 CAD 체적비
+adhesive,가정,1,5.0,0.0,5.0,10.0,없음,"point / assumption (tape, glue on costume / harness)"
+adhesive,연구 추정,3,6.8,3.4,6.8,10.2,없음,X item tensor / research N2_X row bond allowance
+brass,CAD 체적,18,18.012,18.012,18.012,18.012,없음,"중립 체적, CAD 질량·중심, 메시 단위관성"
+extra_fixings,가정,1,13.6,8.6,13.6,18.6,없음,point / V0 shoulder snaps 3.6 g + cable clips / ties 5..15 g (assumed)
+extra_fixings,연구 추정,6,29.4,23.52,29.4,36.75,없음,X item tensor / research N2_X row sensor fixings
+fabric,가정,17,146.755,74.615,146.755,276.738,없음,"area |dCOM|=0.007 mm / V0 robe_upper 48.5 (26.1-79.3) g for 0.1866 m2, scaled x1.13 by N2 area, split by area"
+fabric,연구 추정,2,141.377,84.826,141.377,226.20299999999997,없음,"area |dCOM|=0.003 mm / research N2_X row ""head"" (sewn, unmeasured: 0.6..1.6x, V0 garment range ratio)"
+mixed electronics,연구 추정,8,416.0,353.0,416.0,479.0,없음,area |dCOM|=0.006 mm / research V0 BOM compute_pi5 70 g incl. Active Cooler (assumed there)
+steel,CAD 체적,184,75.902,75.902,75.902,75.902,없음,"중립 체적, CAD 질량·중심, 메시 단위관성"
+wire+connector,연구 추정,67,254.683,203.747,254.683,318.353,없음,area |dCOM|=0.005 mm / research wiring_new.csv camera (cut 356 mm)

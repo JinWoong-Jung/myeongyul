@@ -1,0 +1,213 @@
+<?xml version='1.0' encoding='utf-8'?>
+<mujoco model="Myeongyul_V1_research">
+  <compiler angle="radian" autolimits="true" inertiafromgeom="false" />
+  <option timestep="0.002" integrator="implicitfast" gravity="0 0 -9.81">
+    <flag autoreset="disable" />
+  </option>
+  <worldbody>
+    <geom name="floor" type="plane" size="2 2 0.1" contype="0" conaffinity="1" friction="1 0.005 0.0001" />
+    <body name="pelvis" pos="0 0 0">
+      <freejoint name="root" />
+      <inertial pos="2.541822733e-06 -0.006257113289 0.2782689224" mass="0.2685801611" fullinertia="0.0001697675557 0.0003739755733 0.0004514927516 -7.593591781e-08 8.87159791e-09 -5.487433869e-06" />
+      <body name="torso" pos="0 0 0.3009">
+        <joint name="torso_yaw" type="hinge" pos="0 0 0" axis="0 0 1" range="-1.570796327 1.570796327" damping="0.0013" armature="0.0083" frictionloss="0.069" />
+        <inertial mass="1.04597143753" pos="0.00127845994871 0.0180244853861 0.0500602391267" fullinertia="0.00385995782324 0.00302544567523 0.00549871331197 0.000420432083915 -9.83556943779e-05 0.000360659956922" />
+        <site name="pcb_imu" pos="-0.04785 0.0449 0.059155" quat="1 0 0 0" size="0.004" />
+        <site name="trunk" pos="-0 0 0.0581" quat="0.7071067812 0 0 -0.7071067812" size="0.004" />
+        <geom name="V1_trunk_proxy" type="box" pos="0 -0.003 0.053" size="0.09 0.109 0.048" mass="0" contype="8" conaffinity="1" group="3" rgba=".3 .5 .6 .35" />
+        <body name="head" pos="0 0 0.1061">
+          <geom name="V1_head_proxy" type="ellipsoid" pos="0 -0.018 0.092" size="0.111 0.087 0.094" mass="0" contype="8" conaffinity="1" group="3" rgba=".3 .5 .6 .35" />
+          <inertial mass="0.401021180756" pos="0.000989009551487 -0.0337339958905 0.0894566419688" fullinertia="0.00210093198175 0.0019765422797 0.00209584537029 -1.5010684093e-06 -5.76549397021e-06 -0.000122613085002" />
+        </body>
+        <body name="arm_L" pos="0.096 0.004 0.0741">
+          <joint name="gesture_L" type="hinge" axis="-1 0 0" range="-0.261799387799 1.74532925199" damping=".002" />
+          <geom name="arm_L_proxy" type="capsule" pos="0.013 0 -0.028" size="0.009 0.024" mass="0" contype="8" conaffinity="1" group="3" rgba=".3 .5 .6 .35" />
+          <inertial mass="0.0251435915027" pos="0.0146501423262 -1.01677777309e-13 -0.0265449658814" fullinertia="8.78135899147e-06 8.89806504681e-06 2.22484387521e-06 -6.50087178359e-18 1.13176126298e-06 6.59199862424e-18" />
+        </body>
+        <body name="arm_R" pos="-0.096 0.004 0.0741">
+          <joint name="gesture_R" type="hinge" axis="-1 0 0" range="-0.261799387799 1.74532925199" damping=".002" />
+          <geom name="arm_R_proxy" type="capsule" pos="-0.013 0 -0.028" size="0.009 0.024" mass="0" contype="8" conaffinity="1" group="3" rgba=".3 .5 .6 .35" />
+          <inertial mass="0.0251435914987" pos="-0.0146501423268 2.9936053636e-14 -0.0265449658825" fullinertia="8.78135899117e-06 8.89806504647e-06 2.22484387512e-06 -1.84703112944e-18 -1.13176126288e-06 1.31602955181e-17" />
+        </body>
+      <site name="imu" pos="-0.04785 0.0449 0.059155" quat="0.7071067811865476 0 0 -0.7071067811865476" size="0.004" /></body>
+      <body name="l_hip_yaw" pos="0.0525 -0.006 0.228">
+        <joint name="l_hip_yaw" type="hinge" pos="0 0 0" axis="0 0 1" range="-1.570796327 1.570796327" damping="0.0013" armature="0.0083" frictionloss="0.069" />
+        <inertial pos="0.01206425659 -0.00106168225 0.03163369233" mass="0.03537168121" fullinertia="3.614264126e-05 2.509636539e-05 3.046210325e-05 -4.530546091e-07 -4.43865159e-06 -1.18795379e-06" />
+        <body name="l_hip_roll" pos="0 0 0">
+          <joint name="l_hip_roll" type="hinge" pos="0 0 0" axis="0 1 0" range="-1.570796327 1.570796327" damping="0.0013" armature="0.0083" frictionloss="0.069" />
+          <inertial pos="0.0003459655846 0.001250886438 -0.01217442624" mass="0.1554456596" fullinertia="9.255573227e-05 4.272109877e-05 7.9925524e-05 9.366754757e-07 2.447307779e-07 -1.614794197e-06" />
+          <body name="l_thigh" pos="0 -0.0168 -0.024">
+            <joint name="l_hip_pitch" type="hinge" pos="0 0 0" axis="1 0 0" range="-2.14675498 1.570796327" damping="0.0013" armature="0.0083" frictionloss="0.069" />
+            <inertial pos="0.0004635106643 -0.01028644636 -0.06573092455" mass="0.09634019376" fullinertia="6.225474053e-05 5.898891168e-05 3.524207016e-05 -1.393081063e-08 1.651745925e-06 -6.553069418e-06" />
+            <body name="l_shank" pos="0 0 -0.0775">
+              <joint name="l_knee" type="hinge" pos="0 0 0" axis="1 0 0" range="-1.570796327 1.570796327" damping="0.0013" armature="0.0083" frictionloss="0.069" />
+              <inertial pos="-0.0014207658 0.006031468483 -0.03432354119" mass="0.02405315516" fullinertia="1.348296621e-05 2.00776105e-05 1.10206396e-05 -2.451747753e-07 1.404293024e-07 -1.794326838e-07" />
+              <body name="l_ankle" pos="0 0 -0.0705">
+                <joint name="l_ankle_pitch" type="hinge" pos="0 0 0" axis="1 0 0" range="-1.570796327 1.570796327" damping="0.0013" armature="0.0083" frictionloss="0.069" />
+                <inertial pos="0.0003465071084 -0.01621326093 -0.01181903973" mass="0.155202728" fullinertia="9.18804421e-05 4.271655123e-05 7.925444463e-05 -8.37850226e-07 -2.443794013e-07 -1.526845633e-06" />
+                <body name="l_foot" pos="0 0 -0.024">
+                  <joint name="l_ankle_roll" type="hinge" pos="0 0 0" axis="0 1 0" range="-1.570796327 1.570796327" damping="0.0013" armature="0.0083" frictionloss="0.069" />
+                  <inertial pos="0.0006174706551 -0.01161151817 -0.02491859855" mass="0.06534650164" fullinertia="8.520627833e-05 2.135291828e-05 9.971633598e-05 -1.700837252e-07 -2.947456798e-07 -3.908307939e-07" />
+                  <geom name="l_sole" type="box" size="0.03 0.055 0.004" pos="0 -0.0118 -0.028" contype="1" conaffinity="1" friction="1 0.005 0.0001" />
+                  <site name="l_sole_centre" pos="0 -0.0118 -0.032" quat="0.7071067812 0 0 -0.7071067812" size="0.004" />
+                  <site name="l_sole_corner_0" pos="-0.03 -0.0668 -0.032" size="0.004" />
+                  <site name="l_sole_corner_1" pos="0.03 -0.0668 -0.032" size="0.004" />
+                  <site name="l_sole_corner_2" pos="-0.03 0.0432 -0.032" size="0.004" />
+                  <site name="l_sole_corner_3" pos="0.03 0.0432 -0.032" size="0.004" />
+                  <geom name="cad_l_heel" type="mesh" mesh="cad_l_heel" mass="0" group="4" contype="2" conaffinity="4" rgba="0 0 0 0" condim="1" friction=".35 .005 .0001" margin="0" gap="0" solref=".012 1" solimp=".9 .95 .001 .5 2" />
+                  <geom name="cad_l_toe" type="mesh" mesh="cad_l_toe" mass="0" group="4" contype="2" conaffinity="4" rgba="0 0 0 0" condim="1" friction=".35 .005 .0001" margin="0" gap="0" solref=".012 1" solimp=".9 .95 .001 .5 2" />
+                  <geom name="cad_l_print" type="mesh" mesh="cad_l_print" mass="0" group="4" contype="2" conaffinity="4" rgba="0 0 0 0" condim="1" friction=".35 .005 .0001" margin="0" gap="0" solref=".012 1" solimp=".9 .95 .001 .5 2" />
+                </body>
+                <geom name="cad_l_motor_mount" type="mesh" mesh="cad_l_motor_mount" mass="0" group="4" contype="2" conaffinity="4" rgba="0 0 0 0" condim="1" friction=".35 .005 .0001" margin="0" gap="0" solref=".012 1" solimp=".9 .95 .001 .5 2" />
+                <geom name="cad_l_idler_mount" type="mesh" mesh="cad_l_idler_mount" mass="0" group="4" contype="2" conaffinity="4" rgba="0 0 0 0" condim="1" friction=".35 .005 .0001" margin="0" gap="0" solref=".012 1" solimp=".9 .95 .001 .5 2" />
+              </body>
+            </body>
+          </body>
+        </body>
+      </body>
+      <body name="r_hip_yaw" pos="-0.0525 -0.006 0.228">
+        <joint name="r_hip_yaw" type="hinge" pos="0 0 0" axis="0 0 -1" range="-1.570796327 1.570796327" damping="0.0013" armature="0.0083" frictionloss="0.069" />
+        <inertial pos="-0.0120642566 -0.001061681026 0.03163369233" mass="0.03537168121" fullinertia="3.614264135e-05 2.509636538e-05 3.046210334e-05 4.53054653e-07 4.43865159e-06 -1.187955832e-06" />
+        <body name="r_hip_roll" pos="0 0 0">
+          <joint name="r_hip_roll" type="hinge" pos="0 0 0" axis="0 -1 0" range="-1.570796327 1.570796327" damping="0.0013" armature="0.0083" frictionloss="0.069" />
+          <inertial pos="-0.0003541977839 0.001259064059 -0.01217442624" mass="0.1554456596" fullinertia="9.249945912e-05 4.272020279e-05 7.98683549e-05 -9.495229801e-07 -2.296301643e-07 -1.597509393e-06" />
+          <body name="r_thigh" pos="0 -0.0168 -0.024">
+            <joint name="r_hip_pitch" type="hinge" pos="0 0 0" axis="1 0 0" range="-2.14675498 1.570796327" damping="0.0013" armature="0.0083" frictionloss="0.069" />
+            <inertial pos="-0.0004635106643 -0.0102864464 -0.06571675567" mass="0.09634019376" fullinertia="6.222259109e-05 5.895676231e-05 3.52420701e-05 1.393064781e-08 -1.67009926e-06 -6.567110951e-06" />
+            <body name="r_shank" pos="0 0 -0.0775">
+              <joint name="r_knee" type="hinge" pos="0 0 0" axis="1 0 0" range="-1.570796327 1.570796327" damping="0.0013" armature="0.0083" frictionloss="0.069" />
+              <inertial pos="0.001420765693 0.00603146887 -0.03432354119" mass="0.02405315516" fullinertia="1.348296608e-05 2.007761051e-05 1.102063947e-05 2.451745958e-07 -1.404292626e-07 -1.79432722e-07" />
+              <body name="r_ankle" pos="0 0 -0.0705">
+                <joint name="r_ankle_pitch" type="hinge" pos="0 0 0" axis="1 0 0" range="-1.570796327 1.570796327" damping="0.0013" armature="0.0083" frictionloss="0.069" />
+                <inertial pos="-0.0003547521932 -0.0162220561 -0.01181903973" mass="0.155202728" fullinertia="9.183616678e-05 4.271565386e-05 7.920927194e-05 8.491307169e-07 2.292704112e-07 -1.510712237e-06" />
+                <body name="r_foot" pos="0 0 -0.024">
+                  <joint name="r_ankle_roll" type="hinge" pos="0 0 0" axis="0 -1 0" range="-1.570796327 1.570796327" damping="0.0013" armature="0.0083" frictionloss="0.069" />
+                  <inertial pos="-0.0006174845143 -0.01161151817 -0.02491859855" mass="0.06534650164" fullinertia="8.520627833e-05 2.135291717e-05 9.971633487e-05 1.700740672e-07 2.947521199e-07 -3.908307939e-07" />
+                  <geom name="r_sole" type="box" size="0.03 0.055 0.004" pos="0 -0.0118 -0.028" contype="1" conaffinity="1" friction="1 0.005 0.0001" />
+                  <site name="r_sole_centre" pos="0 -0.0118 -0.032" quat="0.7071067812 0 0 -0.7071067812" size="0.004" />
+                  <site name="r_sole_corner_0" pos="0.03 -0.0668 -0.032" size="0.004" />
+                  <site name="r_sole_corner_1" pos="-0.03 -0.0668 -0.032" size="0.004" />
+                  <site name="r_sole_corner_2" pos="0.03 0.0432 -0.032" size="0.004" />
+                  <site name="r_sole_corner_3" pos="-0.03 0.0432 -0.032" size="0.004" />
+                  <geom name="cad_r_heel" type="mesh" mesh="cad_r_heel" mass="0" group="4" contype="4" conaffinity="2" rgba="0 0 0 0" condim="1" friction=".35 .005 .0001" margin="0" gap="0" solref=".012 1" solimp=".9 .95 .001 .5 2" />
+                  <geom name="cad_r_toe" type="mesh" mesh="cad_r_toe" mass="0" group="4" contype="4" conaffinity="2" rgba="0 0 0 0" condim="1" friction=".35 .005 .0001" margin="0" gap="0" solref=".012 1" solimp=".9 .95 .001 .5 2" />
+                  <geom name="cad_r_print" type="mesh" mesh="cad_r_print" mass="0" group="4" contype="4" conaffinity="2" rgba="0 0 0 0" condim="1" friction=".35 .005 .0001" margin="0" gap="0" solref=".012 1" solimp=".9 .95 .001 .5 2" />
+                </body>
+                <geom name="cad_r_motor_mount" type="mesh" mesh="cad_r_motor_mount" mass="0" group="4" contype="4" conaffinity="2" rgba="0 0 0 0" condim="1" friction=".35 .005 .0001" margin="0" gap="0" solref=".012 1" solimp=".9 .95 .001 .5 2" />
+                <geom name="cad_r_idler_mount" type="mesh" mesh="cad_r_idler_mount" mass="0" group="4" contype="4" conaffinity="2" rgba="0 0 0 0" condim="1" friction=".35 .005 .0001" margin="0" gap="0" solref=".012 1" solimp=".9 .95 .001 .5 2" />
+              </body>
+            </body>
+          </body>
+        </body>
+      </body>
+    </body>
+  </worldbody>
+  <actuator>
+    <motor name="torso_yaw" joint="torso_yaw" gear="1" />
+    <motor name="l_hip_yaw" joint="l_hip_yaw" gear="1" />
+    <motor name="l_hip_roll" joint="l_hip_roll" gear="1" />
+    <motor name="l_hip_pitch" joint="l_hip_pitch" gear="1" />
+    <motor name="l_knee" joint="l_knee" gear="1" />
+    <motor name="l_ankle_pitch" joint="l_ankle_pitch" gear="1" />
+    <motor name="l_ankle_roll" joint="l_ankle_roll" gear="1" />
+    <motor name="r_hip_yaw" joint="r_hip_yaw" gear="1" />
+    <motor name="r_hip_roll" joint="r_hip_roll" gear="1" />
+    <motor name="r_hip_pitch" joint="r_hip_pitch" gear="1" />
+    <motor name="r_knee" joint="r_knee" gear="1" />
+    <motor name="r_ankle_pitch" joint="r_ankle_pitch" gear="1" />
+    <motor name="r_ankle_roll" joint="r_ankle_roll" gear="1" />
+    <motor name="gesture_L" joint="gesture_L" gear="1" ctrllimited="true" ctrlrange="-.025 .025" />
+    <motor name="gesture_R" joint="gesture_R" gear="1" ctrllimited="true" ctrlrange="-.025 .025" />
+  </actuator>
+  <sensor>
+    <gyro name="gyro" site="imu" />
+    <accelerometer name="accelerometer" site="imu" />
+    <framequat name="imu_quat" objtype="site" objname="imu" />
+    <framelinvel name="global_linvel" objtype="site" objname="imu" />
+    <frameangvel name="global_angvel" objtype="site" objname="imu" />
+    <velocimeter name="local_linvel" site="trunk" />
+    <framepos name="pelvis_pos" objtype="body" objname="pelvis" />
+    <framepos name="l_pos" objtype="site" objname="l_sole_centre" />
+    <framelinvel name="l_linvel" objtype="site" objname="l_sole_centre" />
+    <framezaxis name="l_up" objtype="site" objname="l_sole_centre" />
+    <framepos name="l_corner_0" objtype="site" objname="l_sole_corner_0" />
+    <framepos name="l_corner_1" objtype="site" objname="l_sole_corner_1" />
+    <framepos name="l_corner_2" objtype="site" objname="l_sole_corner_2" />
+    <framepos name="l_corner_3" objtype="site" objname="l_sole_corner_3" />
+    <contact name="l_floor_contacts" geom1="floor" geom2="l_sole" data="found" />
+    <contact name="l_floor_force" geom1="floor" geom2="l_sole" data="force" reduce="netforce" />
+    <framepos name="r_pos" objtype="site" objname="r_sole_centre" />
+    <framelinvel name="r_linvel" objtype="site" objname="r_sole_centre" />
+    <framezaxis name="r_up" objtype="site" objname="r_sole_centre" />
+    <framepos name="r_corner_0" objtype="site" objname="r_sole_corner_0" />
+    <framepos name="r_corner_1" objtype="site" objname="r_sole_corner_1" />
+    <framepos name="r_corner_2" objtype="site" objname="r_sole_corner_2" />
+    <framepos name="r_corner_3" objtype="site" objname="r_sole_corner_3" />
+    <contact name="r_floor_contacts" geom1="floor" geom2="r_sole" data="found" />
+    <contact name="r_floor_force" geom1="floor" geom2="r_sole" data="force" reduce="netforce" />
+    <distance name="sole_gap" geom1="l_sole" geom2="r_sole" cutoff="0.1" />
+    <distance name="cad_gap_0" geom1="cad_l_heel" geom2="cad_r_heel" cutoff="0.1" />
+    <contact name="cad_hit_0" geom1="cad_l_heel" geom2="cad_r_heel" data="found force" reduce="netforce" />
+    <distance name="cad_gap_1" geom1="cad_l_heel" geom2="cad_r_toe" cutoff="0.1" />
+    <contact name="cad_hit_1" geom1="cad_l_heel" geom2="cad_r_toe" data="found force" reduce="netforce" />
+    <distance name="cad_gap_2" geom1="cad_l_heel" geom2="cad_r_print" cutoff="0.1" />
+    <contact name="cad_hit_2" geom1="cad_l_heel" geom2="cad_r_print" data="found force" reduce="netforce" />
+    <distance name="cad_gap_3" geom1="cad_l_heel" geom2="cad_r_motor_mount" cutoff="0.1" />
+    <contact name="cad_hit_3" geom1="cad_l_heel" geom2="cad_r_motor_mount" data="found force" reduce="netforce" />
+    <distance name="cad_gap_4" geom1="cad_l_heel" geom2="cad_r_idler_mount" cutoff="0.1" />
+    <contact name="cad_hit_4" geom1="cad_l_heel" geom2="cad_r_idler_mount" data="found force" reduce="netforce" />
+    <distance name="cad_gap_5" geom1="cad_l_toe" geom2="cad_r_heel" cutoff="0.1" />
+    <contact name="cad_hit_5" geom1="cad_l_toe" geom2="cad_r_heel" data="found force" reduce="netforce" />
+    <distance name="cad_gap_6" geom1="cad_l_toe" geom2="cad_r_toe" cutoff="0.1" />
+    <contact name="cad_hit_6" geom1="cad_l_toe" geom2="cad_r_toe" data="found force" reduce="netforce" />
+    <distance name="cad_gap_7" geom1="cad_l_toe" geom2="cad_r_print" cutoff="0.1" />
+    <contact name="cad_hit_7" geom1="cad_l_toe" geom2="cad_r_print" data="found force" reduce="netforce" />
+    <distance name="cad_gap_8" geom1="cad_l_toe" geom2="cad_r_motor_mount" cutoff="0.1" />
+    <contact name="cad_hit_8" geom1="cad_l_toe" geom2="cad_r_motor_mount" data="found force" reduce="netforce" />
+    <distance name="cad_gap_9" geom1="cad_l_toe" geom2="cad_r_idler_mount" cutoff="0.1" />
+    <contact name="cad_hit_9" geom1="cad_l_toe" geom2="cad_r_idler_mount" data="found force" reduce="netforce" />
+    <distance name="cad_gap_10" geom1="cad_l_print" geom2="cad_r_heel" cutoff="0.1" />
+    <contact name="cad_hit_10" geom1="cad_l_print" geom2="cad_r_heel" data="found force" reduce="netforce" />
+    <distance name="cad_gap_11" geom1="cad_l_print" geom2="cad_r_toe" cutoff="0.1" />
+    <contact name="cad_hit_11" geom1="cad_l_print" geom2="cad_r_toe" data="found force" reduce="netforce" />
+    <distance name="cad_gap_12" geom1="cad_l_print" geom2="cad_r_print" cutoff="0.1" />
+    <contact name="cad_hit_12" geom1="cad_l_print" geom2="cad_r_print" data="found force" reduce="netforce" />
+    <distance name="cad_gap_13" geom1="cad_l_print" geom2="cad_r_motor_mount" cutoff="0.1" />
+    <contact name="cad_hit_13" geom1="cad_l_print" geom2="cad_r_motor_mount" data="found force" reduce="netforce" />
+    <distance name="cad_gap_14" geom1="cad_l_print" geom2="cad_r_idler_mount" cutoff="0.1" />
+    <contact name="cad_hit_14" geom1="cad_l_print" geom2="cad_r_idler_mount" data="found force" reduce="netforce" />
+    <distance name="cad_gap_15" geom1="cad_l_motor_mount" geom2="cad_r_heel" cutoff="0.1" />
+    <contact name="cad_hit_15" geom1="cad_l_motor_mount" geom2="cad_r_heel" data="found force" reduce="netforce" />
+    <distance name="cad_gap_16" geom1="cad_l_motor_mount" geom2="cad_r_toe" cutoff="0.1" />
+    <contact name="cad_hit_16" geom1="cad_l_motor_mount" geom2="cad_r_toe" data="found force" reduce="netforce" />
+    <distance name="cad_gap_17" geom1="cad_l_motor_mount" geom2="cad_r_print" cutoff="0.1" />
+    <contact name="cad_hit_17" geom1="cad_l_motor_mount" geom2="cad_r_print" data="found force" reduce="netforce" />
+    <distance name="cad_gap_18" geom1="cad_l_motor_mount" geom2="cad_r_motor_mount" cutoff="0.1" />
+    <contact name="cad_hit_18" geom1="cad_l_motor_mount" geom2="cad_r_motor_mount" data="found force" reduce="netforce" />
+    <distance name="cad_gap_19" geom1="cad_l_motor_mount" geom2="cad_r_idler_mount" cutoff="0.1" />
+    <contact name="cad_hit_19" geom1="cad_l_motor_mount" geom2="cad_r_idler_mount" data="found force" reduce="netforce" />
+    <distance name="cad_gap_20" geom1="cad_l_idler_mount" geom2="cad_r_heel" cutoff="0.1" />
+    <contact name="cad_hit_20" geom1="cad_l_idler_mount" geom2="cad_r_heel" data="found force" reduce="netforce" />
+    <distance name="cad_gap_21" geom1="cad_l_idler_mount" geom2="cad_r_toe" cutoff="0.1" />
+    <contact name="cad_hit_21" geom1="cad_l_idler_mount" geom2="cad_r_toe" data="found force" reduce="netforce" />
+    <distance name="cad_gap_22" geom1="cad_l_idler_mount" geom2="cad_r_print" cutoff="0.1" />
+    <contact name="cad_hit_22" geom1="cad_l_idler_mount" geom2="cad_r_print" data="found force" reduce="netforce" />
+    <distance name="cad_gap_23" geom1="cad_l_idler_mount" geom2="cad_r_motor_mount" cutoff="0.1" />
+    <contact name="cad_hit_23" geom1="cad_l_idler_mount" geom2="cad_r_motor_mount" data="found force" reduce="netforce" />
+    <distance name="cad_gap_24" geom1="cad_l_idler_mount" geom2="cad_r_idler_mount" cutoff="0.1" />
+    <contact name="cad_hit_24" geom1="cad_l_idler_mount" geom2="cad_r_idler_mount" data="found force" reduce="netforce" />
+    <contact name="legacy_self" geom1="l_sole" geom2="r_sole" data="found force" reduce="netforce" />
+  </sensor>
+  <asset>
+    <mesh name="cad_l_heel" file="collision_meshes/cad_l_heel.obj" />
+    <mesh name="cad_l_toe" file="collision_meshes/cad_l_toe.obj" />
+    <mesh name="cad_l_print" file="collision_meshes/cad_l_print.obj" />
+    <mesh name="cad_l_motor_mount" file="collision_meshes/cad_l_motor_mount.obj" />
+    <mesh name="cad_l_idler_mount" file="collision_meshes/cad_l_idler_mount.obj" />
+    <mesh name="cad_r_heel" file="collision_meshes/cad_r_heel.obj" />
+    <mesh name="cad_r_toe" file="collision_meshes/cad_r_toe.obj" />
+    <mesh name="cad_r_print" file="collision_meshes/cad_l_print.obj" />
+    <mesh name="cad_r_motor_mount" file="collision_meshes/cad_l_motor_mount.obj" />
+    <mesh name="cad_r_idler_mount" file="collision_meshes/cad_r_idler_mount.obj" />
+  </asset>
+</mujoco>

@@ -1,0 +1,12 @@
+# Linux CPU parity environment. Keep CUDA/MPS builds outside this reproduction profile.
+--extra-index-url https://download.pytorch.org/whl/cpu
+torch==2.12.1+cpu
+mujoco==3.14.0
+numpy==2.2.6
+scipy==1.13.0
+pandas==2.2.2
+matplotlib==3.10.0
+Pillow==11.1.0
+numba==0.61.2
+cadquery==2.8.0
+cadquery-ocp==7.9.3.1.1

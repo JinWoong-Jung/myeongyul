@@ -1,0 +1,11 @@
+# Apple Silicon CPU runtime; use the standard PyPI Torch wheel (no +cpu suffix).
+torch==2.12.1
+mujoco==3.14.0
+numpy==2.2.6
+scipy==1.13.0
+pandas==2.2.2
+matplotlib==3.10.0
+Pillow==11.1.0
+numba==0.61.2
+cadquery==2.8.0
+cadquery-ocp==7.9.3.1.1

@@ -1,0 +1,24 @@
+{
+  "mapping": [
+    0.0,
+    0.11317879555147208,
+    0.18633250527733525,
+    0.24,
+    0.24
+  ],
+  "method": [
+    "nearest_complete_point",
+    "bracket",
+    "bracket",
+    "nearest_complete_point",
+    "nearest_complete_point"
+  ],
+  "goals": [
+    0,
+    0.05,
+    0.1,
+    0.15,
+    0.2
+  ],
+  "fit_seed": 631307
+}

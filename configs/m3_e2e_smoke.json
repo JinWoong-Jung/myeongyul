@@ -1,0 +1,131 @@
+{
+  "seed": 73521,
+  "environments": 4,
+  "threads": 2,
+  "episode_steps": 100,
+  "rollout_steps": 25,
+  "action_scale_rad": 1.0,
+  "learning_rate": 0.00015,
+  "min_lr": 6e-06,
+  "max_lr": 0.0003,
+  "target_kl": 0.01,
+  "discount": 0.99,
+  "gae_lambda": 0.95,
+  "clip": 0.2,
+  "epochs": 2,
+  "minibatches": 4,
+  "value_cost": 0.5,
+  "entropy_cost": 0.001,
+  "mirror_weight": 0.1,
+  "max_grad_norm": 1.0,
+  "evaluation_interval": 2,
+  "checkpoint_interval": 1,
+  "evaluation_seeds": [
+    61003,
+    61031
+  ],
+  "curriculum_pass_rate": 0.75,
+  "curriculum_patience": 2,
+  "curriculum": [
+    {
+      "name": "walk_020",
+      "speeds": [
+        0.0,
+        0.1,
+        0.2,
+        0.2
+      ],
+      "profiles": [
+        "nominal"
+      ],
+      "cycle_probability": 0.0,
+      "gate_speed": 0.2,
+      "gate_mode": "std"
+    },
+    {
+      "name": "walk_035",
+      "speeds": [
+        0.1,
+        0.2,
+        0.35,
+        0.35
+      ],
+      "profiles": [
+        "nominal"
+      ],
+      "cycle_probability": 0.0,
+      "gate_speed": 0.35,
+      "gate_mode": "std"
+    },
+    {
+      "name": "walk_040",
+      "speeds": [
+        0.2,
+        0.35,
+        0.4
+      ],
+      "profiles": [
+        "nominal"
+      ],
+      "cycle_probability": 0.0,
+      "gate_speed": 0.4,
+      "gate_mode": "std"
+    },
+    {
+      "name": "stop_restart",
+      "speeds": [
+        0.0,
+        0.2,
+        0.35,
+        0.4
+      ],
+      "profiles": [
+        "nominal"
+      ],
+      "cycle_probability": 0.5,
+      "gate_speed": 0.35,
+      "gate_mode": "cycle"
+    },
+    {
+      "name": "robust",
+      "speeds": [
+        0.0,
+        0.1,
+        0.2,
+        0.35,
+        0.4
+      ],
+      "profiles": [
+        "nominal",
+        "delay",
+        "bias",
+        "mount",
+        "friction",
+        "backlash",
+        "drop",
+        "low_voltage",
+        "weak_drive",
+        "impact"
+      ],
+      "cycle_probability": 0.5,
+      "gate_speed": 0.35,
+      "gate_mode": "cycle"
+    }
+  ],
+  "reward": {
+    "tracking": 2.5,
+    "progress": 0.8,
+    "lateral": 0.25,
+    "path": 0.25,
+    "heading": 0.25,
+    "upright": 0.5,
+    "clearance": 0.15,
+    "slip": 0.2,
+    "action_rate": 0.1,
+    "energy": 0.015,
+    "saturation": 0.2,
+    "impact": 0.4,
+    "collision": 0.5,
+    "termination": 2.0
+  }
+}

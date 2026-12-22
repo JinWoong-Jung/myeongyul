@@ -1,0 +1,29 @@
+{
+  "seed": 73521,
+  "method": "F3",
+  "environments": 8,
+  "episode_steps": 250,
+  "threads": 2,
+  "learning_rate": 0.000025,
+  "epochs": 2,
+  "minibatches": 4,
+  "adapt_actor_normalization": false,
+  "curriculum": [
+    {"from_update": 0, "speeds": [0.20], "profiles": ["nominal"]},
+    {"from_update": 20, "speeds": [0.20, 0.35], "profiles": ["nominal", "delay", "bias", "mount"]},
+    {"from_update": 100, "speeds": [0.20, 0.35, 0.40], "profiles": ["nominal", "delay", "bias", "friction", "backlash", "drop", "low_voltage", "weak_drive"]}
+  ],
+  "reward": {
+    "tracking": 1.5,
+    "upright": 0.35,
+    "lateral": 0.25,
+    "action_rate": 0.04,
+    "saturation": 0.20,
+    "mechanical_work": 0.015,
+    "high_grf": 0.30,
+    "collision": 0.40,
+    "termination": 2.0,
+    "tracking_sigma_m_s": 0.15,
+    "grf_threshold_bw": 1.8
+  }
+}

@@ -1,0 +1,37 @@
+﻿pack,case_id,reason,t_s,simulated_signed_gap_mm,simulated_foot_force_N,part_L,part_R,STEP_gap_mm,STEP_overlap_mm3
+S0,calibrated_S0_C_500000_straight_20_rep_nominal_81031_0_cmd0.37815,minimum simulated gap,14.224,-1.6537962947040796,6.355715751647949,print_6,print_0,9.690330553524788,0.0
+S0,calibrated_S0_C_500000_straight_20_rep_nominal_81031_0_cmd0.37815,minimum simulated gap,14.224,-1.6537962947040796,6.355715751647949,print_6,shoe_heel_right,57.00722885726954,0.0
+S0,calibrated_S0_C_500000_straight_20_rep_nominal_81031_0_cmd0.37815,minimum simulated gap,14.224,-1.6537962947040796,6.355715751647949,print_6,shoe_toe_right,18.94486844479069,0.0
+S0,calibrated_S0_C_500000_straight_20_rep_nominal_81031_0_cmd0.37815,minimum simulated gap,14.224,-1.6537962947040796,6.355715751647949,shoe_heel_left,print_0,0.0,20.902381546518207
+S0,calibrated_S0_C_500000_straight_20_rep_nominal_81031_0_cmd0.37815,minimum simulated gap,14.224,-1.6537962947040796,6.355715751647949,shoe_heel_left,shoe_heel_right,43.558285020893486,0.0
+S0,calibrated_S0_C_500000_straight_20_rep_nominal_81031_0_cmd0.37815,minimum simulated gap,14.224,-1.6537962947040796,6.355715751647949,shoe_heel_left,shoe_toe_right,35.00307204067133,0.0
+S0,calibrated_S0_C_500000_straight_20_rep_nominal_81031_0_cmd0.37815,minimum simulated gap,14.224,-1.6537962947040796,6.355715751647949,shoe_toe_left,print_0,44.82459696965724,0.0
+S0,calibrated_S0_C_500000_straight_20_rep_nominal_81031_0_cmd0.37815,minimum simulated gap,14.224,-1.6537962947040796,6.355715751647949,shoe_toe_left,shoe_heel_right,135.50975890164383,0.0
+S0,calibrated_S0_C_500000_straight_20_rep_nominal_81031_0_cmd0.37815,minimum simulated gap,14.224,-1.6537962947040796,6.355715751647949,shoe_toe_left,shoe_toe_right,30.58579176666706,0.0
+S0,calibrated_S0_C_500000_straight_20_rep_nominal_81031_0_cmd0.37815,peak simulated foot contact,1.8840000000000001,-0.711742090061307,21.99073600769043,print_6,print_0,9.002479085735818,0.0
+S0,calibrated_S0_C_500000_straight_20_rep_nominal_81031_0_cmd0.37815,peak simulated foot contact,1.8840000000000001,-0.711742090061307,21.99073600769043,print_6,shoe_heel_right,0.0,6.527028954938168
+S0,calibrated_S0_C_500000_straight_20_rep_nominal_81031_0_cmd0.37815,peak simulated foot contact,1.8840000000000001,-0.711742090061307,21.99073600769043,print_6,shoe_toe_right,48.11335452961612,0.0
+S0,calibrated_S0_C_500000_straight_20_rep_nominal_81031_0_cmd0.37815,peak simulated foot contact,1.8840000000000001,-0.711742090061307,21.99073600769043,shoe_heel_left,print_0,58.7706588606959,0.0
+S0,calibrated_S0_C_500000_straight_20_rep_nominal_81031_0_cmd0.37815,peak simulated foot contact,1.8840000000000001,-0.711742090061307,21.99073600769043,shoe_heel_left,shoe_heel_right,45.38961491337203,0.0
+S0,calibrated_S0_C_500000_straight_20_rep_nominal_81031_0_cmd0.37815,peak simulated foot contact,1.8840000000000001,-0.711742090061307,21.99073600769043,shoe_heel_left,shoe_toe_right,138.46749066255535,0.0
+S0,calibrated_S0_C_500000_straight_20_rep_nominal_81031_0_cmd0.37815,peak simulated foot contact,1.8840000000000001,-0.711742090061307,21.99073600769043,shoe_toe_left,print_0,18.53748286272136,0.0
+S0,calibrated_S0_C_500000_straight_20_rep_nominal_81031_0_cmd0.37815,peak simulated foot contact,1.8840000000000001,-0.711742090061307,21.99073600769043,shoe_toe_left,shoe_heel_right,31.969861221884404,0.0
+S0,calibrated_S0_C_500000_straight_20_rep_nominal_81031_0_cmd0.37815,peak simulated foot contact,1.8840000000000001,-0.711742090061307,21.99073600769043,shoe_toe_left,shoe_toe_right,33.67615510187304,0.0
+K210,calibrated_K210_C_0_straight_20_rep_nominal_81031_0_cmd0.41275,minimum simulated gap,11.926,8.669137954711914,0.0,print_6,print_0,20.734869849098732,0.0
+K210,calibrated_K210_C_0_straight_20_rep_nominal_81031_0_cmd0.41275,minimum simulated gap,11.926,8.669137954711914,0.0,print_6,shoe_heel_right,8.669139042200852,0.0
+K210,calibrated_K210_C_0_straight_20_rep_nominal_81031_0_cmd0.41275,minimum simulated gap,11.926,8.669137954711914,0.0,print_6,shoe_toe_right,21.836533866253678,0.0
+K210,calibrated_K210_C_0_straight_20_rep_nominal_81031_0_cmd0.41275,minimum simulated gap,11.926,8.669137954711914,0.0,shoe_heel_left,print_0,42.78451807914028,0.0
+K210,calibrated_K210_C_0_straight_20_rep_nominal_81031_0_cmd0.41275,minimum simulated gap,11.926,8.669137954711914,0.0,shoe_heel_left,shoe_heel_right,34.28696244160391,0.0
+K210,calibrated_K210_C_0_straight_20_rep_nominal_81031_0_cmd0.41275,minimum simulated gap,11.926,8.669137954711914,0.0,shoe_heel_left,shoe_toe_right,110.22601758105118,0.0
+K210,calibrated_K210_C_0_straight_20_rep_nominal_81031_0_cmd0.41275,minimum simulated gap,11.926,8.669137954711914,0.0,shoe_toe_left,print_0,34.912267532867084,0.0
+K210,calibrated_K210_C_0_straight_20_rep_nominal_81031_0_cmd0.41275,minimum simulated gap,11.926,8.669137954711914,0.0,shoe_toe_left,shoe_heel_right,63.50023078966697,0.0
+K210,calibrated_K210_C_0_straight_20_rep_nominal_81031_0_cmd0.41275,minimum simulated gap,11.926,8.669137954711914,0.0,shoe_toe_left,shoe_toe_right,22.291382701632962,0.0
+KA,calibrated_KA_C_0_straight_20_rep_nominal_81031_0_cmd0.41000,minimum simulated gap,9.266,5.364588927477598,0.0,print_6,print_0,18.693512990544157,0.0
+KA,calibrated_KA_C_0_straight_20_rep_nominal_81031_0_cmd0.41000,minimum simulated gap,9.266,5.364588927477598,0.0,print_6,shoe_heel_right,5.3645909109440915,0.0
+KA,calibrated_KA_C_0_straight_20_rep_nominal_81031_0_cmd0.41000,minimum simulated gap,9.266,5.364588927477598,0.0,print_6,shoe_toe_right,14.805587058594442,0.0
+KA,calibrated_KA_C_0_straight_20_rep_nominal_81031_0_cmd0.41000,minimum simulated gap,9.266,5.364588927477598,0.0,shoe_heel_left,print_0,36.489919805212885,0.0
+KA,calibrated_KA_C_0_straight_20_rep_nominal_81031_0_cmd0.41000,minimum simulated gap,9.266,5.364588927477598,0.0,shoe_heel_left,shoe_heel_right,29.98279575226313,0.0
+KA,calibrated_KA_C_0_straight_20_rep_nominal_81031_0_cmd0.41000,minimum simulated gap,9.266,5.364588927477598,0.0,shoe_heel_left,shoe_toe_right,103.08195319910108,0.0
+KA,calibrated_KA_C_0_straight_20_rep_nominal_81031_0_cmd0.41000,minimum simulated gap,9.266,5.364588927477598,0.0,shoe_toe_left,print_0,31.17820060447162,0.0
+KA,calibrated_KA_C_0_straight_20_rep_nominal_81031_0_cmd0.41000,minimum simulated gap,9.266,5.364588927477598,0.0,shoe_toe_left,shoe_heel_right,69.16295650563347,0.0
+KA,calibrated_KA_C_0_straight_20_rep_nominal_81031_0_cmd0.41000,minimum simulated gap,9.266,5.364588927477598,0.0,shoe_toe_left,shoe_toe_right,18.53611978952449,0.0

@@ -1,0 +1,13 @@
+﻿id,frames,active,count_mismatch,after_4_under_10mm,min_predicted_after_mm,geometry_p95_us,sent
+confirm_D2_N2_W_cycle_nominal_62011_0_35,1800,50,0,0,11.0,95.055,0
+confirm_D2_N2_W_cycle_nominal_62011_0_40,616,0,0,0,,46.7,0
+confirm_D2_N2_W_std_nominal_62011_0_35,1000,0,0,0,,98.10000000000001,0
+confirm_D2_N2_W_std_nominal_62011_0_40,1000,0,0,0,,98.92999999999998,0
+robust_F3_N2_W_std_drop_61211_0_35,1000,0,0,0,,48.579999999999934,0
+robust_F3_N2_W_std_fault_61211_0_35,202,0,0,0,,64.36999999999999,0
+test_F3_N2_W_cycle_nominal_61003_0_20,1800,76,0,0,11.0,74.5,0
+test_F3_N2_W_cycle_nominal_61003_0_35,1800,93,0,0,11.0,96.11,0
+test_F3_N2_W_cycle_nominal_61003_0_40,1800,0,0,0,,77.955,0
+test_F3_N2_W_std_nominal_61003_0_20,1000,0,0,0,,67.9,0
+test_F3_N2_W_std_nominal_61003_0_35,1000,0,0,0,,97.4,0
+test_F3_N2_W_std_nominal_61003_0_40,1000,0,0,0,,98.655,0

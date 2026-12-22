@@ -1,0 +1,38 @@
+﻿test,passed,observed
+unique runs,1,1994
+"XML topology, hashes, mass and inertia",1,63
+family and origin copies,1,10
+frozen actor and normalization,1,11
+drive text,1,3
+stored inputs unchanged,1,98
+native root signature + subassembly string count,1,17
+part count and sum,1,624
+link to whole reconstruction,1,9.089844499830335e-08
+independent FK,1,142
+48 archived actuations,1,48
+joint audit,1,15
+motor inventory,1,15
+cable partitions,1,254.683
+print grid,1,225
+collision scan,1,24
+isolation,1,480
+sensor-only main,1,600
+replication,1,76
+pass parity,1,76
+600 primary runs no pilot/load/repeat,1,60
+M3 independent counts,1,6
+batch width controls reproduce exact traces and independent single inference,1,68
+paired sensitivity,1,580
+true lateral peak,1,776
+load archives,1,103010
+contact and head impulse checks,1,0.009876414688464008
+6D load hash readback,1,8
+6D unmodified M3 paired replay,1,4
+video files decoded,1,2
+no zip created,1,0
+trace coverage,1,1994 + separate 4
+"all trace duration and finite pose, COM and estimate",1,2817566
+Python parse,1,49
+standalone model regeneration from preserved grids,1,63
+figure and video sources,1,6
+release files and document links,1,254

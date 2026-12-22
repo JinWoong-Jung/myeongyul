@@ -1,0 +1,6 @@
+﻿variant,segment,paths,handoff_mm,export_mm,difference_mm,service_mm,electrical_network_cut_mm,constant_slack_delta_g
+H1,knee_L,7,829.9,829.9,0.0,110,939.9134,0.0
+H1,knee_R,7,984.5,984.5,0.0,110,1094.5201,0.0
+H2,knee_L,7,809.3,791.9,-17.4,35,844.3299,-0.4524
+H2,knee_R,7,904.1,914.7,10.6,35,939.1896,0.2756
+H2,W2,3,303.2,303.5,0.3,20,323.2632,0.0078

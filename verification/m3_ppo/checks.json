@@ -1,0 +1,37 @@
+{
+  "resume_bitwise_equal": {
+    "actor": true,
+    "critic": true,
+    "actor_norm": true,
+    "critic_norm": true,
+    "optimizer": true,
+    "generator": true,
+    "history": true
+  },
+  "transfer": {
+    "actor_changed_after_update": true,
+    "actor_normalizer_unchanged": true,
+    "critic_differs_from_K210": true,
+    "optimizer_is_M3": true,
+    "no_foreign_env_state": true,
+    "actor_initial_parity_max": 0.0
+  },
+  "frozen_regression": {
+    "f3": {
+      "episodes": 2,
+      "different_columns": [
+        "estimator_batch_us_p50",
+        "estimator_batch_us_p95"
+      ]
+    },
+    "d2": {
+      "episodes": 2,
+      "different_columns": [
+        "estimator_batch_us_p50",
+        "estimator_batch_us_p95"
+      ]
+    }
+  },
+  "tracking_average_original": 0.013451919766981702,
+  "tracking_average_disabled": 0.0
+}

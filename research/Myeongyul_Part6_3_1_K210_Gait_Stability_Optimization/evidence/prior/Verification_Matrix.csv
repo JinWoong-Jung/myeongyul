@@ -1,0 +1,52 @@
+﻿category,check,status,evidence,observed
+method,Prior studies unchanged,PASS,evidence/previous_manifest_check.csv,440 recorded comparison hashes
+method,Legacy forward-speed definition and standard,PASS,evidence/15_Gait_Quality_Metrics.csv,70 cm V2 nominal: 0.1803 m/s world forward; old projected 0.1972 m/s
+method,Common original checkpoint,PASS,Training_Run_Manifest.csv,f11f5fd2ff57da370419afe72f6c8ab2ad537207390a4beab7ddd8f74e59b451
+method,Equal new training budgets and resumable checkpoints,PASS,Training_Run_Manifest.csv,"3 x 1M C and 3 x 25k B, 18 saved resumable states plus the original"
+method,Normalization and deterministic restart,PASS,evidence/restart_test.json,"zero differences in action, reward, physics and termination"
+method,Selected deterministic actors,PASS,handoff/policy_index.csv,3 checkpoint-to-JIT tests on 64 independent observations
+method,"Independent MJCF reopening, inertia and servo identities",PASS,evidence/full_mass_inertia.csv,"9 XMLs, 39 mapped working joints, timestep 2 ms; full CoM, tensors and IMU reconstructed"
+method,"Episode counts, retained failures and split registry",PASS,data/episodes.csv; data/calibrated_trials.csv,"{'ablation': 72, 'before': 80, 'final': 372, 'validation': 300, 'calibrated': 188}"
+method,"Independent validation, final and recalibrated test seeds",PASS,configs/protocol.json; scripts/matched_speed.py,63117 train; 23011/23029 validation; 41391/68207 final; 71017 command fitting; 81031/81047 confirmation
+method,All 13 joint records include failed and completed cases,PASS,data/joint_loads.csv; data/calibrated_joint_loads.csv,"13,156 unique case/joint records for 1,012 trials"
+method,Command-independent speed match,PASS,data/calibrated_same_speed_pairs.csv,12/12 matched within 0.005 m/s
+method,Requested and transmitted torque remain separate,PASS,data/calibrated_trials.csv,"servo transmitted torque vs MuJoCo actuator torque, max error zero"
+method,Wrench sign and moment transport check,PASS,scripts/verify_release.py,1 kg eccentric fixed support: +9.81 N world Z and -0.1962 Nm anchor Y
+method,Worst event trace indices,PASS,handoff/governing_records.csv,24 identified worst cases across packages
+method,Raw 500 Hz motion and wrench archives retained,PASS,handoff; data/baseline_500Hz,"40 policy comparisons, 66 final/governing cases, 20 matched-speed cases"
+method,"Landing vector, axis, instant and forward speed reconstruction",PASS,handoff/landing_vectors.csv,156 joint vectors (3 x 2 sides x 2 events x 13); world CoM speed reconstructed
+engineering,S0 Nominal mass-range speed and foot/ROM test,FAIL,data/calibrated_trials.csv,0/12
+engineering,S0 Small impulse speed recovery,PASS,data/response_by_condition.csv,4/4
+engineering,S0 Large impulse controlled stop,FAIL,data/response_by_condition.csv,0/4
+engineering,S0 Loaded double support exploration target,FAIL,data/matched_gait_quality.csv,1.973529412 percent
+engineering,S0 Landing impact exploration target,FAIL,data/calibrated_trials.csv,3.431820985 BW
+engineering,K210 Nominal mass-range speed and foot/ROM test,PASS,data/calibrated_trials.csv,12/12
+engineering,K210 Small impulse speed recovery,PASS,data/response_by_condition.csv,4/4
+engineering,K210 Large impulse controlled stop,FAIL,data/response_by_condition.csv,0/4
+engineering,K210 Loaded double support exploration target,FAIL,data/matched_gait_quality.csv,0.6117647059 percent
+engineering,K210 Landing impact exploration target,FAIL,data/calibrated_trials.csv,2.663492762 BW
+engineering,KA Nominal mass-range speed and foot/ROM test,PASS,data/calibrated_trials.csv,12/12
+engineering,KA Small impulse speed recovery,PASS,data/response_by_condition.csv,4/4
+engineering,KA Large impulse controlled stop,FAIL,data/response_by_condition.csv,0/4
+engineering,KA Loaded double support exploration target,FAIL,data/matched_gait_quality.csv,0.9176470588 percent
+engineering,KA Landing impact exploration target,FAIL,data/calibrated_trials.csv,2.654357671 BW
+physical,Thermal duty and repeated torque,OPEN,11_Remaining_Risks.md,Requires hardware or production assembly verification
+physical,"Harness branch, fuse and regenerative response",OPEN,11_Remaining_Risks.md,Requires hardware or production assembly verification
+physical,Full-subassembly clearance under tolerances,OPEN,11_Remaining_Risks.md,Requires hardware or production assembly verification
+physical,Physical robustness and emergency stop,OPEN,11_Remaining_Risks.md,Requires hardware or production assembly verification
+method,S0 all scheduled compound-pose CAD checks,PASS,evidence/CAD_compound_S0.csv,"7 unique poses, 80 pairs, 0 added-overlap flags"
+method,K210 all scheduled compound-pose CAD checks,PASS,evidence/CAD_compound_K210.csv,"7 unique poses, 73 pairs, 0 added-overlap flags"
+method,KA all scheduled compound-pose CAD checks,PASS,evidence/CAD_compound_KA.csv,"7 unique poses, 73 pairs, 0 added-overlap flags"
+method,Direct STEP feet at independent matched-speed extrema,PASS,evidence/CAD_matched_feet.csv,"4 extrema, 36 exact pairs including toe and heel pads; simulated gaps replayed"
+method,S0 STEP evidence in comparison ledger,PASS,Candidate_Comparison.csv,nominal fixed-command compound poses and separate matched-speed foot geometry
+engineering,S0 STEP shoe and opposing printed foot at selected pose(s),FAIL,evidence/CAD_matched_foot_parts.csv,Max intersection 20.902 mm3; limited to the checked extrema
+method,K210 STEP evidence in comparison ledger,PASS,Candidate_Comparison.csv,nominal fixed-command compound poses and separate matched-speed foot geometry
+engineering,K210 STEP shoe and opposing printed foot at selected pose(s),PASS,evidence/CAD_matched_foot_parts.csv,Max intersection 0.000 mm3; limited to the checked extrema
+method,KA STEP evidence in comparison ledger,PASS,Candidate_Comparison.csv,nominal fixed-command compound poses and separate matched-speed foot geometry
+engineering,KA STEP shoe and opposing printed foot at selected pose(s),PASS,evidence/CAD_matched_foot_parts.csv,Max intersection 0.000 mm3; limited to the checked extrema
+method,Log-to-video verification,PASS,evidence/video_frame_check.csv,All nine videos decoded and indexed to recorded contact forces
+method,Portable Python sources parse,PASS,scripts,60 Python sources read without creating caches
+method,Numbered figures decode,PASS,figures,17 PNG headers and image data checked
+method,"Documents, figures and links",PASS,README.md,"15 root documents, 17 numbered figures, unresolved links []"
+method,Upload directory hygiene,PASS,File_Manifest_SHA256.csv,[]
+decision,Production/procurement release,HOLD,10_Motor_Cost_and_Final_Recommendation.md,K210 is a conditional mechanical study baseline

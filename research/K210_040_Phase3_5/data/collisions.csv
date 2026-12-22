@@ -1,0 +1,223 @@
+clip,a,b,body1,body2,neutral,n,broad,tested,hits,first,frames,box_bound_mm
+B_P3,Rev1_print_6,Rev1_print_0,l_foot,r_foot,0,1000,204,10,0,-1,45 224 312 441 541 671 774 873 886 987,0.0
+B_form,Rev1_print_6,Rev1_print_0,l_foot,r_foot,0,1000,0,0,0,-1,,10.549759753112639
+B_limit,Rev1_print_6,Rev1_print_0,l_foot,r_foot,0,1000,5,5,0,-1,132 165 198 230 479,0.0
+B_P3,Rev1_print_6,shoe_heel_right,l_foot,r_foot,0,1000,0,0,0,-1,,19.485573711783907
+B_form,Rev1_print_6,shoe_heel_right,l_foot,r_foot,0,1000,0,0,0,-1,,29.948970137065945
+B_limit,Rev1_print_6,shoe_heel_right,l_foot,r_foot,0,1000,0,0,0,-1,,23.985452317957304
+B_P3,Rev1_print_6,shoe_toe_right,l_foot,r_foot,0,1000,225,11,0,-1,38 43 47 247 372 469 571 672 774 874 999,0.0
+B_form,Rev1_print_6,shoe_toe_right,l_foot,r_foot,0,1000,0,0,0,-1,,8.627973403525266
+B_limit,Rev1_print_6,shoe_toe_right,l_foot,r_foot,0,1000,63,10,0,-1,38 47 345 412 477 542 579 876 941 978,0.0
+B_P3,shoe_heel_left,Rev1_print_0,l_foot,r_foot,0,1000,0,0,0,-1,,17.123797428585927
+B_form,shoe_heel_left,Rev1_print_0,l_foot,r_foot,0,1000,0,0,0,-1,,25.544131730007038
+B_limit,shoe_heel_left,Rev1_print_0,l_foot,r_foot,0,1000,0,0,0,-1,,20.08841938021929
+B_P3,shoe_heel_left,shoe_heel_right,l_foot,r_foot,0,1000,0,0,0,-1,,36.49045740510753
+B_form,shoe_heel_left,shoe_heel_right,l_foot,r_foot,0,1000,0,0,0,-1,,36.17285367648534
+B_limit,shoe_heel_left,shoe_heel_right,l_foot,r_foot,0,1000,0,0,0,-1,,36.96665199725725
+B_P3,shoe_heel_left,shoe_toe_right,l_foot,r_foot,0,1000,0,0,0,-1,,14.370546299967021
+B_form,shoe_heel_left,shoe_toe_right,l_foot,r_foot,0,1000,0,0,0,-1,,27.529151322898215
+B_limit,shoe_heel_left,shoe_toe_right,l_foot,r_foot,0,1000,0,0,0,-1,,17.425627542523124
+B_P3,shoe_toe_left,Rev1_print_0,l_foot,r_foot,0,1000,221,11,0,-1,90 161 257 390 526 653 751 756 883 886 989,0.0
+B_form,shoe_toe_left,Rev1_print_0,l_foot,r_foot,0,1000,0,0,0,-1,,9.441108531422604
+B_limit,shoe_toe_left,Rev1_print_0,l_foot,r_foot,0,1000,37,9,0,-1,95 124 165 199 229 262 693 795 860,0.0
+B_P3,shoe_toe_left,shoe_heel_right,l_foot,r_foot,0,1000,0,0,0,-1,,16.371129210813155
+B_form,shoe_toe_left,shoe_heel_right,l_foot,r_foot,0,1000,0,0,0,-1,,31.906915375296656
+B_limit,shoe_toe_left,shoe_heel_right,l_foot,r_foot,0,1000,0,0,0,-1,,20.977673678917792
+B_P3,shoe_toe_left,shoe_toe_right,l_foot,r_foot,0,1000,24,9,0,-1,134 249 348 447 579 678 777 876 975,0.0
+B_form,shoe_toe_left,shoe_toe_right,l_foot,r_foot,0,1000,0,0,0,-1,,19.16285603119107
+B_limit,shoe_toe_left,shoe_toe_right,l_foot,r_foot,0,1000,0,0,0,-1,,2.483118485412994
+B_P3,l_case,XC430_l_ankle_pitch__case,l_thigh,l_ankle,0,1000,0,0,0,-1,,11.493454940780763
+B_form,l_case,XC430_l_ankle_pitch__case,l_thigh,l_ankle,0,1000,0,0,0,-1,,13.351072349851556
+B_limit,l_case,XC430_l_ankle_pitch__case,l_thigh,l_ankle,0,1000,0,0,0,-1,,10.754984227223137
+B_P3,l_shank,XC430_l_hip_pitch__case,l_shank,l_hip_roll,0,1000,0,0,0,-1,,33.15969444086153
+B_form,l_shank,XC430_l_hip_pitch__case,l_shank,l_hip_roll,0,1000,0,0,0,-1,,33.72232574408757
+B_limit,l_shank,XC430_l_hip_pitch__case,l_shank,l_hip_roll,0,1000,0,0,0,-1,,32.00000066919472
+B_P3,l_case,XC430_l_hip_pitch__case,l_thigh,l_hip_roll,0,1000,0,0,0,-1,,13.049344786850101
+B_form,l_case,XC430_l_hip_pitch__case,l_thigh,l_hip_roll,0,1000,0,0,0,-1,,14.549152331912365
+B_limit,l_case,XC430_l_hip_pitch__case,l_thigh,l_hip_roll,0,1000,0,0,0,-1,,11.79844649507459
+B_P3,l_thigh,l_shank,l_thigh,l_shank,0,1000,1000,13,0,-1,0 32 57 124 249 374 499 624 749 874 878 971 999,0.0
+B_form,l_thigh,l_shank,l_thigh,l_shank,0,1000,1000,13,0,-1,0 32 57 124 249 374 499 624 634 685 749 874 999,0.0
+B_limit,l_thigh,l_shank,l_thigh,l_shank,0,1000,1000,13,0,-1,0 33 58 124 249 374 499 624 749 874 884 887 999,0.0
+B_P3,l_thigh,Rev1_print_10,l_thigh,l_ankle,0,1000,0,0,0,-1,,32.64436393915985
+B_form,l_thigh,Rev1_print_10,l_thigh,l_ankle,0,1000,0,0,0,-1,,30.72311459317462
+B_limit,l_thigh,Rev1_print_10,l_thigh,l_ankle,0,1000,0,0,0,-1,,28.614622769609774
+B_P3,l_plug_reservation,l_shank,l_thigh,l_shank,0,1000,1000,13,0,-1,0 32 57 124 249 374 499 624 749 874 878 971 999,0.0
+B_form,l_plug_reservation,l_shank,l_thigh,l_shank,0,1000,972,13,0,-1,0 32 57 127 268 391 512 633 634 685 756 877 999,0.0
+B_limit,l_plug_reservation,l_shank,l_thigh,l_shank,0,1000,998,13,0,-1,0 33 58 124 251 375 500 625 749 874 884 887 999,0.0
+B_P3,l_loom_OD4_R14_reservation,l_shank,l_thigh,l_shank,0,1000,999,13,0,-1,0 32 57 125 250 375 500 624 749 874 878 971 999,0.0
+B_form,l_loom_OD4_R14_reservation,l_shank,l_thigh,l_shank,0,1000,998,13,0,-1,0 32 57 126 251 375 500 625 634 685 749 874 999,0.0
+B_limit,l_loom_OD4_R14_reservation,l_shank,l_thigh,l_shank,0,1000,999,13,0,-1,0 33 58 125 250 375 500 624 749 874 884 887 999,0.0
+B_P3,Rev1_print_4,Rev1_print_2,l_hip_yaw,pelvis,0,1000,1000,14,0,-1,0 9 33 124 249 374 451 478 499 624 749 874 945 999,0.0
+B_form,Rev1_print_4,Rev1_print_2,l_hip_yaw,pelvis,0,1000,1000,14,0,-1,0 10 124 149 249 374 499 607 624 701 749 874 920 999,0.0
+B_limit,Rev1_print_4,Rev1_print_2,l_hip_yaw,pelvis,0,1000,1000,14,0,-1,0 9 30 124 128 249 316 374 499 573 624 749 874 999,0.0
+B_P3,Rev1_print_4,hip_guard_front_mount,l_hip_yaw,pelvis,0,1000,224,11,0,-1,81 155 279 384 478 513 643 747 875 945 978,0.0
+B_form,Rev1_print_4,hip_guard_front_mount,l_hip_yaw,pelvis,0,1000,109,10,0,-1,83 149 150 213 250 318 482 713 846 980,0.0
+B_limit,Rev1_print_4,hip_guard_front_mount,l_hip_yaw,pelvis,0,1000,215,10,0,-1,83 157 281 316 385 516 619 751 880 984,0.0
+B_P3,Rev1_print_4,BX_L_000,l_hip_yaw,torso,0,1000,988,15,0,-1,12 25 33 135 192 215 258 382 478 505 628 750 752 875 999,0.0
+B_form,Rev1_print_4,BX_L_000,l_hip_yaw,torso,0,1000,988,15,0,-1,12 28 135 149 185 216 258 269 382 505 628 701 752 875 999,0.0
+B_limit,Rev1_print_4,BX_L_000,l_hip_yaw,torso,0,1000,988,14,0,-1,12 30 128 135 258 316 382 505 553 573 628 752 875 999,0.0
+B_P3,l_thigh,XC430_l_hip_pitch__case,l_thigh,l_hip_roll,0,1000,1000,15,0,-1,0 124 158 187 207 249 293 374 499 610 624 749 874 879 999,0.0
+B_form,l_thigh,XC430_l_hip_pitch__case,l_thigh,l_hip_roll,0,1000,1000,14,0,-1,0 124 175 221 249 358 374 499 624 653 714 749 874 999,0.0
+B_limit,l_thigh,XC430_l_hip_pitch__case,l_thigh,l_hip_roll,0,1000,1000,15,0,-1,0 124 249 256 374 499 624 749 790 839 874 890 912 951 999,0.0
+B_P3,l_thigh,Rev1_print_13,l_thigh,l_hip_roll,0,1000,1000,15,0,-1,0 124 158 187 207 249 293 374 499 610 624 749 874 879 999,0.0
+B_form,l_thigh,Rev1_print_13,l_thigh,l_hip_roll,0,1000,1000,14,0,-1,0 124 175 221 249 358 374 499 624 653 714 749 874 999,0.0
+B_limit,l_thigh,Rev1_print_13,l_thigh,l_hip_roll,0,1000,1000,15,0,-1,0 124 249 256 374 499 624 749 790 839 874 890 912 951 999,0.0
+B_P3,l_thigh,Rev1_print_12,l_thigh,l_hip_roll,0,1000,1000,15,0,-1,0 124 158 187 207 249 293 374 499 610 624 749 874 879 999,0.0
+B_form,l_thigh,Rev1_print_12,l_thigh,l_hip_roll,0,1000,1000,14,0,-1,0 124 175 221 249 358 374 499 624 653 714 749 874 999,0.0
+B_limit,l_thigh,Rev1_print_12,l_thigh,l_hip_roll,0,1000,1000,15,0,-1,0 124 249 256 374 499 624 749 790 839 874 890 912 951 999,0.0
+B_P3,l_shank,l_case,l_shank,l_thigh,0,1000,1000,14,0,-1,0 32 57 124 249 374 499 624 670 718 749 874 881 999,0.0
+B_form,l_shank,l_case,l_shank,l_thigh,0,1000,1000,14,0,-1,0 32 57 124 249 374 499 622 624 650 678 749 874 999,0.0
+B_limit,l_shank,l_case,l_shank,l_thigh,0,1000,1000,14,0,-1,0 33 58 124 249 374 499 624 688 749 874 953 954 999,0.0
+B_P3,Rev1_print_10,Rev1_print_6,l_ankle,l_foot,0,1000,1000,14,0,-1,0 7 19 124 249 374 499 582 624 662 749 757 874 999,0.0
+B_form,Rev1_print_10,Rev1_print_6,l_ankle,l_foot,0,1000,1000,14,0,-1,0 53 124 249 330 355 374 499 611 617 624 749 874 999,0.0
+B_limit,Rev1_print_10,Rev1_print_6,l_ankle,l_foot,0,1000,1000,14,0,-1,0 53 91 124 249 374 499 576 624 691 749 874 894 999,0.0
+B_P3,l_shank,Rev1_print_10,l_shank,l_ankle,0,1000,1000,14,0,-1,0 77 124 249 374 493 499 624 642 653 670 749 874 999,0.0
+B_form,l_shank,Rev1_print_10,l_shank,l_ankle,0,1000,1000,14,0,-1,0 31 124 197 249 324 374 499 624 682 749 874 910 999,0.0
+B_limit,l_shank,Rev1_print_10,l_shank,l_ankle,0,1000,1000,14,0,-1,0 32 124 199 249 374 499 624 749 790 852 874 880 999,0.0
+B_P3,XC430_l_hip_pitch__case,Rev1_print_12,l_hip_roll,l_hip_roll,1,1000,1000,16,16,0,0 13 62 124 249 374 428 499 624 666 749 802 874 915 995 999,0.0
+B_form,XC430_l_hip_pitch__case,Rev1_print_12,l_hip_roll,l_hip_roll,1,1000,1000,16,16,0,0 36 124 249 374 425 499 565 624 648 653 681 749 874 935 999,0.0
+B_limit,XC430_l_hip_pitch__case,Rev1_print_12,l_hip_roll,l_hip_roll,1,1000,1000,17,17,0,0 11 112 124 249 374 499 523 573 624 625 684 749 874 886 990 999,0.0
+B_P3,XC430_l_hip_pitch__case,Rev1_print_13,l_hip_roll,l_hip_roll,1,1000,1000,16,16,0,0 13 62 124 249 374 428 499 624 666 749 802 874 915 995 999,0.0
+B_form,XC430_l_hip_pitch__case,Rev1_print_13,l_hip_roll,l_hip_roll,1,1000,1000,16,16,0,0 36 124 249 374 425 499 565 624 648 653 681 749 874 935 999,0.0
+B_limit,XC430_l_hip_pitch__case,Rev1_print_13,l_hip_roll,l_hip_roll,1,1000,1000,17,17,0,0 11 112 124 249 374 499 523 573 624 625 684 749 874 886 990 999,0.0
+B_P3,XC430_l_hip_pitch__case,XC430_l_hip_roll__case,l_hip_roll,l_hip_roll,0,1000,988,17,0,-1,12 13 62 135 258 382 428 505 628 666 752 802 874 875 915 995 999,0.0
+B_form,XC430_l_hip_pitch__case,XC430_l_hip_roll__case,l_hip_roll,l_hip_roll,0,1000,988,16,0,-1,12 36 135 258 382 425 505 565 628 648 653 681 752 875 935 999,0.0
+B_limit,XC430_l_hip_pitch__case,XC430_l_hip_roll__case,l_hip_roll,l_hip_roll,0,1000,988,16,0,-1,12 112 135 258 382 505 523 573 625 628 684 752 875 886 990 999,0.0
+B_P3,XC430_l_hip_pitch__case,Rev1_print_4,l_hip_roll,l_hip_yaw,0,1000,1000,15,0,-1,0 52 124 229 249 374 499 560 620 624 747 749 766 874 999,0.0
+B_form,XC430_l_hip_pitch__case,Rev1_print_4,l_hip_roll,l_hip_yaw,0,1000,1000,14,0,-1,0 51 124 249 374 424 499 562 593 624 749 874 894 999,0.0
+B_limit,XC430_l_hip_pitch__case,Rev1_print_4,l_hip_roll,l_hip_yaw,0,1000,1000,14,0,-1,0 52 124 249 374 439 499 560 621 624 749 861 874 999,0.0
+B_P3,XC430_l_hip_pitch__output,l_thigh,l_thigh,l_thigh,1,1000,1000,17,17,0,0 20 93 124 249 374 499 572 616 624 669 749 753 873 874 906 999,0.0
+B_form,XC430_l_hip_pitch__output,l_thigh,l_thigh,l_thigh,1,1000,1000,17,17,0,0 15 120 124 249 374 499 538 621 624 640 645 653 701 749 874 999,0.0
+B_limit,XC430_l_hip_pitch__output,l_thigh,l_thigh,l_thigh,1,1000,1000,17,17,0,0 44 55 124 249 374 499 541 624 710 749 792 874 887 954 976 999,0.0
+B_P3,XC430_l_hip_pitch__output,Rev1_print_13,l_thigh,l_hip_roll,0,1000,1000,15,0,-1,0 124 158 187 207 249 293 374 499 610 624 749 874 879 999,0.0
+B_form,XC430_l_hip_pitch__output,Rev1_print_13,l_thigh,l_hip_roll,0,1000,1000,14,0,-1,0 124 175 221 249 358 374 499 624 653 714 749 874 999,0.0
+B_limit,XC430_l_hip_pitch__output,Rev1_print_13,l_thigh,l_hip_roll,0,1000,1000,15,0,-1,0 124 249 256 374 499 624 749 790 839 874 890 912 951 999,0.0
+B_P3,r_case,XC430_r_ankle_pitch__case,r_thigh,r_ankle,0,1000,0,0,0,-1,,10.667944307031487
+B_form,r_case,XC430_r_ankle_pitch__case,r_thigh,r_ankle,0,1000,0,0,0,-1,,13.684430238521411
+B_limit,r_case,XC430_r_ankle_pitch__case,r_thigh,r_ankle,0,1000,0,0,0,-1,,10.646758791558618
+B_P3,r_shank,XC430_r_hip_pitch__case,r_shank,r_hip_roll,0,1000,0,0,0,-1,,27.654679210010123
+B_form,r_shank,XC430_r_hip_pitch__case,r_shank,r_hip_roll,0,1000,0,0,0,-1,,30.80051730224549
+B_limit,r_shank,XC430_r_hip_pitch__case,r_shank,r_hip_roll,0,1000,0,0,0,-1,,27.593432249465096
+B_P3,r_case,XC430_r_hip_pitch__case,r_thigh,r_hip_roll,0,1000,0,0,0,-1,,12.483158909766907
+B_form,r_case,XC430_r_hip_pitch__case,r_thigh,r_hip_roll,0,1000,0,0,0,-1,,12.099067065380634
+B_limit,r_case,XC430_r_hip_pitch__case,r_thigh,r_hip_roll,0,1000,0,0,0,-1,,10.691913128643638
+B_P3,r_thigh,r_shank,r_thigh,r_shank,0,1000,1000,13,0,-1,0 39 49 124 249 374 499 624 749 874 927 963 999,0.0
+B_form,r_thigh,r_shank,r_thigh,r_shank,0,1000,1000,13,0,-1,0 40 50 124 249 374 499 624 749 833 874 936 999,0.0
+B_limit,r_thigh,r_shank,r_thigh,r_shank,0,1000,1000,13,0,-1,0 74 124 249 374 499 624 749 780 874 960 966 999,0.0
+B_P3,r_thigh,Rev1_print_14,r_thigh,r_ankle,0,1000,0,0,0,-1,,24.211789653088317
+B_form,r_thigh,Rev1_print_14,r_thigh,r_ankle,0,1000,0,0,0,-1,,28.761049212024695
+B_limit,r_thigh,Rev1_print_14,r_thigh,r_ankle,0,1000,0,0,0,-1,,24.09877443683641
+B_P3,r_plug_reservation,r_shank,r_thigh,r_shank,0,1000,1000,13,0,-1,0 39 49 124 249 374 499 624 749 874 927 963 999,0.0
+B_form,r_plug_reservation,r_shank,r_thigh,r_shank,0,1000,971,13,0,-1,0 40 50 121 242 366 497 623 747 833 872 936 999,0.0
+B_limit,r_plug_reservation,r_shank,r_thigh,r_shank,0,1000,1000,13,0,-1,0 74 124 249 374 499 624 749 780 874 960 966 999,0.0
+B_P3,r_loom_OD4_R14_reservation,r_shank,r_thigh,r_shank,0,1000,1000,13,0,-1,0 39 49 124 249 374 499 624 749 874 927 963 999,0.0
+B_form,r_loom_OD4_R14_reservation,r_shank,r_thigh,r_shank,0,1000,1000,13,0,-1,0 40 50 124 249 374 499 624 749 833 874 936 999,0.0
+B_limit,r_loom_OD4_R14_reservation,r_shank,r_thigh,r_shank,0,1000,1000,13,0,-1,0 74 124 249 374 499 624 749 780 874 960 966 999,0.0
+B_P3,Rev1_print_8,Rev1_print_2,r_hip_yaw,pelvis,0,1000,1000,15,0,-1,0 12 22 31 124 249 374 499 595 624 749 750 874 990 999,0.0
+B_form,Rev1_print_8,Rev1_print_2,r_hip_yaw,pelvis,0,1000,1000,15,0,-1,0 13 27 124 232 249 269 374 499 624 749 803 874 978 999,0.0
+B_limit,Rev1_print_8,Rev1_print_2,r_hip_yaw,pelvis,0,1000,1000,15,0,-1,0 12 23 34 124 210 249 374 499 545 624 749 772 874 999,0.0
+B_P3,Rev1_print_8,hip_guard_front_mount,r_hip_yaw,pelvis,0,1000,186,12,0,-1,29 31 103 234 365 494 595 626 758 862 990 994,0.0
+B_form,Rev1_print_8,hip_guard_front_mount,r_hip_yaw,pelvis,0,1000,81,9,0,-1,29 66 397 463 530 629 698 897 996,0.0
+B_limit,Rev1_print_8,hip_guard_front_mount,r_hip_yaw,pelvis,0,1000,163,10,0,-1,30 34 102 233 335 469 601 733 866 999,0.0
+B_P3,Rev1_print_8,BX_L_000,r_hip_yaw,torso,0,1000,989,16,0,-1,11 12 18 31 134 192 258 381 495 505 628 644 752 875 990 999,0.0
+B_form,Rev1_print_8,BX_L_000,r_hip_yaw,torso,0,1000,989,16,0,-1,11 13 24 134 216 232 234 258 381 505 611 628 752 875 978 999,0.0
+B_limit,Rev1_print_8,BX_L_000,r_hip_yaw,torso,0,1000,989,16,0,-1,11 12 19 34 134 210 258 381 505 628 752 801 844 875 905 999,0.0
+B_P3,r_thigh,XC430_r_hip_pitch__case,r_thigh,r_hip_roll,0,1000,1000,15,0,-1,0 41 124 249 374 377 436 488 499 624 749 874 927 963 999,0.0
+B_form,r_thigh,XC430_r_hip_pitch__case,r_thigh,r_hip_roll,0,1000,1000,15,0,-1,0 41 124 178 225 249 371 374 499 624 737 749 798 874 999,0.0
+B_limit,r_thigh,XC430_r_hip_pitch__case,r_thigh,r_hip_roll,0,1000,1000,15,0,-1,0 42 124 205 249 374 499 624 749 789 874 942 966 991 999,0.0
+B_P3,r_thigh,Rev1_print_16,r_thigh,r_hip_roll,0,1000,1000,15,0,-1,0 41 124 249 374 377 436 488 499 624 749 874 927 963 999,0.0
+B_form,r_thigh,Rev1_print_16,r_thigh,r_hip_roll,0,1000,1000,15,0,-1,0 41 124 178 225 249 371 374 499 624 737 749 798 874 999,0.0
+B_limit,r_thigh,Rev1_print_16,r_thigh,r_hip_roll,0,1000,1000,15,0,-1,0 42 124 205 249 374 499 624 749 789 874 942 966 991 999,0.0
+B_P3,r_thigh,Rev1_print_17,r_thigh,r_hip_roll,0,1000,1000,15,0,-1,0 41 124 249 374 377 436 488 499 624 749 874 927 963 999,0.0
+B_form,r_thigh,Rev1_print_17,r_thigh,r_hip_roll,0,1000,1000,15,0,-1,0 41 124 178 225 249 371 374 499 624 737 749 798 874 999,0.0
+B_limit,r_thigh,Rev1_print_17,r_thigh,r_hip_roll,0,1000,1000,15,0,-1,0 42 124 205 249 374 499 624 749 789 874 942 966 991 999,0.0
+B_P3,r_shank,r_case,r_shank,r_thigh,0,1000,1000,14,0,-1,0 39 49 124 249 374 436 499 620 624 749 792 874 999,0.0
+B_form,r_shank,r_case,r_shank,r_thigh,0,1000,1000,14,0,-1,0 40 50 108 124 249 374 499 624 721 749 768 874 999,0.0
+B_limit,r_shank,r_case,r_shank,r_thigh,0,1000,1000,14,0,-1,0 74 124 249 374 499 606 624 749 780 874 965 992 999,0.0
+B_P3,Rev1_print_14,Rev1_print_0,r_ankle,r_foot,0,1000,1000,14,0,-1,0 46 124 161 249 337 374 499 599 624 749 874 911 999,0.0
+B_form,Rev1_print_14,Rev1_print_0,r_ankle,r_foot,0,1000,1000,14,0,-1,0 47 124 249 322 333 374 499 567 582 624 749 874 999,0.0
+B_limit,Rev1_print_14,Rev1_print_0,r_ankle,r_foot,0,1000,1000,14,0,-1,0 46 124 249 374 499 585 624 749 798 874 938 987 999,0.0
+B_P3,r_shank,Rev1_print_14,r_shank,r_ankle,0,1000,1000,14,0,-1,0 31 124 160 249 374 499 624 698 749 874 985 995 999,0.0
+B_form,r_shank,Rev1_print_14,r_shank,r_ankle,0,1000,1000,14,0,-1,0 37 124 226 249 374 477 499 624 749 760 790 874 999,0.0
+B_limit,r_shank,Rev1_print_14,r_shank,r_ankle,0,1000,1000,14,0,-1,0 31 84 124 249 374 499 624 749 791 799 838 874 999,0.0
+B_P3,XC430_r_hip_pitch__case,Rev1_print_17,r_hip_roll,r_hip_roll,1,1000,1000,17,17,0,0 44 124 182 249 374 499 503 527 624 691 749 806 857 874 958 999,0.0
+B_form,XC430_r_hip_pitch__case,Rev1_print_17,r_hip_roll,r_hip_roll,1,1000,1000,17,17,0,0 6 124 249 363 374 499 612 624 695 738 749 794 874 883 906 999,0.0
+B_limit,XC430_r_hip_pitch__case,Rev1_print_17,r_hip_roll,r_hip_roll,1,1000,1000,17,17,0,0 23 107 124 249 374 499 562 576 583 624 733 749 756 798 874 999,0.0
+B_P3,XC430_r_hip_pitch__case,Rev1_print_16,r_hip_roll,r_hip_roll,1,1000,1000,17,17,0,0 44 124 182 249 374 499 503 527 624 691 749 806 857 874 958 999,0.0
+B_form,XC430_r_hip_pitch__case,Rev1_print_16,r_hip_roll,r_hip_roll,1,1000,1000,17,17,0,0 6 124 249 363 374 499 612 624 695 738 749 794 874 883 906 999,0.0
+B_limit,XC430_r_hip_pitch__case,Rev1_print_16,r_hip_roll,r_hip_roll,1,1000,1000,17,17,0,0 23 107 124 249 374 499 562 576 583 624 733 749 756 798 874 999,0.0
+B_P3,XC430_r_hip_pitch__case,XC430_r_hip_roll__case,r_hip_roll,r_hip_roll,0,1000,991,17,0,-1,9 44 132 182 256 380 503 504 527 627 691 751 806 857 875 958 999,0.0
+B_form,XC430_r_hip_pitch__case,XC430_r_hip_roll__case,r_hip_roll,r_hip_roll,0,1000,990,16,0,-1,10 133 257 363 380 504 612 628 695 738 751 794 875 883 906 999,0.0
+B_limit,XC430_r_hip_pitch__case,XC430_r_hip_roll__case,r_hip_roll,r_hip_roll,0,1000,990,17,0,-1,10 23 107 133 257 380 504 562 576 583 628 733 751 756 798 875 999,0.0
+B_P3,XC430_r_hip_pitch__case,Rev1_print_8,r_hip_roll,r_hip_yaw,0,1000,1000,15,0,-1,0 124 147 200 249 374 499 570 577 612 624 749 874 958 999,0.0
+B_form,XC430_r_hip_pitch__case,Rev1_print_8,r_hip_roll,r_hip_yaw,0,1000,1000,14,0,-1,0 8 81 124 249 366 374 499 583 624 695 749 874 999,0.0
+B_limit,XC430_r_hip_pitch__case,Rev1_print_8,r_hip_roll,r_hip_yaw,0,1000,1000,15,0,-1,0 8 68 114 115 124 249 374 499 563 624 672 749 874 999,0.0
+B_P3,XC430_r_hip_pitch__output,r_thigh,r_thigh,r_thigh,1,1000,1000,17,17,0,0 60 80 124 249 374 499 523 624 737 749 752 874 927 963 973 999,0.0
+B_form,XC430_r_hip_pitch__output,r_thigh,r_thigh,r_thigh,1,1000,1000,17,17,0,0 124 249 374 461 470 490 499 520 624 694 737 738 749 798 874 999,0.0
+B_limit,XC430_r_hip_pitch__output,r_thigh,r_thigh,r_thigh,1,1000,1000,17,17,0,0 3 124 249 374 375 499 523 567 621 624 745 749 854 874 966 999,0.0
+B_P3,XC430_r_hip_pitch__output,Rev1_print_16,r_thigh,r_hip_roll,0,1000,1000,15,0,-1,0 41 124 249 374 377 436 488 499 624 749 874 927 963 999,0.0
+B_form,XC430_r_hip_pitch__output,Rev1_print_16,r_thigh,r_hip_roll,0,1000,1000,15,0,-1,0 41 124 178 225 249 371 374 499 624 737 749 798 874 999,0.0
+B_limit,XC430_r_hip_pitch__output,Rev1_print_16,r_thigh,r_hip_roll,0,1000,1000,15,0,-1,0 42 124 205 249 374 499 624 749 789 874 942 966 991 999,0.0
+B_P3,Rev1_print_2,BX_L_000,pelvis,torso,0,1000,994,17,0,-1,6 130 192 254 378 499 502 563 626 711 750 811 874 902 944 967 999,0.0
+B_form,Rev1_print_2,BX_L_000,pelvis,torso,0,1000,994,17,0,-1,6 9 130 216 237 254 378 502 576 626 632 663 750 756 874 917 999,0.0
+B_limit,Rev1_print_2,BX_L_000,pelvis,torso,0,1000,994,17,0,-1,6 130 254 308 378 502 626 707 714 750 794 820 844 874 908 941 999,0.0
+B_P3,hip_guard_front_mount,BX_L_000,pelvis,torso,0,1000,927,17,0,-1,19 140 192 262 384 499 507 563 629 711 751 811 875 902 944 967 998,0.0
+B_form,hip_guard_front_mount,BX_L_000,pelvis,torso,0,1000,933,15,0,-1,19 141 216 237 266 388 511 576 632 633 663 756 876 917 999,0.0
+B_limit,hip_guard_front_mount,BX_L_000,pelvis,torso,0,1000,935,16,0,-1,14 139 263 308 385 508 629 714 753 794 820 844 876 908 941 999,0.0
+B_P3,hip_guard_ring_left,BX_L_000,pelvis,torso,0,1000,991,17,0,-1,9 132 192 256 380 499 504 563 627 711 751 811 875 902 944 967 999,0.0
+B_form,hip_guard_ring_left,BX_L_000,pelvis,torso,0,1000,991,16,0,-1,9 132 216 237 256 380 504 576 627 632 663 751 756 875 917 999,0.0
+B_limit,hip_guard_ring_left,BX_L_000,pelvis,torso,0,1000,991,17,0,-1,9 132 256 308 380 504 627 707 714 751 794 820 844 875 908 941 999,0.0
+B_P3,hip_guard_ring_right,BX_L_000,pelvis,torso,0,1000,991,17,0,-1,9 132 192 256 380 499 504 563 627 711 751 811 875 902 944 967 999,0.0
+B_form,hip_guard_ring_right,BX_L_000,pelvis,torso,0,1000,991,16,0,-1,9 132 216 237 256 380 504 576 627 632 663 751 756 875 917 999,0.0
+B_limit,hip_guard_ring_right,BX_L_000,pelvis,torso,0,1000,991,17,0,-1,9 132 256 308 380 504 627 707 714 751 794 820 844 875 908 941 999,0.0
+B_P3,hip_guard_rear_mount,BX_L_000,pelvis,torso,0,1000,990,17,0,-1,10 133 192 257 380 499 504 563 628 711 751 811 875 902 944 967 999,0.0
+B_form,hip_guard_rear_mount,BX_L_000,pelvis,torso,0,1000,990,16,0,-1,10 133 216 237 257 380 504 576 628 632 663 751 756 875 917 999,0.0
+B_limit,hip_guard_rear_mount,BX_L_000,pelvis,torso,0,1000,990,17,0,-1,10 133 257 308 380 504 628 707 714 751 794 820 844 875 908 941 999,0.0
+B_P3,l_thigh,r_thigh,l_thigh,r_thigh,0,1000,0,0,0,-1,,11.798392236548535
+B_form,l_thigh,r_thigh,l_thigh,r_thigh,0,1000,0,0,0,-1,,28.810468644852676
+B_limit,l_thigh,r_thigh,l_thigh,r_thigh,0,1000,0,0,0,-1,,12.96093074939128
+B_P3,l_thigh,r_shank,l_thigh,r_shank,0,1000,0,0,0,-1,,18.471682282859078
+B_form,l_thigh,r_shank,l_thigh,r_shank,0,1000,0,0,0,-1,,26.325685062415165
+B_limit,l_thigh,r_shank,l_thigh,r_shank,0,1000,0,0,0,-1,,19.918002580786258
+B_P3,l_thigh,r_case,l_thigh,r_thigh,0,1000,0,0,0,-1,,15.08406744841395
+B_form,l_thigh,r_case,l_thigh,r_thigh,0,1000,0,0,0,-1,,33.75450086813775
+B_limit,l_thigh,r_case,l_thigh,r_thigh,0,1000,0,0,0,-1,,16.548332516442777
+B_P3,l_thigh,Rev1_print_14,l_thigh,r_ankle,0,1000,0,0,0,-1,,32.0385432032709
+B_form,l_thigh,Rev1_print_14,l_thigh,r_ankle,0,1000,0,0,0,-1,,41.78774121691244
+B_limit,l_thigh,Rev1_print_14,l_thigh,r_ankle,0,1000,0,0,0,-1,,36.084377772670194
+B_P3,l_shank,r_thigh,l_shank,r_thigh,0,1000,0,0,0,-1,,15.229264814213765
+B_form,l_shank,r_thigh,l_shank,r_thigh,0,1000,0,0,0,-1,,29.05678308850935
+B_limit,l_shank,r_thigh,l_shank,r_thigh,0,1000,0,0,0,-1,,16.230213358055217
+B_P3,l_shank,r_shank,l_shank,r_shank,0,1000,0,0,0,-1,,22.26678135191657
+B_form,l_shank,r_shank,l_shank,r_shank,0,1000,0,0,0,-1,,32.859384642972344
+B_limit,l_shank,r_shank,l_shank,r_shank,0,1000,0,0,0,-1,,24.714465318483757
+B_P3,l_shank,r_case,l_shank,r_thigh,0,1000,0,0,0,-1,,22.65154128412447
+B_form,l_shank,r_case,l_shank,r_thigh,0,1000,0,0,0,-1,,36.89367607982509
+B_limit,l_shank,r_case,l_shank,r_thigh,0,1000,0,0,0,-1,,25.243725500165276
+B_P3,l_shank,Rev1_print_14,l_shank,r_ankle,0,1000,0,0,0,-1,,27.852663630664605
+B_form,l_shank,Rev1_print_14,l_shank,r_ankle,0,1000,0,0,0,-1,,38.698223552671074
+B_limit,l_shank,Rev1_print_14,l_shank,r_ankle,0,1000,0,0,0,-1,,32.54294927825133
+B_P3,l_case,r_thigh,l_thigh,r_thigh,0,1000,0,0,0,-1,,15.936414221184927
+B_form,l_case,r_thigh,l_thigh,r_thigh,0,1000,0,0,0,-1,,33.34281170536073
+B_limit,l_case,r_thigh,l_thigh,r_thigh,0,1000,0,0,0,-1,,17.305184734462095
+B_P3,l_case,r_shank,l_thigh,r_shank,0,1000,0,0,0,-1,,22.6097042674955
+B_form,l_case,r_shank,l_thigh,r_shank,0,1000,0,0,0,-1,,38.57751659669825
+B_limit,l_case,r_shank,l_thigh,r_shank,0,1000,0,0,0,-1,,24.417537136108365
+B_P3,l_case,r_case,l_thigh,r_thigh,0,1000,0,0,0,-1,,19.765254268622698
+B_form,l_case,r_case,l_thigh,r_thigh,0,1000,0,0,0,-1,,38.34433713301154
+B_limit,l_case,r_case,l_thigh,r_thigh,0,1000,0,0,0,-1,,21.77742986069974
+B_P3,l_case,Rev1_print_14,l_thigh,r_ankle,0,1000,0,0,0,-1,,33.759095145960735
+B_form,l_case,Rev1_print_14,l_thigh,r_ankle,0,1000,0,0,0,-1,,47.091538966855765
+B_limit,l_case,Rev1_print_14,l_thigh,r_ankle,0,1000,0,0,0,-1,,36.21471687840428
+B_P3,Rev1_print_10,r_thigh,l_ankle,r_thigh,0,1000,0,0,0,-1,,32.30357466736676
+B_form,Rev1_print_10,r_thigh,l_ankle,r_thigh,0,1000,0,0,0,-1,,40.842504375882136
+B_limit,Rev1_print_10,r_thigh,l_ankle,r_thigh,0,1000,0,0,0,-1,,34.859760928927095
+B_P3,Rev1_print_10,r_shank,l_ankle,r_shank,0,1000,0,0,0,-1,,25.60409075589508
+B_form,Rev1_print_10,r_shank,l_ankle,r_shank,0,1000,0,0,0,-1,,37.40592382779318
+B_limit,Rev1_print_10,r_shank,l_ankle,r_shank,0,1000,0,0,0,-1,,29.4634579697974
+B_P3,Rev1_print_10,r_case,l_ankle,r_thigh,0,1000,0,0,0,-1,,32.311676486554916
+B_form,Rev1_print_10,r_case,l_ankle,r_thigh,0,1000,0,0,0,-1,,43.80839665723186
+B_limit,Rev1_print_10,r_case,l_ankle,r_thigh,0,1000,0,0,0,-1,,34.552166284918506
+B_P3,Rev1_print_10,Rev1_print_14,l_ankle,r_ankle,0,1000,0,0,0,-1,,34.26348438634022
+B_form,Rev1_print_10,Rev1_print_14,l_ankle,r_ankle,0,1000,0,0,0,-1,,48.68868193185244
+B_limit,Rev1_print_10,Rev1_print_14,l_ankle,r_ankle,0,1000,0,0,0,-1,,38.02729400645991

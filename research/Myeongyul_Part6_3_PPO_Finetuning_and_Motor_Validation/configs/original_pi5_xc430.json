@@ -1,0 +1,54 @@
+{
+ "env": {
+  "config": "pi5",
+  "robots": 1024,
+  "threads": 6,
+  "seed": 0,
+  "episode_steps": 1000,
+  "command_steps": 500,
+  "command_low": [
+   -0.5,
+   -0.5,
+   -1.0
+  ],
+  "command_high": [
+   0.5,
+   0.5,
+   1.0
+  ],
+  "zero_command_share": 0.1,
+  "gait_hz": [
+   1.25,
+   1.75
+  ],
+  "randomize": true,
+  "lead": null,
+  "xc430_torque_scale": 1.2142857142857142,
+  "noise": true,
+  "push": true
+ },
+ "ppo": {
+  "hidden": [
+   512,
+   256,
+   128
+  ],
+  "learning_rate": 0.0003,
+  "desired_kl": 0.01,
+  "discount": 0.97,
+  "gae_lambda": 0.95,
+  "clip": 0.2,
+  "entropy_cost": 0.005,
+  "value_cost": 0.25,
+  "max_grad_norm": 1.0,
+  "unroll": 20,
+  "minibatches": 4,
+  "epochs": 4,
+  "initial_std": 0.15,
+  "min_std": 0.05,
+  "final_layer_scale": 0.01,
+  "mirror": true
+ },
+ "ease_from": 0.1,
+ "ease_steps": 30000000
+}

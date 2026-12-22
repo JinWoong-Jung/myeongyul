@@ -1,0 +1,7 @@
+{
+  "action": 0.0,
+  "reward": 0.0,
+  "physics_state": 0.0,
+  "termination": 0.0,
+  "new_training_transitions": 0
+}

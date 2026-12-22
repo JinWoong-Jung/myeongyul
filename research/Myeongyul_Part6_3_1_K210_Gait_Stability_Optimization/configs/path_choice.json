@@ -1,0 +1,25 @@
+{
+  "path": "B",
+  "recipe": "R2",
+  "candidate": "pathB_5000k",
+  "path_A": "pathA_750k",
+  "path_B": "pathB_500k",
+  "extend": false,
+  "repeat_budget": 5000000,
+  "comparison": "old0 plus all 250k\u20132M checkpoints, both paths",
+  "ranking": [
+    28,
+    12,
+    8,
+    4,
+    1,
+    0,
+    -15,
+    3,
+    -9,
+    -1,
+    -2,
+    -81.30664875
+  ],
+  "main_path_total": 8000000
+}

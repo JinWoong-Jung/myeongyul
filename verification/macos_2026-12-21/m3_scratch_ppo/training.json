@@ -1,0 +1,44 @@
+{
+  "initialization": {
+    "mode": "scratch",
+    "actor": "new",
+    "critic": "new",
+    "actor_norm": "new",
+    "critic_norm": "new",
+    "optimizer": "new",
+    "environment": "M3 reset"
+  },
+  "history": [
+    {
+      "profile": "nominal",
+      "speed_m_s": 0.2,
+      "transitions": 131,
+      "terminated": 4,
+      "reward_per_transition": -0.04199400748915345,
+      "reward_tracking": 0.013451920001487008,
+      "reward_upright": 0.00680591861213504,
+      "reward_lateral": -0.00019679078160472852,
+      "reward_action_rate": -3.434434435312247e-05,
+      "reward_saturation": -0.0009240164415736934,
+      "reward_mechanical_work": -2.799528380872836e-05,
+      "reward_high_grf": 0.0,
+      "reward_collision": 0.0,
+      "reward_termination": -0.061068702290076333,
+      "loss": 0.0946299321949482,
+      "policy_loss": 0.00021170079708099365,
+      "value_loss": 0.3517220616340637,
+      "entropy": -6.487715482711792,
+      "approx_kl": 4.5403663648357906e-05,
+      "update": 1,
+      "actor_norm_samples": 131,
+      "critic_norm_samples": 131,
+      "simulation_seconds": 0.1988451659999555,
+      "ppo_update_seconds": 0.03618487499988987,
+      "training_seconds": 0.23503300000083982,
+      "transitions_per_second": 658.8040465616816,
+      "process_cpu_seconds": 0.18609699999999973,
+      "process_cpu_percent": 79.17909399928298,
+      "peak_rss_mb": 1088.46875
+    }
+  ]
+}

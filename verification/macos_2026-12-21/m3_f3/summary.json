@@ -1,0 +1,18 @@
+[
+  {
+    "id": "shared_F3_M3_std_nominal_61003_0_35",
+    "duration": 20.0,
+    "actual": 0.34761909040039923,
+    "complete": 1,
+    "passed": 1,
+    "gate": "pass"
+  },
+  {
+    "id": "shared_F3_M3_std_nominal_61003_1_35",
+    "duration": 20.0,
+    "actual": 0.34655859108105985,
+    "complete": 1,
+    "passed": 1,
+    "gate": "pass"
+  }
+]

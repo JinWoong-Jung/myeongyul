@@ -1,0 +1,12 @@
+﻿name,shape,dtype,max_abs
+actor.net.0.weight,"[512, 52]",torch.float32,0.0
+actor.net.0.bias,[512],torch.float32,0.0
+actor.net.2.weight,"[256, 512]",torch.float32,0.0
+actor.net.2.bias,[256],torch.float32,0.0
+actor.net.4.weight,"[128, 256]",torch.float32,0.0
+actor.net.4.bias,[128],torch.float32,0.0
+actor.net.6.weight,"[26, 128]",torch.float32,0.0
+actor.net.6.bias,[26],torch.float32,0.0
+norm.count,[],torch.float64,0.0
+norm.mean,[52],torch.float64,0.0
+norm.square,[52],torch.float64,0.0

@@ -1,0 +1,61 @@
+{
+  "initialization": {
+    "mode": "scratch",
+    "actor": "new",
+    "critic": "new",
+    "actor_norm": "new",
+    "critic_norm": "new",
+    "optimizer": "new",
+    "environment": "M3 reset"
+  },
+  "history": [
+    {
+      "profile": "nominal",
+      "speed_m_s": 0.2,
+      "transitions": 131,
+      "terminated": 4,
+      "reward_per_transition": -0.04199400748915345,
+      "reward_tracking": 0.013451919766981702,
+      "reward_upright": 0.0068059185970857595,
+      "reward_lateral": -0.00019679078069727643,
+      "reward_action_rate": -3.434434421517967e-05,
+      "reward_saturation": -0.0009240164415736934,
+      "reward_mechanical_work": -2.7995283284169535e-05,
+      "reward_high_grf": 0.0,
+      "reward_collision": 0.0,
+      "reward_termination": -0.061068702290076333,
+      "loss": 0.09462994337081909,
+      "policy_loss": 0.00021170591935515404,
+      "value_loss": 0.3517220765352249,
+      "entropy": -6.487715721130371,
+      "approx_kl": 4.5353729740682525e-05,
+      "update": 1,
+      "actor_norm_samples": 131,
+      "critic_norm_samples": 131
+    },
+    {
+      "profile": "delay",
+      "speed_m_s": 0.35,
+      "transitions": 131,
+      "terminated": 4,
+      "reward_per_transition": -0.04399796842618753,
+      "reward_tracking": 0.011362239207013276,
+      "reward_upright": 0.006803419586817118,
+      "reward_lateral": -0.0001463436990332965,
+      "reward_action_rate": -3.7846982383572266e-05,
+      "reward_saturation": -0.0008845566647093367,
+      "reward_mechanical_work": -2.6176143963860325e-05,
+      "reward_high_grf": 0.0,
+      "reward_collision": 0.0,
+      "reward_termination": -0.061068702290076333,
+      "loss": 4.692850828170776,
+      "policy_loss": -0.00020041689276695251,
+      "value_loss": 18.746193885803223,
+      "entropy": -6.502484083175659,
+      "approx_kl": -5.3328957150711176e-05,
+      "update": 2,
+      "actor_norm_samples": 262,
+      "critic_norm_samples": 262
+    }
+  ]
+}

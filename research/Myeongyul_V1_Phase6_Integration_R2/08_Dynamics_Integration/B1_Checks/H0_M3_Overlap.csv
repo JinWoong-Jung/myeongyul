@@ -1,0 +1,18 @@
+﻿segment,route,M3_n,M3_g,wire_plug_g,H0_allocated_g,M3_links,H0_links,M3_parts
+leg_feed_L,LO_01,3,11.124,15.46516,15.532,pelvis torso,pelvis torso,cable_LO_01_l_hip_yaw cable_LO_01_pelvis cable_LO_01_torso
+L1,LO_02,5,7.969,9.15852,9.214,l_hip_roll l_hip_yaw pelvis,l_hip_roll pelvis,cable_LO_02_l_hip_roll cable_LO_02_l_hip_yaw cable_LO_02_l_thigh cable_LO_02_pelvis cable_LO_02_torso
+L2,LO_03,2,4.393,5.5671,5.635,l_hip_roll,l_hip_roll,cable_LO_03_l_hip_roll cable_LO_03_l_thigh
+L3,LO_04,2,5.791,6.96141,7.021,l_hip_roll l_thigh,l_hip_roll l_thigh,cable_LO_04_l_hip_roll cable_LO_04_l_thigh
+L4,LO_05,3,6.157,7.33398,7.392,l_thigh,l_thigh,cable_LO_05_l_ankle cable_LO_05_l_shank cable_LO_05_l_thigh
+L5,LO_06,3,7.639,8.82033,8.877,l_ankle l_shank l_thigh,l_ankle l_thigh,cable_LO_06_l_ankle cable_LO_06_l_shank cable_LO_06_l_thigh
+L6,LO_07,2,4.54,5.70337,5.769,l_ankle,l_ankle,cable_LO_07_l_ankle cable_LO_07_l_shank
+leg_feed_R,LO_08,4,11.693,17.81043,17.874,pelvis torso,pelvis torso,cable_LO_08_head cable_LO_08_pelvis cable_LO_08_r_hip_yaw cable_LO_08_torso
+R1,LO_09,5,7.971,9.16252,9.219,pelvis r_hip_roll r_hip_yaw,pelvis r_hip_roll,cable_LO_09_pelvis cable_LO_09_r_hip_roll cable_LO_09_r_hip_yaw cable_LO_09_r_thigh cable_LO_09_torso
+R2,LO_10,2,4.394,5.5671,5.635,r_hip_roll,r_hip_roll,cable_LO_10_r_hip_roll cable_LO_10_r_thigh
+R3,LO_11,2,5.792,6.96141,7.021,r_hip_roll r_thigh,r_hip_roll r_thigh,cable_LO_11_r_hip_roll cable_LO_11_r_thigh
+R4,LO_12,3,6.157,7.33398,7.392,r_thigh,r_thigh,cable_LO_12_r_ankle cable_LO_12_r_shank cable_LO_12_r_thigh
+R5,LO_13,3,7.64,8.82033,8.877,r_ankle r_shank r_thigh,r_ankle r_thigh,cable_LO_13_r_ankle cable_LO_13_r_shank cable_LO_13_r_thigh
+R6,LO_14,2,4.54,5.70337,5.769,r_ankle,r_ankle,cable_LO_14_r_ankle cable_LO_14_r_shank
+waist_trunk,LO_15,3,11.363,15.39445,15.461,pelvis torso,pelvis torso,cable_LO_15_l_hip_yaw cable_LO_15_pelvis cable_LO_15_torso
+arms,UP_01,1,8.237,9.35725,9.414,torso,torso,cable_UP_01_torso
+X6,X6,1,6.176,7.39876,7.458,torso,torso,cable_X6_torso

@@ -1,0 +1,8 @@
+name: myeongyul
+channels:
+  - conda-forge
+dependencies:
+  - python=3.12
+  - pip
+  - cmake>=3.26
+  - llvm-openmp

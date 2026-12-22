@@ -1,0 +1,12 @@
+﻿boundary,item,quantity_basis,unit_KRW,basis
+baseline lower,Rev1 installed 13 motors,1,see package table,nine XL incl waist plus four XC for S0
+lower standard,idler HN11-I101,4,8470,prior procurement L05; verify compatible idler if XM replaces joint
+lower standard,hip roll case screws,16,400,L06
+lower standard,ankle pitch axial screws,16,250,L07
+lower standard,yaw bearing and washers,1,14250,L09; provisional
+lower standard,lower printed structures,1,20000..65000,"engineering allowance, no vendor quote"
+lower standard,remaining fasteners and inserts,1,10000..35000,engineering allowance
+lower standard,sole material / wear pieces,1,5000..18000,engineering allowance
+new mounting,fittings per changed servo,1,3500..7500,small fixtures/fasteners; extra local modified print up to 8000/affected hip or ankle roll
+power,optional split feed and protection,1,20000..85000,extra beyond common upper harness budget; converter excluded
+upper,existing upper consumed / zero-stock purchase,1,1257672 / 1304729,"includes 2x XC330, common harness, i7C and PT2200; excludes waist XL"

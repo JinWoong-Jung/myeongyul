@@ -1,0 +1,4 @@
+﻿pack,step,checkpoint,actor,sha256,observations,actions,normalized_in_actor,maximum_absolute_error
+S0,500000,checkpoints/S0_C_0500000.pt,handoff/S0_500000_actor.jit,aa0bd56434fa4e69c5392507d42caf5644bd93f43b25de67cf6b2d5a2c0d16c0,52,13,True,0.0
+K210,0,checkpoints/COMMON_0000000.pt,models/p62_inputs/models/policy/pi5_xc430.jit,164f6310c1395bc93f42fcf61f96550c200be52ed4d94fd58b28d7dbf8158b32,52,13,True,0.0
+KA,0,checkpoints/COMMON_0000000.pt,models/p62_inputs/models/policy/pi5_xc430.jit,164f6310c1395bc93f42fcf61f96550c200be52ed4d94fd58b28d7dbf8158b32,52,13,True,0.0

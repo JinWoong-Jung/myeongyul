@@ -1,0 +1,8 @@
+﻿reason,n,g,items
+credit 3-C,5,-50.99,dxl_L dxl_R waist_trunk leg_feed_L leg_feed_R
+credit 6.4,2,-2.0,knee allowance
+wire + allowance,26,94.64,leg_feed_L L1 L2 L3 L4 L5 L6 dxl_L leg_feed_R R1 R2 R3 R4 R5 R6 dxl_R waist_trunk
+termination,28,41.2,leg_feed_L L1 L2 L3 L4 L5 L6 dxl_L leg_feed_R R1 R2 R3 R4 R5 R6 dxl_R waist_trunk
+PA/liner tie,30,10.200000000000001,leg_feed_L L1 L2 L3 L4 L5 L6 leg_feed_R R1 R2 R3 R4 R5 R6 waist_trunk
+local abrasion tape,18,3.2399999999999998,leg_feed_L L1 L3 L5 leg_feed_R R1 R3 R5 waist_trunk
+T tap insulation and restraint,2,2.4,L3 R3

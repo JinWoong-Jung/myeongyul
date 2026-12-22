@@ -1,0 +1,36 @@
+﻿test,passed,detail
+input copies,1,27
+original checkpoint SHA,1,e95077d2bc40a42157e210ed735d9d589cffd62997d7328987c9011bdb24ea1b
+actor SHA,1,14f26d29c52caf6560a6810c8286dbfcc2ce2aab8cd47096b0f5847208c3190b
+hardware unknown and disabled,1,15 unmapped
+H1 configuration,1,"['XL', 'XL', 'XC', 'XC', 'M210', 'XC', 'XL', 'XL', 'XC', 'XC', 'M210', 'XC', 'XL']"
+actor and normalization tensors,1,11 tensors / max 0.0
+actor parity std,1,300 frames / 0
+actor parity cycle,1,602 frames / 0
+"N2_W FK feet, links, IMU, COM",1,16 poses / max 3.33e-16 m
+"N2_X FK feet, links, IMU, COM",1,16 poses / max 3.33e-16 m
+isolated state_estimator,1,"['numpy', 'kinematics', 'contact_estimation', 'confidence_monitor']"
+isolated locomotion_controller,1,"['pathlib', 'sys', 'numpy']"
+isolated contact_estimation,1,['numpy']
+isolated confidence_monitor,1,['numpy']
+isolated kinematics,1,"['numpy', 'scipy.spatial.transform']"
+isolated dry_run,1,"['pathlib', 'sys', 'numpy', 'dry', 'state_estimator', 'sensor_interface', 'locomotion_controller', 'logging_io', 'confidence_monitor']"
+packet duplicate tick,1,rejected
+packet missing time,1,rejected
+packet nonfinite,1,rejected
+packet IMU too old,1,rejected
+monitor transitions,1,"[0, 1, 2, 3, 4, 2, 5, 5]"
+register,1,808
+transition count,1,24 profiles
+all 50 Hz traces,1,"length, finiteness, sensor trials MAE + excursion, truth flags"
+group counts,1,256
+archive parity,1,6 rows
+seed split test,1,"['61003', '61031', '61057']"
+seed split confirm,1,"['62011', '62027', '62039', '62057', '62071']"
+seed split robust,1,['61211']
+0.35 std,1,16/16
+0.35 cycle,1,16/16
+no TX and sensor replay,1,14018
+no legacy TX,1,902 frames
+restart.mp4,1,301
+lateral.mp4,1,500

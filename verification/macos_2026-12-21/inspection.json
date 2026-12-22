@@ -1,0 +1,16 @@
+{
+  "mujoco": "3.14.0",
+  "torch": "2.12.1",
+  "numpy": "2.2.6",
+  "mass_kg": 2.903233268961835,
+  "nq": 22,
+  "nv": 21,
+  "actuators": 15,
+  "timestep_seconds": 0.002,
+  "actor_input": 52,
+  "actor_output": 13,
+  "actor_finite": true,
+  "native_library": "sensor_plant.dylib",
+  "native_steps": 10,
+  "native_state_finite": true
+}

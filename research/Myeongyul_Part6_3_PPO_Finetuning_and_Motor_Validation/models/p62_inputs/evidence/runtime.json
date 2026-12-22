@@ -1,0 +1,67 @@
+{
+  "python": "3.12.11 (remotes/origin/a9f201fcf765392df62e8086e2d3467c54e493e2-dirty:a9f201fc, Sep 30 2) [MSC v.1942 64 bit (AMD64)]",
+  "mujoco": "3.14.0",
+  "numpy": "2.2.6",
+  "torch": "2.12.1+cpu",
+  "home": [
+    0.0,
+    -0.01982830672181806,
+    -0.0064131685063898575,
+    1.0,
+    -2.7755575615628914e-17,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    -0.1099882489590061,
+    0.5235987755982988,
+    -0.4136105266392927,
+    -0.0,
+    0.0,
+    0.0,
+    -0.1099882489590061,
+    0.5235987755982988,
+    -0.4136105266392927,
+    0.0
+  ],
+  "names": [
+    "torso_yaw",
+    "l_hip_yaw",
+    "l_hip_roll",
+    "l_hip_pitch",
+    "l_knee",
+    "l_ankle_pitch",
+    "l_ankle_roll",
+    "r_hip_yaw",
+    "r_hip_roll",
+    "r_hip_pitch",
+    "r_knee",
+    "r_ankle_pitch",
+    "r_ankle_roll"
+  ],
+  "servo": {
+    "kp": 4.0,
+    "powered_damping": 0.162,
+    "torque_limit": 0.93,
+    "braking_torque": 1.4,
+    "no_load_torque": 0.08,
+    "knee_speed": 2.0,
+    "no_load_speed": 5.97,
+    "backdrive_ratio": 3.0
+  },
+  "policies": {
+    "pi5": {
+      "steps": 40058880,
+      "xc_scale": 1.0,
+      "sha256": "8e5f645ba86137c417c07e19fd441478b13358036ea1bfa8c8706ea0fd30d720",
+      "actor_max_abs": 0.0
+    },
+    "pi5_xc430": {
+      "steps": 40058880,
+      "xc_scale": 1.2142857142857142,
+      "sha256": "f11f5fd2ff57da370419afe72f6c8ab2ad537207390a4beab7ddd8f74e59b451",
+      "actor_max_abs": 0.0
+    }
+  }
+}

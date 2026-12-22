@@ -1,0 +1,29 @@
+{
+  "base": {
+    "command_ms":4,"joint_ms":4,"imu_ms":2,"clock_offset_ms":0.0,
+    "encoder_counts":4096,"velocity_rpm":0.229,"encoder_noise_deg":0.01,"velocity_noise_rad_s":0.003,
+    "gyro_std_dps":0.028,"acc_std_ms2":0.00687,"gyro_bias_dps":0.012,"acc_bias_ms2":0.015,
+    "mount_deg":0.04,"zero_deg":0.04,"play_deg":0.0,"drop":0.0,"contact_flip":0.0,"mu":1.0,
+    "torque_scale":1.0,"speed_scale":1.0,"voltage_scale":1.0,"predict":0.7,"push_N":0,"mass_offset_kg":0.0,
+    "burst":0,"slip_mu":1.0,"scale_x":1.0
+  },
+  "profiles": {
+    "nominal":{},
+    "clean":{"encoder_counts":0,"velocity_rpm":0,"encoder_noise_deg":0,"velocity_noise_rad_s":0,"gyro_std_dps":0,"acc_std_ms2":0,"gyro_bias_dps":0,"acc_bias_ms2":0,"mount_deg":0,"zero_deg":0},
+    "bias":{"gyro_bias_dps":0.15,"acc_bias_ms2":0.10},
+    "mount":{"mount_deg":0.5},
+    "zero":{"zero_deg":0.5},
+    "backlash":{"play_deg":0.5},
+    "friction":{"mu":0.65},
+    "slip":{"slip_mu":0.16},
+    "contact":{"contact_flip":0.08},
+    "drop":{"drop":0.01},
+    "fault":{"burst":4},
+    "delay":{"command_ms":8,"joint_ms":8,"imu_ms":4,"clock_offset_ms":1.0},
+    "asym":{"mass_offset_kg":0.03},
+    "impact":{"push_N":2.0}
+  },
+  "screen_seeds":[45001,45117],
+  "test_seeds":[61003,61031,61057],
+  "stress_seed":61211
+}

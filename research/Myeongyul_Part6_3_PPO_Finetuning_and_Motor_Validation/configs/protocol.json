@@ -1,0 +1,44 @@
+{
+  "train_seed": 63117,
+  "train_envs": 100,
+  "rollout": 25,
+  "updates_per_candidate": 400,
+  "main_samples": 1000000,
+  "old_reward_control": 25000,
+  "selection_seeds": [
+    23011,
+    23029
+  ],
+  "final_seeds": [
+    41391,
+    68207
+  ],
+  "holdout_horizon_s": 20,
+  "quality_start_s": 3,
+  "comparison_fixed_world_forward": [
+    0,
+    -1,
+    0
+  ],
+  "velocity_target_m_s": 0.2,
+  "tolerance": 0.02,
+  "validation_ranking": [
+    "maximize completed episodes",
+    "minimize cases with CAD foot-contact >0.1N or physical joint excursion >2 degrees beyond MJCF stop",
+    "maximize 0.20 m/s episodes within +/-10% (3..20s whole body CoM)",
+    "maximize controlled stop successes",
+    "minimize forward speed error across completed moving straight episodes",
+    "minimize peak-side repeated saturation"
+  ],
+  "stop": [
+    "survives",
+    "minimum one second after scheduled or detected stop with displacement speed <0.025 m/s",
+    "P95 tilt <7 deg",
+    "both feet >=5% BW for >=80% of the same second",
+    "also stable in last second"
+  ],
+  "small_push": "4 N for 80 ms. Continue and recover to 0.18..0.22 m/s over last three seconds.",
+  "large_push": "12 N for 80 ms to torso. Detect using IMU tilt >14deg or roll/pitch gyro norm >4.6rad/s. Ramp to zero in 0.60 s. Record false/early activation.",
+  "baseline": "0 steps is eligible if it wins. Best post-update checkpoint also reported separately.",
+  "checkpoint_selection_time": "criteria specified before held-out evaluation"
+}

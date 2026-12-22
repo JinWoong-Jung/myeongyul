@@ -1,0 +1,13 @@
+﻿check,max_abs_error,actual,expected
+body_mass,0.0,,
+body_ipos,0.0,,
+body_inertia,0.0,,
+jnt_axis,0.0,,
+jnt_pos,0.0,,
+body_pos,0.0,,
+site_pos,0.0,,
+head_mass_kg,3.3393426912553537e-16,0.001000000000000334,0.001
+imu_x_m,2.859583229930518e-18,0.00010000000000000286,0.0001
+head_COM_x_m,2.710505431213761e-20,0.00019999999999999998,0.0002
+left_knee_hold,0.0,0.95,0.95
+left_knee_rpm,0.0,0.98,0.98

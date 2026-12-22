@@ -1,0 +1,323 @@
+{
+  "mode": "mock",
+  "physical_tx": false,
+  "sha256": "14f26d29c52caf6560a6810c8286dbfcc2ce2aab8cd47096b0f5847208c3190b",
+  "delay": {
+    "cmd": 4,
+    "joint": 4,
+    "imu": 2,
+    "predict": 0.7,
+    "fix": 0.1,
+    "p": [
+      0.7277903539823427,
+      1.5331964992237967,
+      1.266199069211261,
+      0.9524626926025835,
+      0.8572356132137555,
+      0.009837661052184137,
+      0.03799499221473947,
+      0.0017972841622689157,
+      0.030781691310967963,
+      0.006478667982872309,
+      -0.11903456551438636,
+      0.06670210787014817,
+      0.1043476535567189,
+      0.03753447691498057,
+      -0.07530046894851994,
+      -0.05907538755058659,
+      0.023156434223193308,
+      -0.03927720478536291,
+      -0.023823076064725845,
+      0.007911647834901243,
+      0.003939449067754012,
+      -0.016418801585807347,
+      1.5117816468737668,
+      0.1778542099765086,
+      -0.024844394575980335,
+      -0.13376202047886798,
+      -0.04051186247680184,
+      0.010886553535423841,
+      -0.0765764122926217,
+      0.07653111410672153,
+      0.010413197019949805,
+      0.004114051591507214,
+      0.005423279294918565,
+      0.0036058934263841222,
+      0.0034574162528804996,
+      -0.0032719328811029774
+    ]
+  },
+  "mock_step_rad": 0.15,
+  "mapping": [
+    {
+      "label": "M01",
+      "joint": "torso_yaw",
+      "model": "XL430-W250-T",
+      "hardware_id": null,
+      "sign": null,
+      "zero": null,
+      "home_rad": 0.0,
+      "model_limits": [
+        -1.570796327,
+        1.570796327
+      ],
+      "world_axis_neutral": [
+        0.0,
+        0.0,
+        1.0
+      ]
+    },
+    {
+      "label": "M02",
+      "joint": "l_hip_yaw",
+      "model": "XL430-W250-T",
+      "hardware_id": null,
+      "sign": null,
+      "zero": null,
+      "home_rad": 0.0,
+      "model_limits": [
+        -1.570796327,
+        1.570796327
+      ],
+      "world_axis_neutral": [
+        0.0,
+        0.0,
+        1.0
+      ]
+    },
+    {
+      "label": "M03",
+      "joint": "l_hip_roll",
+      "model": "XC430-W240-T",
+      "hardware_id": null,
+      "sign": null,
+      "zero": null,
+      "home_rad": 0.0,
+      "model_limits": [
+        -1.570796327,
+        1.570796327
+      ],
+      "world_axis_neutral": [
+        0.0,
+        1.0,
+        0.0
+      ]
+    },
+    {
+      "label": "M04",
+      "joint": "l_hip_pitch",
+      "model": "XC430-W240-T",
+      "hardware_id": null,
+      "sign": null,
+      "zero": null,
+      "home_rad": -0.1099882489590061,
+      "model_limits": [
+        -2.14675498,
+        1.570796327
+      ],
+      "world_axis_neutral": [
+        1.0,
+        0.0,
+        0.0
+      ]
+    },
+    {
+      "label": "M05",
+      "joint": "l_knee",
+      "model": "XM430-W210-T",
+      "hardware_id": null,
+      "sign": null,
+      "zero": null,
+      "home_rad": 0.5235987755982988,
+      "model_limits": [
+        -1.570796327,
+        1.570796327
+      ],
+      "world_axis_neutral": [
+        1.0,
+        0.0,
+        0.0
+      ]
+    },
+    {
+      "label": "M06",
+      "joint": "l_ankle_pitch",
+      "model": "XC430-W240-T",
+      "hardware_id": null,
+      "sign": null,
+      "zero": null,
+      "home_rad": -0.4136105266392927,
+      "model_limits": [
+        -1.570796327,
+        1.570796327
+      ],
+      "world_axis_neutral": [
+        1.0,
+        0.0,
+        0.0
+      ]
+    },
+    {
+      "label": "M07",
+      "joint": "l_ankle_roll",
+      "model": "XL430-W250-T",
+      "hardware_id": null,
+      "sign": null,
+      "zero": null,
+      "home_rad": -0.0,
+      "model_limits": [
+        -1.570796327,
+        1.570796327
+      ],
+      "world_axis_neutral": [
+        0.0,
+        1.0,
+        0.0
+      ]
+    },
+    {
+      "label": "M08",
+      "joint": "r_hip_yaw",
+      "model": "XL430-W250-T",
+      "hardware_id": null,
+      "sign": null,
+      "zero": null,
+      "home_rad": 0.0,
+      "model_limits": [
+        -1.570796327,
+        1.570796327
+      ],
+      "world_axis_neutral": [
+        0.0,
+        0.0,
+        -1.0
+      ]
+    },
+    {
+      "label": "M09",
+      "joint": "r_hip_roll",
+      "model": "XC430-W240-T",
+      "hardware_id": null,
+      "sign": null,
+      "zero": null,
+      "home_rad": 0.0,
+      "model_limits": [
+        -1.570796327,
+        1.570796327
+      ],
+      "world_axis_neutral": [
+        0.0,
+        -1.0,
+        0.0
+      ]
+    },
+    {
+      "label": "M10",
+      "joint": "r_hip_pitch",
+      "model": "XC430-W240-T",
+      "hardware_id": null,
+      "sign": null,
+      "zero": null,
+      "home_rad": -0.1099882489590061,
+      "model_limits": [
+        -2.14675498,
+        1.570796327
+      ],
+      "world_axis_neutral": [
+        1.0,
+        0.0,
+        0.0
+      ]
+    },
+    {
+      "label": "M11",
+      "joint": "r_knee",
+      "model": "XM430-W210-T",
+      "hardware_id": null,
+      "sign": null,
+      "zero": null,
+      "home_rad": 0.5235987755982988,
+      "model_limits": [
+        -1.570796327,
+        1.570796327
+      ],
+      "world_axis_neutral": [
+        1.0,
+        0.0,
+        0.0
+      ]
+    },
+    {
+      "label": "M12",
+      "joint": "r_ankle_pitch",
+      "model": "XC430-W240-T",
+      "hardware_id": null,
+      "sign": null,
+      "zero": null,
+      "home_rad": -0.4136105266392927,
+      "model_limits": [
+        -1.570796327,
+        1.570796327
+      ],
+      "world_axis_neutral": [
+        1.0,
+        0.0,
+        0.0
+      ]
+    },
+    {
+      "label": "M13",
+      "joint": "r_ankle_roll",
+      "model": "XL430-W250-T",
+      "hardware_id": null,
+      "sign": null,
+      "zero": null,
+      "home_rad": 0.0,
+      "model_limits": [
+        -1.570796327,
+        1.570796327
+      ],
+      "world_axis_neutral": [
+        0.0,
+        -1.0,
+        0.0
+      ]
+    },
+    {
+      "label": "M14",
+      "joint": "gesture_L",
+      "model": "XC330-T181-T",
+      "hardware_id": null,
+      "sign": null,
+      "zero": null,
+      "home_rad": 0.0,
+      "model_limits": [
+        -0.261799387799,
+        1.74532925199
+      ],
+      "world_axis_neutral": [
+        -1.0,
+        0.0,
+        0.0
+      ]
+    },
+    {
+      "label": "M15",
+      "joint": "gesture_R",
+      "model": "XC330-T181-T",
+      "hardware_id": null,
+      "sign": null,
+      "zero": null,
+      "home_rad": 0.0,
+      "model_limits": [
+        -0.261799387799,
+        1.74532925199
+      ],
+      "world_axis_neutral": [
+        -1.0,
+        0.0,
+        0.0
+      ]
+    }
+  ]
+}

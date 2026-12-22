@@ -1,0 +1,23 @@
+{
+  "parent": "pathB_5000k",
+  "challenger": "stopFT_500k",
+  "seed": 631127,
+  "new_transitions": 500000,
+  "threshold": "improve large stops and preserve safe/speed/normal stop/small and watch",
+  "original_rank": [
+    0,
+    4,
+    0,
+    2,
+    11
+  ],
+  "challenger_rank": [
+    0,
+    4,
+    0,
+    2,
+    10
+  ],
+  "nominal_gate": false,
+  "accepted": false
+}

@@ -1,0 +1,18 @@
+[
+  {
+    "id": "shared_F3_M3_std_nominal_61003_0_20",
+    "duration": 0.9,
+    "actual": null,
+    "complete": 0,
+    "passed": 0,
+    "gate": "tilt>30deg"
+  },
+  {
+    "id": "shared_F3_M3_std_nominal_61003_1_20",
+    "duration": 0.9,
+    "actual": null,
+    "complete": 0,
+    "passed": 0,
+    "gate": "tilt>30deg"
+  }
+]

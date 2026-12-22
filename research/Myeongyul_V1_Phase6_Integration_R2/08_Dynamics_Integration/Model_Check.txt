@@ -1,0 +1,11 @@
+max residual g mm gmm2 [9.09494702e-13 5.11590770e-13 1.04308128e-07]
+MuJoCo 3.14.0 XML 3235fa5ad53daea598a1d4d0bb90bfc7ebb8c16a676aafd76bc6e55693183760 axes 15 body_sum_g 2903.233268961835 COM_mm [  0.70404371  -9.10221272 281.39918253]
+cycle 0.35 16 / 16
+std 0.35 15 / 16
+cycle 0.4 9 / 16
+std 0.4 12 / 16
+cycle 0.2 6 / 6
+std 0.2 6 / 6
+archived records 76 W / 11 tensor / 142 FK checked
+500 Hz sample loads_F3_M3_cycle_nominal_61003_0_40 18000 fields ['time_s', 'joints', 'locations', 'qpos', 'qvel', 'qacc', 'tau_Nm', 'dq_rad_s', 'ddq_rad_s2', 'F_N', 'M_Nm', 'application_m', 'axis13', 'contact_tick', 'geom01', 'contact_pos_m', 'F_on_geom1_N', 'M_on_geom1_Nm', 'geom_names', 'foot_geoms', 'floor_geom', 'grf_N']
+PASS | archive and forward model only

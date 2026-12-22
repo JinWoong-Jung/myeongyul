@@ -1,0 +1,28 @@
+﻿test,passed,detail
+reports,1,6
+local references,1,"195 links checked, 14 sibling references listed"
+python compilation,1,38
+provenance,1,75
+sensors,1,8
+hardware identifiers,1,15
+design,1,"{'archive': 6, 'legacy': 96, 'screen': 72, 'clean': 12, 'tune': 70, 'test': 264, 'robust': 104, 'confirm': 160, 'transition': 24}"
+traces,1,808
+sensor pairs,1,35
+truth and tx,1,"{'COM+quat+guard': 28, 'quat+guard': 74, 'none': 608, 'COM_x_50Hz': 98}"
+outcomes,1,"{'finished': 640, 'tilt>30deg': 155, 'confidence_stop': 13}"
+every failed trial registered,1,345
+transition IDs,1,24
+Method_Comparison.csv,1,256
+Checks/Combined_W.csv,1,24
+Validation,1,35
+Timestamp_Tests,1,9
+Mass_Changes,1,6
+model config,1,12
+repeatability,1,36
+isolation,1,80
+independent guard,1,"219 active, 0 mismatches"
+common streams,1,50
+posture windows,1,298
+mock supervisor,1,24
+timestamped stand,1,100
+videos,1,2

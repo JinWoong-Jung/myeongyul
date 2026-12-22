@@ -1,0 +1,49 @@
+{
+  "pack": "K210",
+  "previous_reproduction": [
+    81031,
+    81047
+  ],
+  "training": [
+    631101,
+    631103,
+    631109
+  ],
+  "screen_seed": 631151,
+  "validation_seeds": [
+    631211,
+    631223
+  ],
+  "command_fit_seed": 631307,
+  "control_development_seed": 631321,
+  "limited_recovery_training_seed": 631127,
+  "limited_recovery_gate": "Before any holdout, if fewer than 2/4 large development stops succeed, try 500k new transitions. Accept only with more large stops and preserved watch specificity, small recovery, normal safety, speed and normal stops.",
+  "holdout_seeds": [
+    631403,
+    631409,
+    631421,
+    631433,
+    631439
+  ],
+  "home_jitter_validation_deg": 0.3,
+  "holdout_jitter_deg": 0.65,
+  "train_envs": 100,
+  "unroll": 25,
+  "screen_each": 250000,
+  "paths_each_new": 2000000,
+  "per_path_ceiling": 8000000,
+  "total_ceiling": 30000000,
+  "stages": "250k representative, 250k-750k mass endpoints and partial DR, thereafter full DR, commands and mild perturbations",
+  "selection": "Lexicographic survival/geometry, physical speed passes across all masses, stop and small recovery, gait quality (impact and load-bearing double support plus alternation/clearance), hip/knee/ankle clipped demand, energy. Freeze before holdout. Compare to original; retain it if candidate regresses gates.",
+  "extension": "Assess at 2M, then 4M/6M up to 8M total new on the best path; stop when validation no longer improves quality or ability at the achieved speed, or safety/target deteriorates. Three training seeds for the chosen configuration when feasible.",
+  "model": "MuJoCo 3.14.0 K210 manufacturer N–T at 11.024 V; alternate legacy sensitivity",
+  "velocity_window": "whole-body CoM net -Y from 3s to last valid sample; gate ±10%",
+  "stop": "existing 1s both feet loaded ≥80%, speed <0.025m/s, tilt P95 <7°, also stable at end; large requires detection after impulse; 4/12N ×80ms anchors",
+  "goal_quality": {
+    "ds_pct": 8,
+    "impact_BW": 1.8,
+    "hiproll_sat_pct": 10,
+    "knee_sat_pct": 5,
+    "anklepitch_sat_pct": 5
+  }
+}

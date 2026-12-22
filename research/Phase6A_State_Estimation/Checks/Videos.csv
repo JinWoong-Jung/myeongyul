@@ -1,0 +1,3 @@
+﻿name,left,right,fps,frames,seconds,sha256,decoded
+restart.mp4,test_F3_N2_W_cycle_nominal_61003_1_35,test_F3_N2_W_cycle_nominal_61003_1_40,25,301,12.040000000000001,eafd8a11bd5f41514dbc280b6352a1ff11eb2b18817ea56e23db0227980da1fe,yes
+lateral.mp4,test_F3_N2_W_std_nominal_61003_0_35,test_B2_N2_W_std_nominal_61003_0_35,25,500,20.0,da563d1fc2d7e0755fa7fcc5a2ee01b581f42d5359b3128e9aa606039b66f52d,yes

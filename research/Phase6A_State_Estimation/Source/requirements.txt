@@ -1,0 +1,7 @@
+# Windows x64, Python 3.12.11. Tested torch build 2.12.1+cpu.
+numpy==2.2.6
+scipy==1.13.0
+torch==2.12.1
+mujoco==3.14.0
+matplotlib==3.10.0
+Pillow==11.1.0

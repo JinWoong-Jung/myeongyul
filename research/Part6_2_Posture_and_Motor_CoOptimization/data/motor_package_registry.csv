@@ -1,0 +1,166 @@
+﻿pack,index,joint,code,sku,role
+S0,0,torso_yaw,XL,XL430-W250-T,13-axis policy
+S0,1,l_hip_yaw,XL,XL430-W250-T,13-axis policy
+S0,2,l_hip_roll,XC,XC430-W240-T,13-axis policy
+S0,3,l_hip_pitch,XL,XL430-W250-T,13-axis policy
+S0,4,l_knee,XL,XL430-W250-T,13-axis policy
+S0,5,l_ankle_pitch,XC,XC430-W240-T,13-axis policy
+S0,6,l_ankle_roll,XL,XL430-W250-T,13-axis policy
+S0,7,r_hip_yaw,XL,XL430-W250-T,13-axis policy
+S0,8,r_hip_roll,XC,XC430-W240-T,13-axis policy
+S0,9,r_hip_pitch,XL,XL430-W250-T,13-axis policy
+S0,10,r_knee,XL,XL430-W250-T,13-axis policy
+S0,11,r_ankle_pitch,XC,XC430-W240-T,13-axis policy
+S0,12,r_ankle_roll,XL,XL430-W250-T,13-axis policy
+S0,,gesture_L,SH,XC330-T288-T,"upper BOM, separate command"
+S0,,gesture_R,SH,XC330-T288-T,"upper BOM, separate command"
+KXC,0,torso_yaw,XL,XL430-W250-T,13-axis policy
+KXC,1,l_hip_yaw,XL,XL430-W250-T,13-axis policy
+KXC,2,l_hip_roll,XC,XC430-W240-T,13-axis policy
+KXC,3,l_hip_pitch,XL,XL430-W250-T,13-axis policy
+KXC,4,l_knee,XC,XC430-W240-T,13-axis policy
+KXC,5,l_ankle_pitch,XC,XC430-W240-T,13-axis policy
+KXC,6,l_ankle_roll,XL,XL430-W250-T,13-axis policy
+KXC,7,r_hip_yaw,XL,XL430-W250-T,13-axis policy
+KXC,8,r_hip_roll,XC,XC430-W240-T,13-axis policy
+KXC,9,r_hip_pitch,XL,XL430-W250-T,13-axis policy
+KXC,10,r_knee,XC,XC430-W240-T,13-axis policy
+KXC,11,r_ankle_pitch,XC,XC430-W240-T,13-axis policy
+KXC,12,r_ankle_roll,XL,XL430-W250-T,13-axis policy
+KXC,,gesture_L,SH,XC330-T288-T,"upper BOM, separate command"
+KXC,,gesture_R,SH,XC330-T288-T,"upper BOM, separate command"
+K210,0,torso_yaw,XL,XL430-W250-T,13-axis policy
+K210,1,l_hip_yaw,XL,XL430-W250-T,13-axis policy
+K210,2,l_hip_roll,XC,XC430-W240-T,13-axis policy
+K210,3,l_hip_pitch,XL,XL430-W250-T,13-axis policy
+K210,4,l_knee,M210,XM430-W210-T,13-axis policy
+K210,5,l_ankle_pitch,XC,XC430-W240-T,13-axis policy
+K210,6,l_ankle_roll,XL,XL430-W250-T,13-axis policy
+K210,7,r_hip_yaw,XL,XL430-W250-T,13-axis policy
+K210,8,r_hip_roll,XC,XC430-W240-T,13-axis policy
+K210,9,r_hip_pitch,XL,XL430-W250-T,13-axis policy
+K210,10,r_knee,M210,XM430-W210-T,13-axis policy
+K210,11,r_ankle_pitch,XC,XC430-W240-T,13-axis policy
+K210,12,r_ankle_roll,XL,XL430-W250-T,13-axis policy
+K210,,gesture_L,SH,XC330-T288-T,"upper BOM, separate command"
+K210,,gesture_R,SH,XC330-T288-T,"upper BOM, separate command"
+K350,0,torso_yaw,XL,XL430-W250-T,13-axis policy
+K350,1,l_hip_yaw,XL,XL430-W250-T,13-axis policy
+K350,2,l_hip_roll,XC,XC430-W240-T,13-axis policy
+K350,3,l_hip_pitch,XL,XL430-W250-T,13-axis policy
+K350,4,l_knee,M350,XM430-W350-T,13-axis policy
+K350,5,l_ankle_pitch,XC,XC430-W240-T,13-axis policy
+K350,6,l_ankle_roll,XL,XL430-W250-T,13-axis policy
+K350,7,r_hip_yaw,XL,XL430-W250-T,13-axis policy
+K350,8,r_hip_roll,XC,XC430-W240-T,13-axis policy
+K350,9,r_hip_pitch,XL,XL430-W250-T,13-axis policy
+K350,10,r_knee,M350,XM430-W350-T,13-axis policy
+K350,11,r_ankle_pitch,XC,XC430-W240-T,13-axis policy
+K350,12,r_ankle_roll,XL,XL430-W250-T,13-axis policy
+K350,,gesture_L,SH,XC330-T288-T,"upper BOM, separate command"
+K350,,gesture_R,SH,XC330-T288-T,"upper BOM, separate command"
+R350,0,torso_yaw,XL,XL430-W250-T,13-axis policy
+R350,1,l_hip_yaw,XL,XL430-W250-T,13-axis policy
+R350,2,l_hip_roll,M350,XM430-W350-T,13-axis policy
+R350,3,l_hip_pitch,XL,XL430-W250-T,13-axis policy
+R350,4,l_knee,XL,XL430-W250-T,13-axis policy
+R350,5,l_ankle_pitch,XC,XC430-W240-T,13-axis policy
+R350,6,l_ankle_roll,XL,XL430-W250-T,13-axis policy
+R350,7,r_hip_yaw,XL,XL430-W250-T,13-axis policy
+R350,8,r_hip_roll,M350,XM430-W350-T,13-axis policy
+R350,9,r_hip_pitch,XL,XL430-W250-T,13-axis policy
+R350,10,r_knee,XL,XL430-W250-T,13-axis policy
+R350,11,r_ankle_pitch,XC,XC430-W240-T,13-axis policy
+R350,12,r_ankle_roll,XL,XL430-W250-T,13-axis policy
+R350,,gesture_L,SH,XC330-T288-T,"upper BOM, separate command"
+R350,,gesture_R,SH,XC330-T288-T,"upper BOM, separate command"
+KR,0,torso_yaw,XL,XL430-W250-T,13-axis policy
+KR,1,l_hip_yaw,XL,XL430-W250-T,13-axis policy
+KR,2,l_hip_roll,M350,XM430-W350-T,13-axis policy
+KR,3,l_hip_pitch,XL,XL430-W250-T,13-axis policy
+KR,4,l_knee,M350,XM430-W350-T,13-axis policy
+KR,5,l_ankle_pitch,XC,XC430-W240-T,13-axis policy
+KR,6,l_ankle_roll,XL,XL430-W250-T,13-axis policy
+KR,7,r_hip_yaw,XL,XL430-W250-T,13-axis policy
+KR,8,r_hip_roll,M350,XM430-W350-T,13-axis policy
+KR,9,r_hip_pitch,XL,XL430-W250-T,13-axis policy
+KR,10,r_knee,M350,XM430-W350-T,13-axis policy
+KR,11,r_ankle_pitch,XC,XC430-W240-T,13-axis policy
+KR,12,r_ankle_roll,XL,XL430-W250-T,13-axis policy
+KR,,gesture_L,SH,XC330-T288-T,"upper BOM, separate command"
+KR,,gesture_R,SH,XC330-T288-T,"upper BOM, separate command"
+KRP,0,torso_yaw,XL,XL430-W250-T,13-axis policy
+KRP,1,l_hip_yaw,XL,XL430-W250-T,13-axis policy
+KRP,2,l_hip_roll,M350,XM430-W350-T,13-axis policy
+KRP,3,l_hip_pitch,M210,XM430-W210-T,13-axis policy
+KRP,4,l_knee,M350,XM430-W350-T,13-axis policy
+KRP,5,l_ankle_pitch,XC,XC430-W240-T,13-axis policy
+KRP,6,l_ankle_roll,XL,XL430-W250-T,13-axis policy
+KRP,7,r_hip_yaw,XL,XL430-W250-T,13-axis policy
+KRP,8,r_hip_roll,M350,XM430-W350-T,13-axis policy
+KRP,9,r_hip_pitch,M210,XM430-W210-T,13-axis policy
+KRP,10,r_knee,M350,XM430-W350-T,13-axis policy
+KRP,11,r_ankle_pitch,XC,XC430-W240-T,13-axis policy
+KRP,12,r_ankle_roll,XL,XL430-W250-T,13-axis policy
+KRP,,gesture_L,SH,XC330-T288-T,"upper BOM, separate command"
+KRP,,gesture_R,SH,XC330-T288-T,"upper BOM, separate command"
+KRA,0,torso_yaw,XL,XL430-W250-T,13-axis policy
+KRA,1,l_hip_yaw,XL,XL430-W250-T,13-axis policy
+KRA,2,l_hip_roll,M350,XM430-W350-T,13-axis policy
+KRA,3,l_hip_pitch,XL,XL430-W250-T,13-axis policy
+KRA,4,l_knee,M350,XM430-W350-T,13-axis policy
+KRA,5,l_ankle_pitch,M210,XM430-W210-T,13-axis policy
+KRA,6,l_ankle_roll,XL,XL430-W250-T,13-axis policy
+KRA,7,r_hip_yaw,XL,XL430-W250-T,13-axis policy
+KRA,8,r_hip_roll,M350,XM430-W350-T,13-axis policy
+KRA,9,r_hip_pitch,XL,XL430-W250-T,13-axis policy
+KRA,10,r_knee,M350,XM430-W350-T,13-axis policy
+KRA,11,r_ankle_pitch,M210,XM430-W210-T,13-axis policy
+KRA,12,r_ankle_roll,XL,XL430-W250-T,13-axis policy
+KRA,,gesture_L,SH,XC330-T288-T,"upper BOM, separate command"
+KRA,,gesture_R,SH,XC330-T288-T,"upper BOM, separate command"
+KRfeet,0,torso_yaw,XL,XL430-W250-T,13-axis policy
+KRfeet,1,l_hip_yaw,XL,XL430-W250-T,13-axis policy
+KRfeet,2,l_hip_roll,M350,XM430-W350-T,13-axis policy
+KRfeet,3,l_hip_pitch,XL,XL430-W250-T,13-axis policy
+KRfeet,4,l_knee,M350,XM430-W350-T,13-axis policy
+KRfeet,5,l_ankle_pitch,M210,XM430-W210-T,13-axis policy
+KRfeet,6,l_ankle_roll,XC,XC430-W240-T,13-axis policy
+KRfeet,7,r_hip_yaw,XL,XL430-W250-T,13-axis policy
+KRfeet,8,r_hip_roll,M350,XM430-W350-T,13-axis policy
+KRfeet,9,r_hip_pitch,XL,XL430-W250-T,13-axis policy
+KRfeet,10,r_knee,M350,XM430-W350-T,13-axis policy
+KRfeet,11,r_ankle_pitch,M210,XM430-W210-T,13-axis policy
+KRfeet,12,r_ankle_roll,XC,XC430-W240-T,13-axis policy
+KRfeet,,gesture_L,SH,XC330-T288-T,"upper BOM, separate command"
+KRfeet,,gesture_R,SH,XC330-T288-T,"upper BOM, separate command"
+KfastR,0,torso_yaw,XL,XL430-W250-T,13-axis policy
+KfastR,1,l_hip_yaw,XL,XL430-W250-T,13-axis policy
+KfastR,2,l_hip_roll,M350,XM430-W350-T,13-axis policy
+KfastR,3,l_hip_pitch,XL,XL430-W250-T,13-axis policy
+KfastR,4,l_knee,M210,XM430-W210-T,13-axis policy
+KfastR,5,l_ankle_pitch,XC,XC430-W240-T,13-axis policy
+KfastR,6,l_ankle_roll,XL,XL430-W250-T,13-axis policy
+KfastR,7,r_hip_yaw,XL,XL430-W250-T,13-axis policy
+KfastR,8,r_hip_roll,M350,XM430-W350-T,13-axis policy
+KfastR,9,r_hip_pitch,XL,XL430-W250-T,13-axis policy
+KfastR,10,r_knee,M210,XM430-W210-T,13-axis policy
+KfastR,11,r_ankle_pitch,XC,XC430-W240-T,13-axis policy
+KfastR,12,r_ankle_roll,XL,XL430-W250-T,13-axis policy
+KfastR,,gesture_L,SH,XC330-T288-T,"upper BOM, separate command"
+KfastR,,gesture_R,SH,XC330-T288-T,"upper BOM, separate command"
+KA,0,torso_yaw,XL,XL430-W250-T,13-axis policy
+KA,1,l_hip_yaw,XL,XL430-W250-T,13-axis policy
+KA,2,l_hip_roll,XC,XC430-W240-T,13-axis policy
+KA,3,l_hip_pitch,XL,XL430-W250-T,13-axis policy
+KA,4,l_knee,M210,XM430-W210-T,13-axis policy
+KA,5,l_ankle_pitch,M210,XM430-W210-T,13-axis policy
+KA,6,l_ankle_roll,XL,XL430-W250-T,13-axis policy
+KA,7,r_hip_yaw,XL,XL430-W250-T,13-axis policy
+KA,8,r_hip_roll,XC,XC430-W240-T,13-axis policy
+KA,9,r_hip_pitch,XL,XL430-W250-T,13-axis policy
+KA,10,r_knee,M210,XM430-W210-T,13-axis policy
+KA,11,r_ankle_pitch,M210,XM430-W210-T,13-axis policy
+KA,12,r_ankle_roll,XL,XL430-W250-T,13-axis policy
+KA,,gesture_L,SH,XC330-T288-T,"upper BOM, separate command"
+KA,,gesture_R,SH,XC330-T288-T,"upper BOM, separate command"

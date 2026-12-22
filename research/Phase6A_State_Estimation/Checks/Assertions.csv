@@ -1,0 +1,37 @@
+﻿case,expected,assertion,inject,tick,before,state,reason,speed_cap,permit_shadow,physical_tx,action,misses,overruns
+joint_age,CONTROLLED_STOP,ok,{'joint_ms': 8},6,WALKING_HIGH_SPEED,CONTROLLED_STOP,delayed_joint,0.0,True,False,request_stop,0,0
+consecutive_loss,CONTROLLED_STOP,ok,{'fresh': False},6,WALKING_HIGH_SPEED,CONTROLLED_STOP,delayed_joint,0.0,False,False,suppress_stale,1,0
+consecutive_loss,FAULT,ok,{'fresh': False},7,CONTROLLED_STOP,FAULT,lost_bus,0.0,False,False,inhibit_and_external_supervision,2,0
+imu_counter,FAULT,ok,{'seq': 5},6,WALKING_HIGH_SPEED,FAULT,frozen_IMU,0.0,False,False,inhibit_and_external_supervision,0,0
+imu_age,FAULT,ok,{'imu_ms': 11},6,WALKING_HIGH_SPEED,FAULT,frozen_IMU,0.0,False,False,inhibit_and_external_supervision,0,0
+voltage,CONTROLLED_STOP,ok,{'volts': 10.8},6,WALKING_HIGH_SPEED,CONTROLLED_STOP,unverified_reduction,0.0,True,False,request_stop,0,0
+voltage,FAULT,ok,{'volts': 9.9},7,CONTROLLED_STOP,FAULT,outside_test_envelope,0.0,False,False,inhibit_and_external_supervision,0,0
+temperature,CONTROLLED_STOP,ok,{'temp': 56},6,WALKING_HIGH_SPEED,CONTROLLED_STOP,unverified_reduction,0.0,True,False,request_stop,0,0
+temperature,FAULT,ok,{'temp': 68},7,CONTROLLED_STOP,FAULT,outside_test_envelope,0.0,False,False,inhibit_and_external_supervision,0,0
+invalid_command,FAULT,ok,{'valid': False},6,WALKING_HIGH_SPEED,FAULT,bad_target_or_feedback,0.0,False,False,inhibit_and_external_supervision,0,0
+inference,FAULT,ok,{'process': False},6,WALKING_HIGH_SPEED,FAULT,process_failed,0.0,False,False,inhibit_and_external_supervision,0,0
+estimator,CONTROLLED_STOP,ok,{'estimate': 0.68},6,WALKING_HIGH_SPEED,CONTROLLED_STOP,estimate,0.0,True,False,request_stop,0,0
+estimator,FAULT,ok,{'estimate': 0.38},7,CONTROLLED_STOP,FAULT,lost_estimate,0.0,False,False,inhibit_and_external_supervision,0,0
+deadline,CONTROLLED_STOP,ok,{'cycle_ms': 23},6,WALKING_HIGH_SPEED,CONTROLLED_STOP,late,0.0,True,False,request_stop,0,1
+deadline,FAULT,ok,{'cycle_ms': 23},7,CONTROLLED_STOP,FAULT,deadline_lost,0.0,False,False,inhibit_and_external_supervision,0,2
+partial_update,FAULT,ok,{'partial': True},6,WALKING_HIGH_SPEED,FAULT,motor_fault_or_partial,0.0,False,False,inhibit_and_external_supervision,0,0
+NaN,FAULT,ok,{'rpm': nan},6,WALKING_HIGH_SPEED,FAULT,invalid_number,0.0,False,False,inhibit_and_external_supervision,0,0
+slip,CONTROLLED_STOP,ok,{'slipping': True},6,WALKING_HIGH_SPEED,CONTROLLED_STOP,foot_or_limit,0.0,True,False,request_stop,0,0
+tilt,FAULT,ok,{'tilt': 26},6,WALKING_HIGH_SPEED,FAULT,fall,0.0,False,False,inhibit_and_external_supervision,0,0
+saturation,CONTROLLED_STOP,ok,{'saturated': True},6,WALKING_HIGH_SPEED,CONTROLLED_STOP,unverified_reduction,0.0,True,False,request_stop,0,0
+oc,EMERGENCY_STOP,ok,{'overcurrent': True},6,WALKING_HIGH_SPEED,EMERGENCY_STOP,E_STOP_OR_ELECTRICAL,0.0,False,False,independent_trip_required,0,0
+regen,EMERGENCY_STOP,ok,{'volts': 11.95},6,WALKING_HIGH_SPEED,EMERGENCY_STOP,E_STOP_OR_ELECTRICAL,0.0,False,False,independent_trip_required,0,0
+button,EMERGENCY_STOP,ok,{'estop': True},6,WALKING_HIGH_SPEED,EMERGENCY_STOP,E_STOP_OR_ELECTRICAL,0.0,False,False,independent_trip_required,0,0
+proximity,CONTROLLED_STOP,ok,{'person': True},6,WALKING_HIGH_SPEED,CONTROLLED_STOP,occupied,0.0,True,False,request_stop,0,0
+stop,CONTROLLED_STOP,ok,{'request': 'stop'},6,WALKING_HIGH_SPEED,CONTROLLED_STOP,stop_request,0.0,True,False,request_stop,0,0
+stop,STANDING,ok,{'stopped': True},7,CONTROLLED_STOP,STANDING,confirmed_no_restart,0.0,False,False,inhibit,0,0
+stop,STANDING,ok,{},8,STANDING,STANDING,manual_walk_required,0.0,False,False,inhibit,0,0
+derate,DERATING,ok,{'speed': 0.35},6,WALKING_HIGH_SPEED,DERATING,request_1p35s_transition,0.35,True,False,request_ramp,0,0
+derate,DERATING,ok,{},7,DERATING,DERATING,request_1p35s_transition,0.35,True,False,request_ramp,0,0
+stop_timeout,CONTROLLED_STOP,ok,{'request': 'stop'},6,WALKING_HIGH_SPEED,CONTROLLED_STOP,stop_request,0.0,True,False,request_stop,0,0
+stop_timeout,CONTROLLED_STOP,ok,{'request': 'stop'},7,CONTROLLED_STOP,CONTROLLED_STOP,stop_request,0.0,True,False,request_stop,0,0
+stop_timeout,FAULT,ok,{},105,CONTROLLED_STOP,FAULT,stop_unconfirmed,0.0,False,False,inhibit_and_external_supervision,0,0
+estop_priority,EMERGENCY_STOP,ok,"{'overcurrent': True, 'process': False, 'imu_ms': 40}",6,WALKING_HIGH_SPEED,EMERGENCY_STOP,E_STOP_OR_ELECTRICAL,0.0,False,False,independent_trip_required,0,0
+repower,EMERGENCY_STOP,ok,{'estop': True},6,WALKING_HIGH_SPEED,EMERGENCY_STOP,E_STOP_OR_ELECTRICAL,0.0,False,False,independent_trip_required,0,0
+repower,POWER_OFF,ok,{'power': False},7,EMERGENCY_STOP,POWER_OFF,supply_off,0.0,False,False,inhibit,0,0
+repower,FAULT,ok,{},8,POWER_OFF,FAULT,reset_blocked,0.0,False,False,inhibit,0,0

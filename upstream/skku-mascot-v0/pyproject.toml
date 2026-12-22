@@ -1,0 +1,19 @@
+[project]
+name = "skku-mascot-v0"
+version = "0.1.0"
+description = "Parametric CAD (CadQuery) for the SKKU mascot biped robot skeleton, V0"
+requires-python = ">=3.10"
+dependencies = ["cadquery>=2.8", "pillow", "numpy"]
+
+[project.optional-dependencies]
+dev = ["pytest", "pytest-cov"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-q"
+
+[tool.black]
+line-length = 120
+
+[tool.ruff]
+line-length = 120

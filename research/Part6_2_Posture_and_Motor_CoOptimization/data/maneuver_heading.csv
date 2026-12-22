@@ -1,0 +1,49 @@
+﻿case_id,model,policy,seed,pack,condition,lead,command_forward_m_s,command_yaw_rad_s,actual_yaw_rad_s,heading_change_deg,net_xy_travel_m,survival_s,outcome
+NT_K210_stock_1.5_0.1_18_0_rep_nominal_11_both_neutral_continue,V1_policy_aligned,pi5_xc430,11,K210,nominal,0,0.1,0,0.00033586610694649163,0.3271045895410807,0.6005687,18.0,complete
+NT_K210_stock_1.5_0.1_18_1_rep_nominal_11_both_neutral_continue,V1_policy_aligned,pi5_xc430,11,K210,nominal,1,0.1,0,-0.005153988877357153,-5.019540171988221,0.6346504,18.0,complete
+NT_K210_stock_1.5_0.2_18_0_rep_nominal_11_both_neutral_continue,V1_policy_aligned,pi5_xc430,11,K210,nominal,0,0.2,0,-0.0018813509368268105,-1.8322733769367905,1.5820069,18.0,complete
+NT_K210_stock_1.5_0.2_18_1_rep_nominal_11_both_neutral_continue,V1_policy_aligned,pi5_xc430,11,K210,nominal,1,0.2,0,-0.003146927473699083,-3.0648356541789514,1.5751315,18.0,complete
+NT_K210_stock_1.5_0.422_18_0_rep_command_stop_11_both_neutral_continue,V1_policy_aligned,pi5_xc430,11,K210,command_stop,0,0.422,0,-0.0019239557393930535,-1.873766776144618,1.1057264,18.0,complete
+NT_K210_stock_1.5_0.422_18_1_rep_command_stop_11_both_neutral_continue,V1_policy_aligned,pi5_xc430,11,K210,command_stop,1,0.422,0,0.0002603346298043623,0.2535434521800433,1.1106573,18.0,complete
+NT_K210_stock_1.5_0_18_0_rep_nominal_11_both_neutral_continue,V1_policy_aligned,pi5_xc430,11,K210,nominal,0,0,0,-2.133396039613346e-05,-0.020777435455178787,0.00089338486,18.0,complete
+"NT_K210_stock_1.5_0_18_0_rep_nominal_11_both_neutral_continue_[0, 0, -0.5]",V1_policy_aligned,pi5_xc430,11,K210,nominal,0,0,-0.5,-0.48983369934107407,-477.0557309966308,0.16950175,18.0,complete
+"NT_K210_stock_1.5_0_18_0_rep_nominal_11_both_neutral_continue_[0, 0, 0.5]",V1_policy_aligned,pi5_xc430,11,K210,nominal,0,0,0.5,0.48581147963452503,473.13843628024443,0.1079321,18.0,complete
+NT_K210_stock_1.5_0_18_1_rep_nominal_11_both_neutral_continue,V1_policy_aligned,pi5_xc430,11,K210,nominal,1,0,0,-2.133396039613346e-05,-0.020777435455178787,0.00089338486,18.0,complete
+"NT_K210_stock_1.5_0_18_1_rep_nominal_11_both_neutral_continue_[0, 0, -0.5]",V1_policy_aligned,pi5_xc430,11,K210,nominal,1,0,-0.5,-0.4929086650239695,-480.0504820797363,0.13384624,18.0,complete
+"NT_K210_stock_1.5_0_18_1_rep_nominal_11_both_neutral_continue_[0, 0, 0.5]",V1_policy_aligned,pi5_xc430,11,K210,nominal,1,0,0.5,0.4844663566000219,471.8284025823414,0.1465422,18.0,complete
+NT_KA_stock_1.5_0.1_18_0_rep_nominal_11_both_neutral_continue,V1_policy_aligned,pi5_xc430,11,KA,nominal,0,0.1,0,0.001199190189367407,1.1679077065588204,0.61626816,18.0,complete
+NT_KA_stock_1.5_0.1_18_1_rep_nominal_11_both_neutral_continue,V1_policy_aligned,pi5_xc430,11,KA,nominal,1,0.1,0,-0.006027916821750111,-5.87067053503102,0.6066403,18.0,complete
+NT_KA_stock_1.5_0.2_18_0_rep_nominal_11_both_neutral_continue,V1_policy_aligned,pi5_xc430,11,KA,nominal,0,0.2,0,-0.001984773656735351,-1.9329981766269686,1.6339477,18.0,complete
+NT_KA_stock_1.5_0.2_18_1_rep_nominal_11_both_neutral_continue,V1_policy_aligned,pi5_xc430,11,KA,nominal,1,0.2,0,-0.006763980534234065,-6.587533039369708,1.621961,18.0,complete
+NT_KA_stock_1.5_0.414_18_0_rep_command_stop_11_both_neutral_continue,V1_policy_aligned,pi5_xc430,11,KA,command_stop,0,0.414,0,-0.0013461785115050013,-1.3110616413731175,1.1168189,18.0,complete
+NT_KA_stock_1.5_0.414_18_1_rep_command_stop_11_both_neutral_continue,V1_policy_aligned,pi5_xc430,11,KA,command_stop,1,0.414,0,0.0011578758038665452,1.1276710621582753,1.113296,18.0,complete
+NT_KA_stock_1.5_0_18_0_rep_nominal_11_both_neutral_continue,V1_policy_aligned,pi5_xc430,11,KA,nominal,0,0,0,-1.5513057329469827e-05,-0.015108378444068205,0.0009051988,18.0,complete
+"NT_KA_stock_1.5_0_18_0_rep_nominal_11_both_neutral_continue_[0, 0, -0.5]",V1_policy_aligned,pi5_xc430,11,KA,nominal,0,0,-0.5,-0.4925084954709769,-479.66075148569536,0.17490754,18.0,complete
+"NT_KA_stock_1.5_0_18_0_rep_nominal_11_both_neutral_continue_[0, 0, 0.5]",V1_policy_aligned,pi5_xc430,11,KA,nominal,0,0,0.5,0.4875824964056937,474.863253706064,0.12100993,18.0,complete
+NT_KA_stock_1.5_0_18_1_rep_nominal_11_both_neutral_continue,V1_policy_aligned,pi5_xc430,11,KA,nominal,1,0,0,-1.5513057329469827e-05,-0.015108378444068205,0.0009051988,18.0,complete
+"NT_KA_stock_1.5_0_18_1_rep_nominal_11_both_neutral_continue_[0, 0, -0.5]",V1_policy_aligned,pi5_xc430,11,KA,nominal,1,0,-0.5,-0.49677619224477665,-483.81711967113404,0.17263544,18.0,complete
+"NT_KA_stock_1.5_0_18_1_rep_nominal_11_both_neutral_continue_[0, 0, 0.5]",V1_policy_aligned,pi5_xc430,11,KA,nominal,1,0,0.5,0.4855332018956893,472.86741778907293,0.14727135,18.0,complete
+NT_KR_stock_1.5_0.1_18_0_rep_nominal_11_both_neutral_continue,V1_policy_aligned,pi5_xc430,11,KR,nominal,0,0.1,0,-0.001193327207483394,-1.1621976684126896,0.66739225,18.0,complete
+NT_KR_stock_1.5_0.1_18_1_rep_nominal_11_both_neutral_continue,V1_policy_aligned,pi5_xc430,11,KR,nominal,1,0.1,0,-0.001490221316428139,-1.4513468967360095,0.6762752,18.0,complete
+NT_KR_stock_1.5_0.2_18_0_rep_nominal_11_both_neutral_continue,V1_policy_aligned,pi5_xc430,11,KR,nominal,0,0.2,0,-0.0004969648591685764,-0.48400086496544353,1.6834896,18.0,complete
+NT_KR_stock_1.5_0.2_18_1_rep_nominal_11_both_neutral_continue,V1_policy_aligned,pi5_xc430,11,KR,nominal,1,0.2,0,-0.0014418166502039073,-1.4042049310845814,1.7009839,18.0,complete
+NT_KR_stock_1.5_0.397_18_0_rep_command_stop_11_both_neutral_continue,V1_policy_aligned,pi5_xc430,11,KR,command_stop,0,0.397,0,-0.0026150512224029743,-2.5468341075251844,1.0799376,18.0,complete
+NT_KR_stock_1.5_0.397_18_1_rep_command_stop_11_both_neutral_continue,V1_policy_aligned,pi5_xc430,11,KR,command_stop,1,0.397,0,0.0015496927116152566,1.5092669008977175,1.0682966,18.0,complete
+NT_KR_stock_1.5_0_18_0_rep_nominal_11_both_neutral_continue,V1_policy_aligned,pi5_xc430,11,KR,nominal,0,0,0,-2.5997695985689262e-05,-0.025319511253237267,0.0009112211,18.0,complete
+"NT_KR_stock_1.5_0_18_0_rep_nominal_11_both_neutral_continue_[0, 0, -0.5]",V1_policy_aligned,pi5_xc430,11,KR,nominal,0,0,-0.5,-0.5020823827974356,-18.065802543359535,0.054707292,1.26,tilt
+"NT_KR_stock_1.5_0_18_0_rep_nominal_11_both_neutral_continue_[0, 0, 0.5]",V1_policy_aligned,pi5_xc430,11,KR,nominal,0,0,0.5,0.39806618566406704,12.270441674117077,0.0383524,1.08,tilt
+NT_KR_stock_1.5_0_18_1_rep_nominal_11_both_neutral_continue,V1_policy_aligned,pi5_xc430,11,KR,nominal,1,0,0,-2.5997695985689262e-05,-0.025319511253237267,0.0009112211,18.0,complete
+"NT_KR_stock_1.5_0_18_1_rep_nominal_11_both_neutral_continue_[0, 0, -0.5]",V1_policy_aligned,pi5_xc430,11,KR,nominal,1,0,-0.5,-0.28042506127461897,-8.804810519441777,0.041547667,1.1,tilt
+"NT_KR_stock_1.5_0_18_1_rep_nominal_11_both_neutral_continue_[0, 0, 0.5]",V1_policy_aligned,pi5_xc430,11,KR,nominal,1,0,0.5,0.552700203695115,19.887120296867625,0.054483745,1.26,tilt
+NT_KRP_stock_1.5_0.1_18_0_rep_nominal_11_both_neutral_continue,V1_policy_aligned,pi5_xc430,11,KRP,nominal,0,0.1,0,-0.008074434129809446,-7.86380169711078,0.6492341,18.0,complete
+NT_KRP_stock_1.5_0.1_18_1_rep_nominal_11_both_neutral_continue,V1_policy_aligned,pi5_xc430,11,KRP,nominal,1,0.1,0,-0.008412677689936178,-8.193221720780496,0.65265274,18.0,complete
+NT_KRP_stock_1.5_0.2_18_0_rep_nominal_11_both_neutral_continue,V1_policy_aligned,pi5_xc430,11,KRP,nominal,0,0.2,0,-0.010453100582616079,-10.180417448471516,1.6622694,18.0,complete
+NT_KRP_stock_1.5_0.2_18_1_rep_nominal_11_both_neutral_continue,V1_policy_aligned,pi5_xc430,11,KRP,nominal,1,0.2,0,0.010232726803021173,9.965792414182205,1.6636202,18.0,complete
+NT_KRP_stock_1.5_0.384_18_0_rep_command_stop_11_both_neutral_continue,V1_policy_aligned,pi5_xc430,11,KRP,command_stop,0,0.384,0,-0.0019954055712522933,-1.943352743408708,1.1050113,18.0,complete
+NT_KRP_stock_1.5_0.384_18_1_rep_command_stop_11_both_neutral_continue,V1_policy_aligned,pi5_xc430,11,KRP,command_stop,1,0.384,0,0.0013663623175602516,1.3307189258044143,1.1048117,18.0,complete
+NT_KRP_stock_1.5_0_18_0_rep_nominal_11_both_neutral_continue,V1_policy_aligned,pi5_xc430,11,KRP,nominal,0,0,0,-5.16868139774831e-06,-0.005033849418299398,0.0009838243,18.0,complete
+"NT_KRP_stock_1.5_0_18_0_rep_nominal_11_both_neutral_continue_[0, 0, -0.5]",V1_policy_aligned,pi5_xc430,11,KRP,nominal,0,0,-0.5,-0.49420784850963145,-481.31577462348116,0.20519565,18.0,complete
+"NT_KRP_stock_1.5_0_18_0_rep_nominal_11_both_neutral_continue_[0, 0, 0.5]",V1_policy_aligned,pi5_xc430,11,KRP,nominal,0,0,0.5,0.49259271599044047,479.74277500006696,0.15660554,18.0,complete
+NT_KRP_stock_1.5_0_18_1_rep_nominal_11_both_neutral_continue,V1_policy_aligned,pi5_xc430,11,KRP,nominal,1,0,0,-5.16868139774831e-06,-0.005033849418299398,0.0009838243,18.0,complete
+"NT_KRP_stock_1.5_0_18_1_rep_nominal_11_both_neutral_continue_[0, 0, -0.5]",V1_policy_aligned,pi5_xc430,11,KRP,nominal,1,0,-0.5,-0.5013046865153715,-488.227482101238,0.17284259,18.0,complete
+"NT_KRP_stock_1.5_0_18_1_rep_nominal_11_both_neutral_continue_[0, 0, 0.5]",V1_policy_aligned,pi5_xc430,11,KRP,nominal,1,0,0.5,0.4930767626526828,480.21419465658124,0.18153146,18.0,complete

@@ -1,0 +1,8 @@
+﻿case_id,model,policy,seed,condition,ground_force_abs_error_avg_BW,actual_contact_point_slip_p95_mm_s,cop_minus_com_distance_p95_mm,fixed_heading_forward_m_s,heading_end_deg,lateral_drift_m
+legacy_S0_shallow_1.5_0.432_20_0_rep_nominal_11_both_neutral_continue,V1_policy_aligned,pi5_xc430,11,nominal,0.0,43.63586,68.993126,0.20093791,-2.4135907,-0.056346413
+legacy_S0_stock_1.5_0.2_20_0_rep_nominal_11_both_neutral_continue,V1_policy_aligned,pi5_xc430,11,nominal,0.0,28.498474,63.475193,0.07964473,0.29804894,0.071211904
+legacy_S0_stock_1.5_0.45_20_0_rep_nominal_11_both_neutral_continue,V1_policy_aligned,pi5_xc430,11,nominal,0.0,43.629147,69.487236,0.20000267,-1.1706738,-0.026062723
+NT_K210_stock_1.5_0.422_20_0_rep_nominal_11_both_neutral_continue,V1_policy_aligned,pi5_xc430,11,nominal,0.0,50.197926,66.37673,0.2016991,-4.5474167,-0.20786014
+NT_KA_stock_1.5_0.414_20_0_rep_nominal_11_both_neutral_continue,V1_policy_aligned,pi5_xc430,11,nominal,0.0,52.263332,69.488884,0.20167352,0.8545181,0.00083780475
+NT_KR_stock_1.5_0.397_20_0_rep_nominal_11_both_neutral_continue,V1_policy_aligned,pi5_xc430,11,nominal,0.0,36.571953,65.11137,0.20285137,-0.22426242,0.009403782
+NT_KRP_stock_1.5_0.384_20_0_rep_nominal_11_both_neutral_continue,V1_policy_aligned,pi5_xc430,11,nominal,0.0,35.164875,63.974777,0.2014445,-1.910356,0.010165478

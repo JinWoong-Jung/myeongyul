@@ -1,0 +1,5 @@
+﻿option,configuration,delta_mass_low_g,delta_mass_high_g,delta_cost_low_KRW,delta_cost_high_KRW,space,basis
+existing,"existing i7C, PT2200, five protected branches",0,0,0,0,existing slots and cable routes,"baseline for comparison; measure leg peaks, fuse I²t, conversion/regen transients"
+distributed,split left/right high-load feeds; dedicated return and overcurrent protection per feed,15,80,20000,85000,allow distribution board/return routes; verify occupied layout,conditional planning allowance in published budgets
+higher_capacity,"alternate matched converter and distribution, coordinated fusing plus regen handling",40,160,75000,230000,converter/harness volume and cooling must be measured,sensitivity outside base budgets; 70 cm 20/30/40 A numbers not inherited
+battery,keep PT2200 through analysis; revisit internal resistance and cooling using loaded tests,,,,,cell space/CoM unknown for a replacement,no priced pack change until transient and runtime data exist

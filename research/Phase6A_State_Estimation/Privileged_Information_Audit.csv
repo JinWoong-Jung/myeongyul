@@ -1,0 +1,76 @@
+﻿layer,item,grade,previous,feeds,real_route,unit,actor_index,evidence
+PPO,gyro_x,A,"gyro, legacy/timing.py",PPO + hip roll,보정한 몸통 자이로,rad/s,0,Source/legacy/simulate.py
+PPO,gyro_y,A,"gyro, legacy/timing.py",PPO + hip roll,보정한 몸통 자이로,rad/s,1,Source/legacy/simulate.py
+PPO,gyro_z,A,"gyro, legacy/timing.py",PPO + hip roll,보정한 몸통 자이로,rad/s,2,Source/legacy/simulate.py
+PPO,gravity_x,B,D imu_quat → gravity,PPO,gyro 전파 + 저동적 비력 보정,1,3,Source/legacy/simulate.py
+PPO,gravity_y,B,D imu_quat → gravity,PPO,gyro 전파 + 저동적 비력 보정,1,4,Source/legacy/simulate.py
+PPO,gravity_z,B,D imu_quat → gravity,PPO,gyro 전파 + 저동적 비력 보정,1,5,Source/legacy/simulate.py
+PPO,vx_feature,A,내부 목표 p0와 램프,PPO,생성값. 실속도와 분리,m/s,6,Source/legacy/simulate.py
+PPO,vy_feature,A,직진 0,PPO,내부 생성값,m/s,7,Source/legacy/simulate.py
+PPO,wz_feature,B,"D COM X, D yaw → 보정 명령",PPO,D2/F3 추정량 + 상대 yaw,rad/s,8,Source/legacy/simulate.py
+PPO,q-home torso_yaw,A,가상 qpos 관절 부분,PPO + 잔차 + 간격,엔코더 각에서 home 차감. 시각 보상은 B,rad,9,Source/legacy/simulate.py
+PPO,q-home l_hip_yaw,A,가상 qpos 관절 부분,PPO + 잔차 + 간격,엔코더 각에서 home 차감. 시각 보상은 B,rad,10,Source/legacy/simulate.py
+PPO,q-home l_hip_roll,A,가상 qpos 관절 부분,PPO + 잔차 + 간격,엔코더 각에서 home 차감. 시각 보상은 B,rad,11,Source/legacy/simulate.py
+PPO,q-home l_hip_pitch,A,가상 qpos 관절 부분,PPO + 잔차 + 간격,엔코더 각에서 home 차감. 시각 보상은 B,rad,12,Source/legacy/simulate.py
+PPO,q-home l_knee,A,가상 qpos 관절 부분,PPO + 잔차 + 간격,엔코더 각에서 home 차감. 시각 보상은 B,rad,13,Source/legacy/simulate.py
+PPO,q-home l_ankle_pitch,A,가상 qpos 관절 부분,PPO + 잔차 + 간격,엔코더 각에서 home 차감. 시각 보상은 B,rad,14,Source/legacy/simulate.py
+PPO,q-home l_ankle_roll,A,가상 qpos 관절 부분,PPO + 잔차 + 간격,엔코더 각에서 home 차감. 시각 보상은 B,rad,15,Source/legacy/simulate.py
+PPO,q-home r_hip_yaw,A,가상 qpos 관절 부분,PPO + 잔차 + 간격,엔코더 각에서 home 차감. 시각 보상은 B,rad,16,Source/legacy/simulate.py
+PPO,q-home r_hip_roll,A,가상 qpos 관절 부분,PPO + 잔차 + 간격,엔코더 각에서 home 차감. 시각 보상은 B,rad,17,Source/legacy/simulate.py
+PPO,q-home r_hip_pitch,A,가상 qpos 관절 부분,PPO + 잔차 + 간격,엔코더 각에서 home 차감. 시각 보상은 B,rad,18,Source/legacy/simulate.py
+PPO,q-home r_knee,A,가상 qpos 관절 부분,PPO + 잔차 + 간격,엔코더 각에서 home 차감. 시각 보상은 B,rad,19,Source/legacy/simulate.py
+PPO,q-home r_ankle_pitch,A,가상 qpos 관절 부분,PPO + 잔차 + 간격,엔코더 각에서 home 차감. 시각 보상은 B,rad,20,Source/legacy/simulate.py
+PPO,q-home r_ankle_roll,A,가상 qpos 관절 부분,PPO + 잔차 + 간격,엔코더 각에서 home 차감. 시각 보상은 B,rad,21,Source/legacy/simulate.py
+PPO,dq torso_yaw,A,가상 qvel 관절 부분,PPO + 잔차 + 간격,서보 보고 속도. 양자화와 필터 지연 동반,rad/s,22,Source/legacy/simulate.py
+PPO,dq l_hip_yaw,A,가상 qvel 관절 부분,PPO + 잔차 + 간격,서보 보고 속도. 양자화와 필터 지연 동반,rad/s,23,Source/legacy/simulate.py
+PPO,dq l_hip_roll,A,가상 qvel 관절 부분,PPO + 잔차 + 간격,서보 보고 속도. 양자화와 필터 지연 동반,rad/s,24,Source/legacy/simulate.py
+PPO,dq l_hip_pitch,A,가상 qvel 관절 부분,PPO + 잔차 + 간격,서보 보고 속도. 양자화와 필터 지연 동반,rad/s,25,Source/legacy/simulate.py
+PPO,dq l_knee,A,가상 qvel 관절 부분,PPO + 잔차 + 간격,서보 보고 속도. 양자화와 필터 지연 동반,rad/s,26,Source/legacy/simulate.py
+PPO,dq l_ankle_pitch,A,가상 qvel 관절 부분,PPO + 잔차 + 간격,서보 보고 속도. 양자화와 필터 지연 동반,rad/s,27,Source/legacy/simulate.py
+PPO,dq l_ankle_roll,A,가상 qvel 관절 부분,PPO + 잔차 + 간격,서보 보고 속도. 양자화와 필터 지연 동반,rad/s,28,Source/legacy/simulate.py
+PPO,dq r_hip_yaw,A,가상 qvel 관절 부분,PPO + 잔차 + 간격,서보 보고 속도. 양자화와 필터 지연 동반,rad/s,29,Source/legacy/simulate.py
+PPO,dq r_hip_roll,A,가상 qvel 관절 부분,PPO + 잔차 + 간격,서보 보고 속도. 양자화와 필터 지연 동반,rad/s,30,Source/legacy/simulate.py
+PPO,dq r_hip_pitch,A,가상 qvel 관절 부분,PPO + 잔차 + 간격,서보 보고 속도. 양자화와 필터 지연 동반,rad/s,31,Source/legacy/simulate.py
+PPO,dq r_knee,A,가상 qvel 관절 부분,PPO + 잔차 + 간격,서보 보고 속도. 양자화와 필터 지연 동반,rad/s,32,Source/legacy/simulate.py
+PPO,dq r_ankle_pitch,A,가상 qvel 관절 부분,PPO + 잔차 + 간격,서보 보고 속도. 양자화와 필터 지연 동반,rad/s,33,Source/legacy/simulate.py
+PPO,dq r_ankle_roll,A,가상 qvel 관절 부분,PPO + 잔차 + 간격,서보 보고 속도. 양자화와 필터 지연 동반,rad/s,34,Source/legacy/simulate.py
+PPO,previous_tanh torso_yaw,A,tanh raw 13,PPO,소프트웨어 이력. 보정 명령과 구별,1 (rad residual),35,Source/legacy/simulate.py
+PPO,previous_tanh l_hip_yaw,A,tanh raw 13,PPO,소프트웨어 이력. 보정 명령과 구별,1 (rad residual),36,Source/legacy/simulate.py
+PPO,previous_tanh l_hip_roll,A,tanh raw 13,PPO,소프트웨어 이력. 보정 명령과 구별,1 (rad residual),37,Source/legacy/simulate.py
+PPO,previous_tanh l_hip_pitch,A,tanh raw 13,PPO,소프트웨어 이력. 보정 명령과 구별,1 (rad residual),38,Source/legacy/simulate.py
+PPO,previous_tanh l_knee,A,tanh raw 13,PPO,소프트웨어 이력. 보정 명령과 구별,1 (rad residual),39,Source/legacy/simulate.py
+PPO,previous_tanh l_ankle_pitch,A,tanh raw 13,PPO,소프트웨어 이력. 보정 명령과 구별,1 (rad residual),40,Source/legacy/simulate.py
+PPO,previous_tanh l_ankle_roll,A,tanh raw 13,PPO,소프트웨어 이력. 보정 명령과 구별,1 (rad residual),41,Source/legacy/simulate.py
+PPO,previous_tanh r_hip_yaw,A,tanh raw 13,PPO,소프트웨어 이력. 보정 명령과 구별,1 (rad residual),42,Source/legacy/simulate.py
+PPO,previous_tanh r_hip_roll,A,tanh raw 13,PPO,소프트웨어 이력. 보정 명령과 구별,1 (rad residual),43,Source/legacy/simulate.py
+PPO,previous_tanh r_hip_pitch,A,tanh raw 13,PPO,소프트웨어 이력. 보정 명령과 구별,1 (rad residual),44,Source/legacy/simulate.py
+PPO,previous_tanh r_knee,A,tanh raw 13,PPO,소프트웨어 이력. 보정 명령과 구별,1 (rad residual),45,Source/legacy/simulate.py
+PPO,previous_tanh r_ankle_pitch,A,tanh raw 13,PPO,소프트웨어 이력. 보정 명령과 구별,1 (rad residual),46,Source/legacy/simulate.py
+PPO,previous_tanh r_ankle_roll,A,tanh raw 13,PPO,소프트웨어 이력. 보정 명령과 구별,1 (rad residual),47,Source/legacy/simulate.py
+PPO,cos_L,A,명령 시계,PPO,소프트웨어 생성. 작은 명령에서는 π,1,48,Source/legacy/simulate.py
+PPO,cos_R,A,명령 시계,PPO,소프트웨어 생성. 작은 명령에서는 π,1,49,Source/legacy/simulate.py
+PPO,sin_L,A,명령 시계,PPO,소프트웨어 생성. 작은 명령에서는 π,1,50,Source/legacy/simulate.py
+PPO,sin_R,A,명령 시계,PPO,소프트웨어 생성. 작은 명령에서는 π,1,51,Source/legacy/simulate.py
+경로,전신 COM X 원값,D,d.subtree_com[0] → f[82],"10 Hz, 표준편차 10 mm, 1주기 지연 → 회전항",기준 A와 A_x에 한정,m,,Source/legacy/physics.cpp
+경로,시작선 기준 COM 변위,B,start_x도 기존 D,"D2 누적, F3 감쇠, B2 미사용",지지발 변위와 17개 질량중심 합. t0 원점,m,,Source/state_estimator.py
+경로,장기 절대 X와 기준 방위,C,시뮬레이터 좌표계,검증 기준 또는 지도 기준 복귀,바닥 기준 태그·외부 카메라 등 독립 관측 필요,"m, rad",,Source/locomotion_controller.py
+기저,골반 위치와 속도,D,"자유기저 qpos, qvel","높이·폭주 종료, 위치 평가. Actor 직접 입력 없음",실측 대체는 아래 B,"m, m/s",,Source/legacy/simulate.py
+기저,상대 골반 변위와 속도,B,기존 미사용,COM 추정,지지발 변화와 IMU. 루트 원점과 골반 링크 COM 구별,"m, m/s",,Source/state_estimator.py
+자세,시뮬레이터 몸통 quaternion,D,framequat imu_quat,"중력 방향과 yaw, 최초 방향, 종료",실센서 추론에는 주입하지 않음,wxyz,,Source/legacy/runtime.py
+자세,상대 roll pitch yaw,B,기존 D,상대 yaw 경로 및 아래 방향,출발 수평 가정. 자이로 누적과 가속도 보정. 절대 yaw 비관측,rad,,Source/state_estimator.py
+자세,센서 비력,A,accelerometer,자세 보조와 속도 전파,중력과 동가속도 혼합. 오프셋 유지,m/s²,,Source/sensor_interface.py
+링크,어깨 2축,A,"qpos 8,9 및 내부 저수준 속도",PPO 밖. 전신 COM에는 두 각 포함,별도 축 엔코더. 보행 중 동작 명령 없음,rad,,Source/sensor_interface.py
+접지,발 접촉과 지면 반력 정답,D,"l/r_floor_force, grf","착지 충격, 단일 지지 정답 평가",실제 필터에 미전달,N,,Source/legacy/sensor_plant.cpp
+접지,접촉 신뢰 가중치,B,위상·기하·관성 잔차,좌우 혼합과 전환,접촉 확률로 보정되지 않은 연속 가중치,0..1,,Source/contact_estimation.py
+접지,지면 반력 직접 계측,C,기존 미탑재,추후 평가,교정 힘판 또는 하중 센서 필요. 이진 접점은 힘 미제공,N,,Source/legacy/sensor_plant.cpp
+접지,접촉점 미끄럼 정답,D,"contactForce, jac, qvel",평가 전용,독립 영상·힘판으로 대조 후보,m/s,,Source/legacy/sensor_plant.cpp
+접지,미끄럼 의심,B,기구학 모순 + 속도 잔차,"감시, 지속시 시험 중단",양발 동반 미끄럼 누락 가능,"m, m/s",,Source/confidence_monitor.py
+접지,발의 전역 위치와 속도,D,"l_pos, r_pos, *_linvel, corners",보폭과 착지 분석,센서 추정기는 상대 좌표 FK만 사용,"m, m/s",,Source/legacy/runtime.py
+간격,가상 거리·접촉 25쌍,D,d.sensordata[gap/hit],기존 보호 및 평가,센서 후보에서는 평가만,"m, N",,Source/legacy/physics.cpp
+간격,근접 보호,B,기존 D 관절과 예측 기하,목표 변경. PPO 이후,"별도 기준 자세에 관측 q,dq만 복원, CAD 거리 25쌍 계산. 공차 검증 필요",m,,Source/legacy/sensor_plant.cpp
+명령,실제 의도와 통신 버퍼,A,요청→램프→p[0]→Actor,내부 기록. 4 ms 전 목표 유지,요청·발행·수신과 만료 기록 분리,s,,Source/legacy/timing.py
+명령,모터에 실제 적용된 시각과 토크,D,"2 ms 가상 서보, raw/applied",물리와 부하 평가,지연은 응답에서 추정. 정확한 토크는 계측 필요,"s, Nm",,Source/legacy/sensor_plant.cpp
+명령,직전 보정 행동,A,raw와 별도 prev,0.1 예측 0.08 rad 제한,무송신 로그에서 보정 전후 분리,rad,,Source/experiment.py
+명령,전진 실속도 되먹임 선택 분기,D,"challenge와 hist[:,83]",기준에서 미사용,센서 모드에서 assert로 차단,m/s,,Source/legacy/simulate.py
+평가,비정상 기울기·기저 하강·속도,D,"gravity, states, base_height",시뮬레이터 종료 판정,물리 보호 장치 성능과 구별,"rad, m",,Source/legacy/simulate.py
+학습,특권 critic 입력,D,과거 120차원 훈련 전용,이번 추론·최적화에서 제외,추후 학습 시 actor와 분리,-,,Source/legacy/runtime.py

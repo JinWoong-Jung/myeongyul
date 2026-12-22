@@ -1,0 +1,380 @@
+{
+  "N2_X": {
+    "role": "M0",
+    "source": "N2_X",
+    "scope": "family",
+    "change": "E-X 원본"
+  },
+  "N2_W": {
+    "role": "M1",
+    "source": "N2_X",
+    "scope": "family",
+    "change": "배선 원본"
+  },
+  "M2": {
+    "role": "M2",
+    "source": "N2_W",
+    "scope": "family",
+    "change": "5A9 original fragment"
+  },
+  "M3": {
+    "role": "M3",
+    "source": "M2",
+    "scope": "family",
+    "change": "0.2 mm geometry model + corrected attachments"
+  },
+  "M4_light": {
+    "role": "M4",
+    "source": "M3",
+    "scope": "family",
+    "change": "light"
+  },
+  "M4_dense": {
+    "role": "M4",
+    "source": "M3",
+    "scope": "family",
+    "change": "dense"
+  },
+  "M4_legLight": {
+    "role": "M4",
+    "source": "M3",
+    "scope": "family",
+    "change": "legLight"
+  },
+  "M4_heavyTop": {
+    "role": "M4",
+    "source": "M3",
+    "scope": "family",
+    "change": "heavyTop"
+  },
+  "M5_pair": {
+    "role": "M5",
+    "source": "M3",
+    "scope": "family",
+    "change": "6C D minus A, after baseline bridge"
+  },
+  "M5_access": {
+    "role": "M5",
+    "source": "M3",
+    "scope": "family",
+    "change": "D plus assumed adapter and fixtures"
+  },
+  "S_allUp": {
+    "role": "sensitivity",
+    "source": "M3",
+    "scope": "screen",
+    "change": "동일 분포 all +3%"
+  },
+  "S_allDown": {
+    "role": "sensitivity",
+    "source": "M3",
+    "scope": "screen",
+    "change": "동일 분포 all -3%"
+  },
+  "S_headUp": {
+    "role": "sensitivity",
+    "source": "M3",
+    "scope": "screen",
+    "change": "동일 분포 head +10g 합계"
+  },
+  "S_headDown": {
+    "role": "sensitivity",
+    "source": "M3",
+    "scope": "screen",
+    "change": "동일 분포 head -10g 합계"
+  },
+  "S_torsoUp": {
+    "role": "sensitivity",
+    "source": "M3",
+    "scope": "screen",
+    "change": "동일 분포 torso +10g 합계"
+  },
+  "S_torsoDown": {
+    "role": "sensitivity",
+    "source": "M3",
+    "scope": "screen",
+    "change": "동일 분포 torso -10g 합계"
+  },
+  "S_hip_yawUp": {
+    "role": "sensitivity",
+    "source": "M3",
+    "scope": "screen",
+    "change": "동일 분포 hip_yaw +10g 합계"
+  },
+  "S_hip_yawDown": {
+    "role": "sensitivity",
+    "source": "M3",
+    "scope": "screen",
+    "change": "동일 분포 hip_yaw -10g 합계"
+  },
+  "S_hip_rollUp": {
+    "role": "sensitivity",
+    "source": "M3",
+    "scope": "screen",
+    "change": "동일 분포 hip_roll +10g 합계"
+  },
+  "S_hip_rollDown": {
+    "role": "sensitivity",
+    "source": "M3",
+    "scope": "screen",
+    "change": "동일 분포 hip_roll -10g 합계"
+  },
+  "S_thighUp": {
+    "role": "sensitivity",
+    "source": "M3",
+    "scope": "screen",
+    "change": "동일 분포 thigh +10g 합계"
+  },
+  "S_thighDown": {
+    "role": "sensitivity",
+    "source": "M3",
+    "scope": "screen",
+    "change": "동일 분포 thigh -10g 합계"
+  },
+  "S_shankUp": {
+    "role": "sensitivity",
+    "source": "M3",
+    "scope": "screen",
+    "change": "동일 분포 shank +10g 합계"
+  },
+  "S_shankDown": {
+    "role": "sensitivity",
+    "source": "M3",
+    "scope": "screen",
+    "change": "동일 분포 shank -10g 합계"
+  },
+  "S_ankleUp": {
+    "role": "sensitivity",
+    "source": "M3",
+    "scope": "screen",
+    "change": "동일 분포 ankle +10g 합계"
+  },
+  "S_ankleDown": {
+    "role": "sensitivity",
+    "source": "M3",
+    "scope": "screen",
+    "change": "동일 분포 ankle -10g 합계"
+  },
+  "S_footUp": {
+    "role": "sensitivity",
+    "source": "M3",
+    "scope": "screen",
+    "change": "동일 분포 foot +10g 합계"
+  },
+  "S_footDown": {
+    "role": "sensitivity",
+    "source": "M3",
+    "scope": "screen",
+    "change": "동일 분포 foot -10g 합계"
+  },
+  "S_thighmass": {
+    "role": "diagnostic",
+    "source": "M3",
+    "scope": "screen",
+    "change": "thigh +5g/side only"
+  },
+  "S_thighinertia": {
+    "role": "diagnostic",
+    "source": "M3",
+    "scope": "screen",
+    "change": "thigh Jc x1.2 only"
+  },
+  "S_thighcom": {
+    "role": "diagnostic",
+    "source": "M3",
+    "scope": "screen",
+    "change": "thigh Z+10mm only"
+  },
+  "S_shankmass": {
+    "role": "diagnostic",
+    "source": "M3",
+    "scope": "screen",
+    "change": "shank +5g/side only"
+  },
+  "S_shankinertia": {
+    "role": "diagnostic",
+    "source": "M3",
+    "scope": "screen",
+    "change": "shank Jc x1.2 only"
+  },
+  "S_shankcom": {
+    "role": "diagnostic",
+    "source": "M3",
+    "scope": "screen",
+    "change": "shank Z+10mm only"
+  },
+  "S_asym5": {
+    "role": "sensitivity",
+    "source": "M3",
+    "scope": "screen",
+    "change": "left thigh shift from right 2.5 g"
+  },
+  "S_asym10": {
+    "role": "sensitivity",
+    "source": "M3",
+    "scope": "screen",
+    "change": "left thigh shift from right 5 g"
+  },
+  "S_asym20": {
+    "role": "sensitivity",
+    "source": "M3",
+    "scope": "screen",
+    "change": "left thigh shift from right 10 g"
+  },
+  "S_asymR10": {
+    "role": "sensitivity",
+    "source": "M3",
+    "scope": "screen",
+    "change": "left thigh shift from right -5 g"
+  },
+  "S_wire": {
+    "role": "sensitivity",
+    "source": "M3",
+    "scope": "screen",
+    "change": "wire 1.25"
+  },
+  "S_garment": {
+    "role": "sensitivity",
+    "source": "M3",
+    "scope": "screen",
+    "change": "garment 1.1"
+  },
+  "S_noCloth": {
+    "role": "sensitivity",
+    "source": "M3",
+    "scope": "screen",
+    "change": "noCloth 0.0"
+  },
+  "S_board": {
+    "role": "sensitivity",
+    "source": "M3",
+    "scope": "screen",
+    "change": "board 1.0826446280991735"
+  },
+  "S_print": {
+    "role": "sensitivity",
+    "source": "M3",
+    "scope": "screen",
+    "change": "print solid CAD"
+  },
+  "S_swap_torso": {
+    "role": "sensitivity",
+    "source": "N2_W",
+    "scope": "screen",
+    "change": "M1 -> M3 replace torso"
+  },
+  "S_swap_upper": {
+    "role": "sensitivity",
+    "source": "N2_W",
+    "scope": "screen",
+    "change": "M1 -> M3 replace upper"
+  },
+  "S_swap_pelvis": {
+    "role": "sensitivity",
+    "source": "N2_W",
+    "scope": "screen",
+    "change": "M1 -> M3 replace pelvis"
+  },
+  "S_swap_legs": {
+    "role": "sensitivity",
+    "source": "N2_W",
+    "scope": "screen",
+    "change": "M1 -> M3 replace legs"
+  },
+  "S_swap_thigh": {
+    "role": "sensitivity",
+    "source": "N2_W",
+    "scope": "screen",
+    "change": "M1 -> M3 replace thigh"
+  },
+  "S_swap_shank": {
+    "role": "sensitivity",
+    "source": "N2_W",
+    "scope": "screen",
+    "change": "M1 -> M3 replace shank"
+  },
+  "S_swap_foot": {
+    "role": "sensitivity",
+    "source": "N2_W",
+    "scope": "screen",
+    "change": "M1 -> M3 replace foot"
+  },
+  "S_swap_hip_yaw": {
+    "role": "sensitivity",
+    "source": "N2_W",
+    "scope": "screen",
+    "change": "M1 -> M3 replace hip_yaw"
+  },
+  "S_swap_ankle": {
+    "role": "sensitivity",
+    "source": "N2_W",
+    "scope": "screen",
+    "change": "M1 -> M3 replace ankle"
+  },
+  "S_swap_hip_roll": {
+    "role": "sensitivity",
+    "source": "N2_W",
+    "scope": "screen",
+    "change": "M1 -> M3 replace hip_roll"
+  },
+  "S_swap_head": {
+    "role": "sensitivity",
+    "source": "N2_W",
+    "scope": "screen",
+    "change": "M1 -> M3 replace head"
+  },
+  "S_swap_arms": {
+    "role": "sensitivity",
+    "source": "N2_W",
+    "scope": "screen",
+    "change": "M1 -> M3 replace arms"
+  },
+  "S_bearing": {
+    "role": "sensitivity",
+    "source": "M3",
+    "scope": "screen",
+    "change": "old pelvic bearing +21.7g, r=18 mm thin ring proxy"
+  },
+  "S_loom5": {
+    "role": "sensitivity",
+    "source": "M3",
+    "scope": "screen",
+    "change": "moving wire +5g total"
+  },
+  "S_loom10": {
+    "role": "sensitivity",
+    "source": "M3",
+    "scope": "screen",
+    "change": "moving wire +10g total"
+  },
+  "S_loom20": {
+    "role": "sensitivity",
+    "source": "M3",
+    "scope": "screen",
+    "change": "moving wire +20g total"
+  },
+  "S_shift2": {
+    "role": "sensitivity",
+    "source": "M3",
+    "scope": "screen",
+    "change": "left thigh shift from right 1 g"
+  },
+  "S_shiftR2": {
+    "role": "sensitivity",
+    "source": "M3",
+    "scope": "screen",
+    "change": "left thigh shift from right -1 g"
+  },
+  "S_shiftR5": {
+    "role": "sensitivity",
+    "source": "M3",
+    "scope": "screen",
+    "change": "left thigh shift from right -2.5 g"
+  },
+  "S_shiftR20": {
+    "role": "sensitivity",
+    "source": "M3",
+    "scope": "screen",
+    "change": "left thigh shift from right -10 g"
+  }
+}

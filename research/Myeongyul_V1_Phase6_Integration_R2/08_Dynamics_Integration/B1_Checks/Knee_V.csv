@@ -1,0 +1,7 @@
+﻿variant,case,std_align_V,min_excluding_failure_V,worst_excl,margin_excl_V,min_all_V,worst_all,margin_all_V
+H0,low,9.529,9.528,turn_left,-0.472,9.421,cycle_align,-0.579
+H0,combined,8.918,8.918,std_align,-1.082,8.747,cycle_align,-1.253
+H1,low,10.151,10.151,std_align,0.151,10.097,cycle_align,0.097
+H1,combined,9.918,9.918,std_align,-0.082,9.842,cycle_align,-0.158
+H2,low,10.203,10.203,std_align,0.203,10.18,cycle_align,0.18
+H2,combined,10.002,10.002,std_align,0.002,9.98,cycle_align,-0.02

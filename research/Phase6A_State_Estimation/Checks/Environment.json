@@ -1,0 +1,10 @@
+{
+  "os": "Windows-11-10.0.26300-SP0",
+  "processor": "Intel64 Family 6 Model 141 Stepping 1, GenuineIntel",
+  "python": "3.12.11 (remotes/origin/a9f201fcf765392df62e8086e2d3467c54e493e2-dirty:a9f201fc, Sep 30 2) [MSC v.1942 64 bit (AMD64)]",
+  "mujoco": "3.14.0",
+  "numpy": "2.2.6",
+  "torch": "2.12.1+cpu",
+  "scipy": "1.13.0",
+  "physical_tx": false
+}

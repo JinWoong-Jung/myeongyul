@@ -1,0 +1,81 @@
+{
+  "actor_resume_max_abs": 0.0,
+  "critic_resume_max_abs": 0.0,
+  "rng_equal": true,
+  "resume_state_max_abs": 0.0,
+  "optimizer_resume_max_abs": 0.0,
+  "mirror_involution": true,
+  "native_model": {
+    "mass_kg": 2.903233268961835,
+    "nq": 22,
+    "nv": 21,
+    "nu": 15,
+    "legacy_policy_present": false
+  },
+  "mirror_joint_axes_match": true,
+  "all_profiles_finite": true,
+  "actual_contact_friction": {
+    "backlash": [
+      1.0
+    ],
+    "bias": [
+      1.0
+    ],
+    "delay": [
+      1.0
+    ],
+    "drop": [
+      1.0
+    ],
+    "friction": [
+      0.65
+    ],
+    "impact": [
+      1.0
+    ],
+    "low_voltage": [
+      1.0
+    ],
+    "mount": [
+      1.0
+    ],
+    "nominal": [
+      1.0
+    ],
+    "weak_drive": [
+      1.0
+    ]
+  },
+  "independent_reset": true,
+  "actor_change_max_abs": 0.007010888308286667,
+  "critic_change_max_abs": 0.008196116425096989,
+  "export_parity_max_abs": 0.0,
+  "tensorboard_steps": [
+    100,
+    200,
+    300,
+    400
+  ],
+  "verified_fingerprint": "4ab9f556967ecbd6392151ad9582ad5cad171bea234183f99ef76c131f845dfe",
+  "cycle_eval": {
+    "path": "verification/m3_e2e_2026-12-21/auxiliary/cycle_eval/summary.json",
+    "passed": 0,
+    "trials": 8,
+    "mode": "cycle"
+  },
+  "nominal_friction_eval": {
+    "path": "verification/m3_e2e_2026-12-21/auxiliary/nominal_friction_eval/summary.json",
+    "trials": 16,
+    "passed": 0
+  },
+  "progress_and_layout_check": {
+    "tqdm_version": "4.67.1",
+    "tty_progress_smoke_transitions": 200,
+    "video_latest_and_best_created": true,
+    "new_layout_resume_transitions": 400,
+    "new_layout_progress_rows": 4,
+    "old_layout_resume_transitions": 105000,
+    "old_layout_progress_rows": 21,
+    "original_preflight_preserved": true
+  }
+}

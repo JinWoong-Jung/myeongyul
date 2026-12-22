@@ -1,0 +1,23 @@
+﻿check,status,observed,evidence
+원본 보존,PASS,375개 SHA-256 일치,evidence/runtime_and_models.json
+모델 재컴파일 및 추론,PASS,"질량 3개, actor 52→13, critic 120",evidence/checkpoint_reload.csv
+both_support_pct,MET,48.6235,data/final_policy_comparison.csv
+impact_30ms_p95_BW,MET,1.3506,data/final_policy_comparison.csv
+knee_sat_pct,MET,0.0035,data/final_policy_comparison.csv
+hip_roll_sat_pct,MET,7.9212,data/final_policy_comparison.csv
+ankle_pitch_sat_pct,MET,3.6259,data/final_policy_comparison.csv
+flight_any_pct,MET,0.0000,data/final_policy_comparison.csv
+phase_deg,MET,180.2234,data/final_policy_comparison.csv
+foot_lift_mm,MET,19.3242,data/final_policy_comparison.csv
+3질량 목표·기하,MET,30/30,data/mass_robustness_summary.csv
+대표 8 STEP 자세,DETECTED,1 additional overlap flags,evidence/STEP_interference.csv
+명목 최소 자세 STEP,SAMPLED_PASS,"3 poses, 27 exact pairs, min 10.289 mm",evidence/STEP_nominal_minima.csv
+기존 순측방 12 N 안전 정지,NOT_MET,0/10,data/disturbance_test_registry.csv
+단단한 접지 중 미끄럼/스트라이드,NOT_MET,"8.49–8.59%, 목표 5%",data/gait_quality_summary.csv
+기타 반복 구동 부하,OPEN,r_hip_pitch 포화 36.64%,data/final_policy_comparison.csv
+small_disturbance,MET,20/20,data/recovery_and_stop_summary.csv
+large_disturbance,NOT_MET,1/20,data/recovery_and_stop_summary.csv
+60·120초 연속 시험,MEASURED,4/4,data/long_duration_evaluation.csv
+동시 하중과 기준 극값,PASS,1885개 동시축 벡터 · 과거 극값 4종,handoff/Part6_4_Input/Concurrent_Design_Load_Vectors.csv
+정책·영상·링크,PASS,"13 reloads, 8 decoded videos, 85 local links",evidence/video_frame_verification.csv
+열·실기 안전·설계 승인,OPEN,동력계·퓨즈·회생·온도·피로·안전 정지 실물 미검증,13_Remaining_Risks_and_Physical_Test_Plan.md

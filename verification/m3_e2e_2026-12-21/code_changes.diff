@@ -1,0 +1,2389 @@
+--- a/README.md
++++ b/README.md
+@@ -1,4 +1,17 @@
+ # 명율이 V1 PPO 리포지토리
++
++## 현행 개발 경로: M3 Scratch PPO
++
++2026-12-21부터 신규 RL 개발은 **`tools/m3_e2e.py`의 독립 M3 학습 환경**을 사용한다. M3 Actor/Critic을 랜덤 초기화하고 100개 환경(8개 스레드), 최대 20초 에피소드, 50 step PPO Rollout, 좌우 대칭 손실, Adaptive LR, 성능 기반 Curriculum으로 연속 학습한다. K210 가중치나 훈련 코드를 읽지 않는다. 센서 추정과 실물 대응 서보 모델은 보존하며 기존 정책의 속도 보정 및 보행 잔차를 사용하지 않는다.
++
++```bash
++conda activate myeongyul
++python -m pip install -r requirements-training.txt
++python -B tools/m3_e2e.py --work "$PWD/myeongyul_runs/m3_e2e_scratch_10m" train --transitions 10000000
++```
++
++자세한 설치·학습·저장·평가·재개 명령 및 검증은 [M3 End-to-End 개발 가이드](docs/M3_E2E.md)를 참고한다. 원본 `research/`는 설계와 과거 연구 보관용이며, 아래의 기존 명령은 동결 정책 및 이전 실험 재현용이다. 새 Actor는 기존 `m3-ppo-eval`이 읽는 52차원 정책과 계약이 다르므로 신규 평가 명령을 사용한다.
++
+ 
+ Windows x64에서 제작된 팀 공유본이다. 원 연구 자료는 보존하면서 macOS Apple Silicon 및 Linux x86-64 CPU 실행도 지원한다. **67cm M3는 `m3-train`으로 신규 학습·K210 이전·M3 재개를 실행하고, `m3-ppo-eval`로 학습된 정책을 평가한다.** 기존 M3 동결 정책은 `m3`, 60cm K210 학습은 `k210-train` 또는 `focus-train`으로 실행한다.
+ 
+--- /dev/null
++++ b/rl/evaluation.py
+@@ -0,0 +1,324 @@
++"""Deterministic seeded evaluation using the same direct M3 control path as training."""
++
++import csv
++import json
++from pathlib import Path
++import shutil
++import subprocess
++import numpy as np
++import torch
++from simulator.m3_env import M3Env
++
++
++def evaluate(target, config, actor, speed, mode, profiles, seeds, out):
++    out = Path(out)
++    out.mkdir(parents=True, exist_ok=False)
++    (out / "traces").mkdir()
++    seconds = 36 if mode == "cycle" else 20
++    results = []
++    for profile in profiles:
++        for seed in seeds:
++            c = dict(config, environments=2, episode_steps=seconds * 50)
++            env = M3Env(target, c, int(seed), evaluation=True)
++            env.set_stage(
++                dict(
++                    speeds=[speed],
++                    profiles=[profile],
++                    cycle_probability=float(mode == "cycle"),
++                )
++            )
++            env.reset()
++            alive = np.ones(2, bool)
++            records = [[], []]
++            for _ in range(c["episode_steps"]):
++                obs, _ = env.observations()
++                with torch.inference_mode():
++                    action = (
++                        actor(
++                            torch.as_tensor(obs, device=next(actor.parameters()).device)
++                        )
++                        .cpu()
++                        .numpy()
++                    )
++                _, _, terminal, timeout, _, info = env.step(action)
++                for i in np.flatnonzero(alive):
++                    records[i].append(
++                        {
++                            k: np.array(info[k][i], copy=True)
++                            for k in (
++                                "pose",
++                                "com",
++                                "tilt",
++                                "speed",
++                                "grf",
++                                "saturation",
++                                "gap",
++                                "hit",
++                                "rom",
++                                "status",
++                                "command",
++                                "terminal",
++                            )
++                        }
++                    )
++                alive &= ~(terminal | timeout)
++                if not alive.any():
++                    break
++            for i, record in enumerate(records):
++                trace = {k: np.stack([r[k] for r in record]) for k in record[0]}
++                name = f"{profile}_{seed}_{i}"
++                np.savez_compressed(out / "traces" / f"{name}.npz", **trace)
++                row = score(trace, speed, mode, seconds, env.mass)
++                results.append(
++                    dict(id=name, seed=int(seed), trial=i, profile=profile, **row)
++                )
++    with (out / "metrics.csv").open("w", newline="") as f:
++        writer = csv.DictWriter(f, fieldnames=list(results[0]))
++        writer.writeheader()
++        writer.writerows(results)
++    summary = dict(
++        speed=speed,
++        mode=mode,
++        passed=sum(r["passed"] for r in results),
++        trials=len(results),
++        rows=results,
++    )
++    (out / "summary.json").write_text(json.dumps(summary, indent=2, allow_nan=False))
++    return summary
++
++
++def score(t, speed, mode, seconds, mass):
++    n = len(t["pose"])
++    complete = n == seconds * 50 and not t["terminal"][-1]
++    start = 150 if n > 155 else 0
++    com = t["com"]
++    xy = com[-1, :2] - com[start, :2]
++    actual = float(-xy[1] / max(0.02, (n - start - 1) * 0.02))
++    lateral = float(np.max(np.abs(com[:, 0])))
++    course = float(np.degrees(np.arctan2(xy[0], -xy[1])))
++    tilt = float(t["tilt"].max())
++    tilt_rms = float(np.sqrt(np.mean(t["tilt"][start:] ** 2)))
++    sat = float(t["saturation"][start:].mean(0).max() * 100)
++    grf = t["grf"].reshape(-1, 2) / (mass * 9.81)
++    peaks = []
++    late = []
++    for side in range(2):
++        active = grf[:, side] >= 0.05
++        edges = np.diff(np.r_[False, active, False].astype(int))
++        events = []
++        for a, b in zip(np.flatnonzero(edges == 1), np.flatnonzero(edges == -1)):
++            if b - a < 20:
++                continue
++            if events and a - events[-1][1] < 20:
++                events[-1] = (events[-1][0], b)
++            else:
++                events.append((a, b))
++        for a, b in events:
++            if not a:
++                continue
++            peak = float(grf[a : min(a + 15, b), side].max())
++            peaks.append(peak)
++            if a >= 1500 and (mode != "cycle" or a % 5000 < 3000):
++                late.append(peak)
++    p95 = float(np.percentile(peaks, 95)) if peaks else None
++    impact = float(np.percentile(late, 95)) if late else None
++    geom = t["gap"].min() >= -0.00005 and t["hit"].max() <= 0.1 and t["rom"].max() <= 2
++    safety = (
++        complete
++        and geom
++        and p95 is not None
++        and p95 <= 1.8
++        and (mode == "cycle" or (impact is not None and impact <= 1.8))
++    )
++    if mode == "std":
++        passed = (
++            safety
++            and lateral <= 0.1
++            and tilt <= 20
++            and tilt_rms <= 12
++            and sat <= 20
++            and abs(course) <= 5
++            and abs(actual - speed) <= 0.02
++            and len(late) >= seconds
++        )
++        stop_max = None
++        segment_speeds = []
++    else:
++        segment_speeds = []
++        stops = []
++        directions = []
++        saturations = []
++        for i in range(4):
++            a = i * 500 + 150
++            b = i * 500 + 299
++            if n > b:
++                d = com[b, :2] - com[a, :2]
++                segment_speeds.append(float(-d[1] / 2.98))
++                directions.append(float(np.degrees(np.arctan2(d[0], -d[1]))))
++                saturations.append(
++                    float(t["saturation"][a : b + 1].mean(0).max() * 100)
++                )
++            if i < 3 and n > i * 500 + 499:
++                stops.append(
++                    float(
++                        np.linalg.norm(com[i * 500 + 499, :2] - com[i * 500 + 400, :2])
++                    )
++                )
++        stop_max = max(stops) if stops else None
++        if segment_speeds:
++            actual = float(np.mean(segment_speeds))
++        passed = (
++            safety
++            and lateral <= 0.1
++            and tilt <= 20
++            and tilt_rms <= 12
++            and len(segment_speeds) == 4
++            and len(stops) == 3
++            and stop_max <= 0.03
++            and all(abs(v - speed) <= 0.02 for v in segment_speeds)
++            and all(abs(v) <= 5 for v in directions)
++            and all(v <= 20 for v in saturations)
++        )
++    return dict(
++        duration=n * 0.02,
++        complete=bool(complete),
++        passed=bool(passed),
++        actual_m_s=actual,
++        max_lateral_m=lateral,
++        course_deg=course,
++        max_tilt_deg=tilt,
++        rms_tilt_deg=tilt_rms,
++        max_saturation_pct=sat,
++        impact_p95_bw=impact,
++        whole_impact_p95_bw=p95,
++        landings=len(late),
++        geometry_ok=bool(geom),
++        stop_max_m=stop_max,
++        segment_speeds=segment_speeds,
++    )
++
++
++def rank(summary):
++    rows = summary["rows"]
++    speed = summary["speed"]
++    cost = np.mean(
++        [
++            abs(r["actual_m_s"] - speed) / 0.02
++            + r["max_lateral_m"] / 0.1
++            + r["max_tilt_deg"] / 20
++            + max(0, 20 - r["duration"])
++            for r in rows
++        ]
++    )
++    return summary["passed"], sum(r["complete"] for r in rows), -float(cost)
++
++
++def video(target, out):
++    """Render native meshes when an offscreen context is available; otherwise rasterize the same model geometry on the CPU."""
++    import mujoco
++    from PIL import Image, ImageDraw, ImageFont
++
++    out = Path(out)
++    rows = json.loads((out / "summary.json").read_text())["rows"][:2]
++    traces = [dict(np.load(out / "traces" / f"{row['id']}.npz")) for row in rows]
++    m = mujoco.MjModel.from_xml_path(str(Path(target) / "Models/M3.xml"))
++    d = mujoco.MjData(m)
++    font = ImageFont.load_default(size=18)
++    renderer = None
++    try:
++        renderer = mujoco.Renderer(m, height=400, width=640)
++    except Exception as exc:
++        print(f"MuJoCo offscreen rendering unavailable: {exc}", flush=True)
++    software = None
++    if renderer is None:
++        from simulator.render import SoftwareRenderer
++
++        software = SoftwareRenderer(m, width=640, height=400)
++        kind = "cpu_mujoco_geometry"
++    else:
++        kind = "mujoco_mesh"
++    width, height = 1280, 480
++    ffmpeg = shutil.which("ffmpeg")
++    if not ffmpeg:
++        raise RuntimeError("FFmpeg is required for evaluation video")
++    encoders = subprocess.check_output([ffmpeg, "-hide_banner", "-encoders"], text=True)
++    encoder = next((x for x in ("libx264", "libopenh264") if x in encoders), None)
++    if encoder is None:
++        raise RuntimeError("FFmpeg requires an H.264 encoder")
++    path = out / "M3_gait.mp4"
++    temp = out / "M3_gait_encoding.mp4"
++    args = [
++        ffmpeg,
++        "-v",
++        "error",
++        "-y",
++        "-f",
++        "rawvideo",
++        "-pix_fmt",
++        "rgb24",
++        "-s",
++        f"{width}x{height}",
++        "-r",
++        "25",
++        "-i",
++        "-",
++        "-an",
++        "-c:v",
++        encoder,
++        "-pix_fmt",
++        "yuv420p",
++        "-threads",
++        "2",
++        str(temp),
++    ]
++    proc = subprocess.Popen(args, stdin=subprocess.PIPE)
++    try:
++        for j in range(0, max(len(z["pose"]) for z in traces), 2):
++            pic = Image.new("RGB", (width, height), "#f4f6f8")
++            for i, z in enumerate(traces):
++                k = min(j, len(z["pose"]) - 1)
++                d.qpos[:] = z["pose"][k]
++                mujoco.mj_forward(m, d)
++                if renderer is None:
++                    panel = software.render(d)
++                else:
++                    camera = mujoco.MjvCamera()
++                    camera.lookat[:] = [0, d.qpos[1], 0.28]
++                    camera.distance = 1.35
++                    camera.azimuth = 90
++                    camera.elevation = -12
++                    option = mujoco.MjvOption()
++                    option.geomgroup[3] = 1
++                    renderer.update_scene(d, camera=camera, scene_option=option)
++                    panel = renderer.render()
++                pic.paste(Image.fromarray(panel), (i * 640, 70))
++            draw = ImageDraw.Draw(pic)
++            draw.rectangle((0, 0, width, 65), fill="#f4f6f8")
++            for i, z in enumerate(traces):
++                k = min(j, len(z["pose"]) - 1)
++                status = "ended" if j >= len(z["pose"]) else "running"
++                draw.text(
++                    (i * 640 + 20, 8),
++                    f"M3 PPO | trial {i+1} | {k*.02:.2f}s | {status}",
++                    font=font,
++                    fill="#142c42",
++                )
++                draw.text(
++                    (i * 640 + 20, 35),
++                    f'v {z["speed"][k]:+.3f} m/s | x {z["com"][k,0]:+.3f} m | tilt {z["tilt"][k]:.1f} deg',
++                    font=font,
++                    fill="#142c42",
++                )
++            proc.stdin.write(pic.convert("RGB").tobytes())
++    finally:
++        proc.stdin.close()
++        rc = proc.wait()
++        if renderer is not None:
++            renderer.close()
++    if rc:
++        raise RuntimeError("FFmpeg failed")
++    temp.replace(path)
++    (out / "video.json").write_text(
++        json.dumps({"type": kind, "file": path.name}, indent=2)
++    )
++    return kind
+--- /dev/null
++++ b/rl/m3_ppo.py
+@@ -0,0 +1,289 @@
++"""Independent PPO actor and critic for M3. No legacy policy imports."""
++
++import math
++import torch
++from torch import nn
++from torch.nn import functional as F
++from simulator.m3_env import (
++    ACTOR_SCALE,
++    CRITIC_SCALE,
++    ACTION_SIZE,
++    MIRROR_ORDER,
++    MIRROR_SIGN,
++)
++
++
++def mlp(inputs, outputs):
++    layers = []
++    for hidden in (512, 256, 128):
++        layers.extend((nn.Linear(inputs, hidden), nn.SiLU()))
++        inputs = hidden
++    layers.append(nn.Linear(inputs, outputs))
++    return nn.Sequential(*layers)
++
++
++class Actor(nn.Module):
++    def __init__(self):
++        super().__init__()
++        self.register_buffer("scale", torch.tensor(ACTOR_SCALE))
++        self.net = mlp(len(ACTOR_SCALE), ACTION_SIZE)
++        self.log_std = nn.Parameter(torch.full((ACTION_SIZE,), math.log(0.20)))
++        with torch.no_grad():
++            self.net[-1].weight.mul_(0.01)
++            self.net[-1].bias.zero_()
++
++    def location(self, obs):
++        return self.net((obs / self.scale).clamp(-10, 10))
++
++    def forward(self, obs):
++        return torch.tanh(self.location(obs))
++
++    def distribution(self, obs):
++        loc = self.location(obs)
++        std = self.log_std.clamp(math.log(0.05), math.log(0.7)).exp()
++        return loc, std.expand_as(loc)
++
++
++class Critic(nn.Module):
++    def __init__(self):
++        super().__init__()
++        self.register_buffer("scale", torch.tensor(CRITIC_SCALE))
++        self.net = mlp(len(CRITIC_SCALE), 1)
++
++    def forward(self, obs):
++        return self.net((obs / self.scale).clamp(-10, 10)).squeeze(-1)
++
++
++def log_prob(loc, std, raw):
++    normal = (
++        -0.5 * ((raw - loc) / std).square() - std.log() - 0.5 * math.log(2 * math.pi)
++    )
++    correction = 2 * (math.log(2) - raw - F.softplus(-2 * raw))
++    return (normal - correction).sum(-1)
++
++
++class PPO:
++    def __init__(self, config, device):
++        self.config = config
++        self.device = torch.device(device)
++        torch.manual_seed(config["seed"])
++        self.actor = Actor().to(self.device)
++        self.critic = Critic().to(self.device)
++        self.optimizer = torch.optim.Adam(
++            [*self.actor.parameters(), *self.critic.parameters()],
++            lr=config["learning_rate"],
++        )
++        self.generator = torch.Generator(device=self.device).manual_seed(
++            config["seed"] + 1
++        )
++        self.order = torch.tensor(MIRROR_ORDER, device=self.device)
++        self.sign = torch.tensor(MIRROR_SIGN, device=self.device)
++        self.joint_order = self.order[9:22] - 9
++        self.joint_sign = self.sign[9:22]
++
++    def tensor(self, x):
++        return torch.as_tensor(x, dtype=torch.float32, device=self.device)
++
++    @torch.no_grad()
++    def sample(self, obs):
++        loc, std = self.actor.distribution(self.tensor(obs))
++        raw = loc + std * torch.randn(
++            loc.shape, device=self.device, generator=self.generator
++        )
++        return torch.tanh(raw).cpu().numpy(), raw, log_prob(loc, std, raw), loc, std
++
++    def rollout(self, env):
++        obs, critic = env.observations()
++        buf = {
++            k: []
++            for k in (
++                "obs",
++                "critic",
++                "raw",
++                "logp",
++                "loc",
++                "std",
++                "value",
++                "next_value",
++                "reward",
++                "terminal",
++                "done",
++            )
++        }
++        returns = []
++        lengths = []
++        falls = 0
++        rewards = {}
++        completed = 0
++        for _ in range(self.config["rollout_steps"]):
++            action, raw, lp, loc, std = self.sample(obs)
++            with torch.no_grad():
++                value = self.critic(self.tensor(critic))
++            next_obs, reward, terminal, timeout, final, info = env.step(action)
++            with torch.no_grad():
++                next_value = self.critic(self.tensor(final[1]))
++            done = terminal | timeout
++            for key, val in zip(
++                buf,
++                (
++                    self.tensor(obs),
++                    self.tensor(critic),
++                    raw,
++                    lp,
++                    loc,
++                    std,
++                    value,
++                    next_value,
++                    self.tensor(reward),
++                    self.tensor(terminal),
++                    self.tensor(done),
++                ),
++            ):
++                buf[key].append(val)
++            obs, critic = next_obs
++            falls += int(terminal.sum())
++            completed += int((timeout & ~terminal).sum())
++            returns.extend(info["returns"][done].tolist())
++            lengths.extend(info["age"][done].tolist())
++            for k, v in info["terms"].items():
++                rewards[k] = rewards.get(k, 0) + float(v.sum())
++        batch = {k: torch.stack(v) for k, v in buf.items()}
++        n = env.n * self.config["rollout_steps"]
++        stats = {
++            "transitions": n,
++            "falls": falls,
++            "completed_episodes": completed,
++            "episode_return": sum(returns) / len(returns) if returns else None,
++            "episode_length_s": 0.02 * sum(lengths) / len(lengths) if lengths else None,
++            "reward_per_transition": float(batch["reward"].mean()),
++            **{f"reward_{k}": v / n for k, v in rewards.items()},
++        }
++        return batch, stats
++
++    def update(self, batch):
++        c = self.config
++        with torch.no_grad():
++            adv = torch.zeros_like(batch["reward"])
++            carry = torch.zeros_like(adv[0])
++            for i in reversed(range(len(adv))):
++                delta = (
++                    batch["reward"][i]
++                    + c["discount"]
++                    * (1 - batch["terminal"][i])
++                    * batch["next_value"][i]
++                    - batch["value"][i]
++                )
++                carry = (
++                    delta
++                    + c["discount"] * c["gae_lambda"] * (1 - batch["done"][i]) * carry
++                )
++                adv[i] = carry
++            target = (adv + batch["value"]).flatten()
++            adv = adv.flatten()
++            adv = (adv - adv.mean()) / (adv.std(unbiased=False) + 1e-8)
++            flat = {k: v.flatten(0, 1) for k, v in batch.items()}
++        sums = []
++        stop = False
++        for _ in range(c["epochs"]):
++            for idx in torch.randperm(
++                len(adv), device=self.device, generator=self.generator
++            ).tensor_split(c["minibatches"]):
++                obs = flat["obs"][idx]
++                loc, std = self.actor.distribution(obs)
++                old_loc, old_std = flat["loc"][idx], flat["std"][idx]
++                kl = (
++                    (
++                        torch.log(std / old_std)
++                        + (old_std.square() + (old_loc - loc).square())
++                        / (2 * std.square())
++                        - 0.5
++                    )
++                    .sum(-1)
++                    .mean()
++                )
++                if kl.detach() > c["target_kl"] * 2 and sums:
++                    stop = True
++                    break
++                raw = flat["raw"][idx]
++                lp = log_prob(loc, std, raw)
++                ratio = (lp - flat["logp"][idx]).clamp(-5, 5).exp()
++                policy = -torch.minimum(
++                    ratio * adv[idx],
++                    ratio.clamp(1 - c["clip"], 1 + c["clip"]) * adv[idx],
++                ).mean()
++                value = self.critic(flat["critic"][idx])
++                value_loss = 0.5 * F.mse_loss(value, target[idx])
++                noise = torch.randn(
++                    loc.shape, device=self.device, generator=self.generator
++                )
++                entropy = -log_prob(loc, std, loc + std * noise).mean()
++                # Soft equivariance: mirror the mean action and compare with the policy on mirrored sensors.
++                # PPO itself uses samples and likelihoods from the actual M3 environment.
++                mirrored = self.actor(obs[:, self.order] * self.sign)
++                expected = torch.tanh(loc)[:, self.joint_order] * self.joint_sign
++                mirror = F.mse_loss(mirrored, expected)
++                loss = (
++                    policy
++                    + c["value_cost"] * value_loss
++                    - c["entropy_cost"] * entropy
++                    + c["mirror_weight"] * mirror
++                )
++                if not torch.isfinite(loss):
++                    raise RuntimeError("Nonfinite PPO loss")
++                self.optimizer.zero_grad(set_to_none=True)
++                loss.backward()
++                torch.nn.utils.clip_grad_norm_(
++                    [*self.actor.parameters(), *self.critic.parameters()],
++                    c["max_grad_norm"],
++                    error_if_nonfinite=True,
++                )
++                self.optimizer.step()
++                sums.append(
++                    [
++                        float(x.detach())
++                        for x in (loss, policy, value_loss, entropy, mirror, kl)
++                    ]
++                )
++            if stop:
++                break
++        if not sums:
++            raise RuntimeError("No optimizer update")
++        with torch.no_grad():
++            loc, std = self.actor.distribution(flat["obs"])
++            old_loc, old_std = flat["loc"], flat["std"]
++            final_kl = float(
++                (
++                    torch.log(std / old_std)
++                    + (old_std.square() + (old_loc - loc).square()) / (2 * std.square())
++                    - 0.5
++                )
++                .sum(-1)
++                .mean()
++            )
++        lr = self.optimizer.param_groups[0]["lr"]
++        if final_kl > 2 * c["target_kl"]:
++            lr = max(c["min_lr"], lr / 1.5)
++        elif final_kl < c["target_kl"] / 2:
++            lr = min(c["max_lr"], lr * 1.5)
++        for group in self.optimizer.param_groups:
++            group["lr"] = lr
++        result = dict(
++            zip(
++                (
++                    "loss",
++                    "policy_loss",
++                    "value_loss",
++                    "entropy",
++                    "mirror_loss",
++                    "kl_minibatch",
++                ),
++                torch.tensor(sums).mean(0).tolist(),
++            )
++        )
++        return dict(
++            result,
++            kl=final_kl,
++            learning_rate=lr,
++            optimizer_steps=len(sums),
++            early_stop=stop,
++        )
+--- /dev/null
++++ b/simulator/m3_env.py
+@@ -0,0 +1,506 @@
++"""M3 vector environment with independent episodes and the published native servo."""
++
++from __future__ import annotations
++
++import importlib
++import hashlib
++import json
++import os
++from pathlib import Path
++import sys
++
++import numpy as np
++
++DT = 0.02
++ACTOR_SIZE = 53
++CRITIC_SIZE = 95
++ACTION_SIZE = 13
++
++# Sensor channels are expressed in the IMU frame (forward, left, up).
++ACTOR_SCALE = np.array(
++    [2] * 3
++    + [1] * 3
++    + [0.4, 0.4, 1]
++    + [0.5] * 13
++    + [5] * 13
++    + [1] * 13
++    + [0.4, 0.4, 1, 1, 0.15],
++    dtype=np.float32,
++)
++CRITIC_SCALE = np.r_[
++    ACTOR_SCALE,
++    [1] * 3,
++    [3] * 3,
++    0.3,
++    [0.5, 3.0, 0.2],
++    [2] * 13,
++    [1] * 13,
++    [1] * 2,
++    [1] * 2,
++    [0.1] * 2,
++].astype(np.float32)
++JOINT_ORDER = np.r_[0, 7:13, 1:7]
++JOINT_SIGN = np.r_[-1.0, np.ones(12)]
++MIRROR_ORDER = np.r_[
++    np.arange(9), 9 + JOINT_ORDER, 22 + JOINT_ORDER, 35 + JOINT_ORDER, np.arange(48, 53)
++]
++MIRROR_SIGN = np.r_[
++    [-1, 1, -1, 1, -1, 1, 1, -1, -1], np.tile(JOINT_SIGN, 3), [1, -1, -1, 1, -1]
++].astype(np.float32)
++
++
++def import_plant(target, threads):
++    os.environ["P4_THREADS"] = str(threads)
++    sys.path.insert(0, str(Path(target) / "Source"))
++    return importlib.import_module("experiment")
++
++
++class OnlineSensors:
++    """Same quantization, latency, bias and noise equations as Phase 6-0 VirtualSensors.
++
++    Per-environment streams are sampled online so episode resets do not reset other robots.
++    """
++
++    def __init__(self, n, base, rng):
++        from sensor_interface import Packet
++        from kinematics import rotvec
++
++        self.Packet, self.rotvec = Packet, rotvec
++        self.rng = rng
++        self.options = {k: np.full(n, v, dtype=float) for k, v in base.items()}
++        self.bias = np.zeros((n, 3))
++        self.ab = self.bias.copy()
++        self.zero = np.zeros((n, 15))
++        self.rot = np.zeros((n, 3, 3))
++        self.old = np.zeros((n, 10, 6))
++        self.held_q = np.zeros((n, 15))
++        self.held_dq = np.zeros((n, 13))
++
++    def reset(self, rows, options):
++        for k, v in self.options.items():
++            v[rows] = [o[k] for o in options]
++        n = len(rows)
++
++        def draw(k, cols):
++            return self.rng.normal(size=(n, cols)) * self.options[k][rows, None]
++
++        self.bias[rows] = np.deg2rad(draw("gyro_bias_dps", 3))
++        self.ab[rows] = draw("acc_bias_ms2", 3)
++        self.zero[rows] = np.deg2rad(draw("zero_deg", 15))
++        self.rot[rows] = self.rotvec(np.deg2rad(draw("mount_deg", 3)))
++        self.old[rows] = 0
++        self.old[rows, :, 5] = 9.81
++
++    def packet(self, tick, eng, rows, last=None):
++        n = len(rows)
++        o = {k: v[rows] for k, v in self.options.items()}
++        ia = (o["imu_ms"] // 2).astype(int)
++        ja = (o["joint_ms"] // 2).astype(int)
++        if np.any((ia < 1) | (ia > 5) | (ja < 1) | (ja > 9)):
++            raise ValueError("Unsupported sensor latency")
++        if last is None:
++            q = np.column_stack(
++                (eng.states[rows][:, 1 + eng.layout.qpos], eng.states[rows, 9:11])
++            )
++            dq = np.zeros((n, 13))
++            raw = self.old[rows].copy()
++        else:
++            q = np.column_stack(
++                (last["q"][rows, 10 - ja], last["qpos"][rows, 10 - ja, 8:10])
++            )
++            dq = last["dq"][rows, 10 - ja]
++            g = eng.layout.sensor
++            a = np.concatenate(
++                [last["sensor"][rows][:, :, g[k]] for k in ("gyro", "accelerometer")], 2
++            )
++            raw = np.concatenate((self.old[rows], a), 1)[
++                np.arange(n)[:, None], 10 - ia[:, None] + np.arange(10)
++            ]
++            self.old[rows] = a
++        w = (
++            raw[:, :, :3] @ self.rot[rows]
++            + self.bias[rows, None]
++            + np.deg2rad(
++                self.rng.normal(size=(n, 10, 3)) * o["gyro_std_dps"][:, None, None]
++            )
++        )
++        acc = (
++            raw[:, :, 3:] @ self.rot[rows]
++            + self.ab[rows, None]
++            + self.rng.normal(size=(n, 10, 3)) * o["acc_std_ms2"][:, None, None]
++        )
++        q = (
++            q
++            + self.zero[rows]
++            + np.deg2rad(
++                self.rng.normal(size=(n, 15)) * o["encoder_noise_deg"][:, None]
++            )
++        )
++        dq = dq + self.rng.normal(size=(n, 13)) * o["velocity_noise_rad_s"][:, None]
++        counts = o["encoder_counts"][:, None]
++        unit = o["velocity_rpm"][:, None] * np.pi / 30
++        q = np.where(
++            counts > 0,
++            np.round(q * counts / (2 * np.pi)) * 2 * np.pi / np.maximum(counts, 1),
++            q,
++        )
++        dq = np.where(unit > 0, np.round(dq / np.maximum(unit, 1e-10)) * unit, dq)
++        lost = (
++            (self.rng.random(n) < o["drop"]) if last is not None else np.zeros(n, bool)
++        )
++        q[lost] = self.held_q[rows[lost]]
++        dq[lost] = self.held_dq[rows[lost]]
++        self.held_q[rows] = q
++        self.held_dq[rows] = dq
++        age = (
++            (o["joint_ms"] + o["clock_offset_ms"]) * 0.001
++            if last is not None
++            else np.zeros(n)
++        )
++        return self.Packet(
++            tick,
++            q,
++            dq,
++            w,
++            acc,
++            lost,
++            self.rng.random(n) < o["contact_flip"],
++            age,
++            ia * 0.002 if last is not None else np.zeros(n),
++        )
++
++
++EST_FIELDS = ("p", "v", "dead", "vi", "var", "gv", "rot", "ref", "prev", "c0", "z0")
++CONTACT_FIELDS = ("prev", "left", "candidates", "h")
++MONITOR_FIELDS = ("streak", "bad", "fault")
++SENSOR_FIELDS = ("options", "bias", "ab", "zero", "rot", "old", "held_q", "held_dq")
++
++
++def replace_rows(obj, fresh, names, rows):
++    for name in names:
++        dst, src = getattr(obj, name), getattr(fresh, name)
++        if isinstance(dst, tuple):
++            for x, y in zip(dst, src):
++                x[rows] = y
++        else:
++            dst[rows] = src
++
++
++class M3Env:
++    def __init__(self, target, config, seed, *, evaluation=False):
++        self.config = config
++        self.n = config["environments"]
++        self.rng = np.random.default_rng(seed)
++        self.evaluation = evaluation
++        self.plant = import_plant(target, config["threads"])
++        from state_estimator import Estimator, Body
++
++        self.Estimator, self.Body = Estimator, Body
++        self.spec = json.loads((Path(target) / "Configs/M3.json").read_text())
++        xml_hash = hashlib.sha256(
++            (Path(target) / "Models/M3.xml").read_bytes()
++        ).hexdigest()
++        if xml_hash != self.spec["xml_sha256"]:
++            raise ValueError("M3 XML and calibrated FK configuration do not match")
++        self.settings = self.plant.settings
++        self.profiles = {
++            **self.settings["profiles"],
++            "low_voltage": {"voltage_scale": 10.5 / 11.024},
++            "weak_drive": {"torque_scale": 0.9, "speed_scale": 0.95},
++        }
++        self.models = []
++        self.friction = sorted({float(self.settings["base"]["mu"]), 0.65})
++        for mu in self.friction:
++            m = self.plant.model("M3")
++            for name in ("floor", "l_sole", "r_sole"):
++                m.geom(name).friction[0] = mu
++            self.models.append(m)
++        self.e = self.plant.SensorEngine(
++            "B", self.models, np.full(self.n, self.friction.index(1.0))
++        )
++        self.mass = self.e.m.body_mass.sum()
++        self.rows = np.arange(self.n)
++        if (self.e.m.nq, self.e.m.nv, self.e.m.nu) != (22, 21, 15) or not np.isclose(
++            self.mass, 2.903233, atol=1e-6
++        ):
++            raise ValueError("Unexpected M3 model contract")
++        self.sensor = OnlineSensors(self.n, self.settings["base"], self.rng)
++        self.est = Estimator(
++            Body(self.spec), ["D2"] * self.n, self.settings["base"]["predict"]
++        )
++        self.age = np.zeros(self.n, int)
++        self.goal = np.zeros(self.n)
++        self.cycle = np.zeros(self.n, bool)
++        self.profile = np.full(self.n, "nominal", dtype="<U24")
++        self.previous = np.zeros((self.n, 13))
++        self.start = np.zeros((self.n, 3))
++        self.returns = np.zeros(self.n)
++        self.last_com = self.start.copy()
++        self.start_yaw = np.zeros(self.n)
++        self.push_sign = np.ones(self.n)
++        self.last_trace = None
++        self.tick = 0
++        self.stage = None
++
++    def set_stage(self, stage):
++        self.stage = stage
++
++    def reset(self, rows=None, *, speeds=None, profiles=None, cycles=None):
++        rows = self.rows if rows is None else np.asarray(rows, dtype=int)
++        if not len(rows):
++            return
++        n = len(rows)
++        stage = self.stage
++        self.goal[rows] = (
++            self.rng.choice(stage["speeds"], n) if speeds is None else speeds
++        )
++        self.profile[rows] = (
++            self.rng.choice(stage["profiles"], n) if profiles is None else profiles
++        )
++        self.cycle[rows] = (
++            self.rng.random(n) < stage["cycle_probability"]
++            if cycles is None
++            else cycles
++        )
++        opts = [
++            dict(self.settings["base"], **self.profiles[p]) for p in self.profile[rows]
++        ]
++        selection = [self.friction.index(float(o["mu"])) for o in opts]
++        jitter = np.deg2rad(self.rng.uniform(-0.65, 0.65, (n, 13)))
++        self.e.reset(rows, selection, jitter)
++        # Retain the verified actuator gains, torque envelope and guard. No gait residual.
++        servo = json.loads((self.plant.I / "Selected.json").read_text())["p"]
++        self.e.par[rows] = [1, 1, 1, 1, 1, 0, 2, 0, 1, 0, 0, 0]
++        self.e.par[rows, :2] = servo[3:5]
++        for i, o in zip(rows, opts):
++            self.e.par[i, 2:4] = o["torque_scale"], o["speed_scale"]
++            self.e.par[i, 5:7] = np.deg2rad(o["play_deg"]), o["command_ms"] / 2
++            self.e.par[i, 8] = o["voltage_scale"]
++        self.sensor.reset(rows, opts)
++        self.push_sign[rows] = self.rng.choice([-1.0, 1.0], n)
++        self.age[rows] = 0
++        self.previous[rows] = 0
++        self.returns[rows] = 0
++        self.start[rows] = self.e.f[rows, 82:85]
++        self.last_com[rows] = self.start[rows]
++        self.start_yaw[rows] = self.root_yaw()[rows]
++        packet = self.sensor.packet(0, self.e, rows)
++        fresh = self.Estimator(
++            self.Body(self.spec), ["D2"] * n, self.settings["base"]["predict"]
++        )
++        state = fresh.update(packet, np.zeros((n, 2)), np.zeros(n))
++        if self.est.tick == -1:
++            if len(rows) != self.n:
++                raise RuntimeError("First reset must cover every environment")
++            self.est = fresh
++            self.state = state
++        else:
++            replace_rows(self.est, fresh, EST_FIELDS, rows)
++            replace_rows(self.est.contacts, fresh.contacts, CONTACT_FIELDS, rows)
++            replace_rows(self.est.monitor, fresh.monitor, MONITOR_FIELDS, rows)
++            for k, v in state.items():
++                self.state[k][rows] = v
++
++    def root_yaw(self):
++        w, x, y, z = self.e.states[:, 4:8].T
++        return np.arctan2(2 * (w * z + x * y), 1 - 2 * (y * y + z * z))
++
++    def command(self):
++        t = self.age * DT
++        local = np.where(self.cycle, t % 10, t)
++        ramp = np.clip(local / 0.96, 0, 1)
++        ramp = ramp * ramp * (3 - 2 * ramp)
++        down = np.clip((local - 6) / 1.35, 0, 1)
++        down = down * down * (3 - 2 * down)
++        return self.goal * ramp * np.where(self.cycle, 1 - down, 1)
++
++    def observations(self):
++        s = self.state
++        command = self.command()
++        yaw = s["yaw"]
++        vel = s["velocity"]
++        actor = np.column_stack(
++            (
++                s["gyro"],
++                s["gravity"],
++                command,
++                np.zeros((self.n, 2)),
++                s["pos"] - self.e.home,
++                s["vel"],
++                self.previous,
++                -vel[:, 1],
++                vel[:, 0],
++                np.sin(yaw),
++                np.cos(yaw),
++                s["x"],
++            )
++        )
++        r = self.e.read()
++        force = self.e.f[:, 93:113].reshape(self.n, 10, 2).mean(1) / (self.mass * 9.81)
++        extras = np.column_stack(
++            (
++                self.e.states[:, 1 + self.e.m.nq :][:, :6],
++                r.base_height,
++                self.e.f[:, 82:85] - self.start,
++                self.e.f[:, 52:65],
++                self.e.f[:, 13:26],
++                force,
++                np.linalg.norm(r.foot_vel[:, :, :2], axis=2),
++                r.foot_pos[:, :, 2],
++            )
++        )
++        critic = np.column_stack((actor, extras))
++        if (
++            actor.shape != (self.n, ACTOR_SIZE)
++            or critic.shape != (self.n, CRITIC_SIZE)
++            or not np.isfinite(critic).all()
++        ):
++            raise RuntimeError("Invalid M3 observation")
++        return actor.astype(np.float32), critic.astype(np.float32)
++
++    def step(self, action, *, auto_reset=True):
++        from simulator.reward import reward_terms
++
++        action = np.asarray(action, float)
++        if action.shape != (self.n, 13) or not np.isfinite(action).all():
++            raise ValueError("Invalid policy action")
++        command = self.command()
++        old = self.previous.copy()
++        s = self.state
++        applied = action * self.config["action_scale_rad"]
++        applied = np.where(
++            (s["status"] == 2)[:, None], old * self.config["action_scale_rad"], applied
++        )
++        applied = np.where((s["status"] == 5)[:, None], 0.0, applied)
++        self.e.par[:, 9] = (
++            self.sensor.options["push_N"]
++            * self.push_sign
++            * ((self.age >= 225) & (self.age < 230))
++        )
++        self.last_trace = self.e.unpack(
++            self.e.advance(np.column_stack((applied, s["pos"], s["vel"])), trace=True)
++        )
++        self.previous = action.copy()
++        self.age += 1
++        self.tick += 1
++        packet = self.sensor.packet(self.tick, self.e, self.rows, self.last_trace)
++        self.state = self.est.update(packet, np.zeros((self.n, 2)), np.zeros(self.n))
++        r = self.e.read()
++        com = self.e.f[:, 82:85].copy()
++        vel = (com - self.last_com) / DT
++        self.last_com = com
++        if not np.isfinite(self.e.states).all():
++            raise RuntimeError("Nonfinite MuJoCo state")
++        tilt = np.degrees(np.arccos(np.clip(-r.gravity[:, 2], -1, 1)))
++        terminal = (
++            (tilt > 30)
++            | (r.base_height < self.plant.db["start"][2] - 0.08)
++            | (np.abs(self.e.states[:, 1 + self.e.m.nq :]).max(1) >= 100)
++            | (self.state["status"] == 5)
++        )
++        timeout = self.age >= self.config["episode_steps"]
++        terms = reward_terms(self, command, vel, r, action, old, terminal)
++        reward = sum(terms.values()).astype(np.float32)
++        self.returns += reward
++        if not np.isfinite(reward).all():
++            raise RuntimeError("Nonfinite reward")
++        done = terminal | timeout
++        # The final observation remains available for timeout bootstrapping and evaluation.
++        final = self.observations()
++        info = dict(
++            terms=terms,
++            age=self.age.copy(),
++            returns=self.returns.copy(),
++            command=command,
++            com=com - self.start,
++            tilt=tilt,
++            speed=-vel[:, 1],
++            pose=self.e.states[:, 1 : 1 + self.e.m.nq].copy(),
++            grf=self.last_trace["grf"].copy(),
++            saturation=self.e.f[:, 13:26].copy(),
++            gap=self.e.f[:, 80].copy(),
++            hit=self.e.f[:, 81].copy(),
++            rom=np.degrees(
++                np.maximum(
++                    self.e.lim[:, 0] - self.last_trace["q"],
++                    self.last_trace["q"] - self.e.lim[:, 1],
++                ).max((1, 2))
++            ),
++            status=self.state["status"].copy(),
++            terminal=terminal.copy(),
++        )
++        if auto_reset and done.any():
++            self.reset(np.flatnonzero(done))
++        return (
++            self.observations() if auto_reset else final,
++            reward,
++            terminal,
++            timeout,
++            final,
++            info,
++        )
++
++    def snapshot(self):
++        import mujoco as mj
++
++        flag = mj.mjtState.mjSTATE_INTEGRATION
++        physics = np.empty((self.n, mj.mj_stateSize(self.e.m, flag)))
++        for i, d in enumerate(self.e.datas):
++            mj.mj_getState(self.models[self.e.select[i]], d, physics[i], flag)
++
++        def fields(obj, names):
++            return {k: getattr(obj, k) for k in names}
++
++        return dict(
++            physics=physics,
++            rng=self.rng.bit_generator.state,
++            tick=self.tick,
++            stage=self.stage,
++            state=self.state,
++            env=fields(
++                self,
++                (
++                    "age",
++                    "goal",
++                    "cycle",
++                    "profile",
++                    "previous",
++                    "start",
++                    "returns",
++                    "last_com",
++                    "start_yaw",
++                    "push_sign",
++                ),
++            ),
++            engine=fields(self.e, ("select", "par", "mem", "states", "sensor", "f")),
++            sensor=fields(self.sensor, SENSOR_FIELDS),
++            est=fields(self.est, EST_FIELDS),
++            contacts=fields(self.est.contacts, CONTACT_FIELDS),
++            monitor=fields(self.est.monitor, MONITOR_FIELDS),
++        )
++
++    def restore(self, saved):
++        import mujoco as mj
++
++        for k, v in saved["env"].items():
++            setattr(self, k, v)
++        for k, v in saved["engine"].items():
++            setattr(self.e, k, v)
++        for i, d in enumerate(self.e.datas):
++            m = self.models[self.e.select[i]]
++            self.e._ms[i] = m._address
++            mj.mj_setState(m, d, saved["physics"][i], mj.mjtState.mjSTATE_INTEGRATION)
++            mj.mj_forward(m, d)
++        for obj, key in (
++            (self.sensor, "sensor"),
++            (self.est, "est"),
++            (self.est.contacts, "contacts"),
++            (self.est.monitor, "monitor"),
++        ):
++            for k, v in saved[key].items():
++                setattr(obj, k, v)
++        self.rng.bit_generator.state = saved["rng"]
++        self.tick = saved["tick"]
++        self.est.tick = self.tick
++        self.stage = saved["stage"]
++        self.state = saved["state"]
+--- /dev/null
++++ b/simulator/render.py
+@@ -0,0 +1,203 @@
++"""CPU triangle renderer for the MuJoCo geoms when macOS has no GL context."""
++
++import numpy as np
++from numba import njit
++from PIL import Image, ImageDraw
++
++
++@njit
++def raster(image, zbuf, points, faces, colors):
++    height, width = zbuf.shape
++    for i in range(len(faces)):
++        a, b, c = points[faces[i, 0]], points[faces[i, 1]], points[faces[i, 2]]
++        den = (b[1] - c[1]) * (a[0] - c[0]) + (c[0] - b[0]) * (a[1] - c[1])
++        if abs(den) < 1e-7:
++            continue
++        xmin = max(0, int(np.floor(min(a[0], b[0], c[0]))))
++        xmax = min(width - 1, int(np.ceil(max(a[0], b[0], c[0]))))
++        ymin = max(0, int(np.floor(min(a[1], b[1], c[1]))))
++        ymax = min(height - 1, int(np.ceil(max(a[1], b[1], c[1]))))
++        for y in range(ymin, ymax + 1):
++            for x in range(xmin, xmax + 1):
++                u = (
++                    (b[1] - c[1]) * (x + 0.5 - c[0]) + (c[0] - b[0]) * (y + 0.5 - c[1])
++                ) / den
++                v = (
++                    (c[1] - a[1]) * (x + 0.5 - c[0]) + (a[0] - c[0]) * (y + 0.5 - c[1])
++                ) / den
++                w = 1 - u - v
++                if min(u, v, w) < -1e-6:
++                    continue
++                z = u * a[2] + v * b[2] + w * c[2]
++                if z < zbuf[y, x]:
++                    zbuf[y, x] = z
++                    for j in range(3):
++                        image[y, x, j] = colors[i, j]
++
++
++def rings(radii, heights, segments=16):
++    angles = np.arange(segments) * 2 * np.pi / segments
++    verts = np.stack(
++        (
++            np.asarray(radii)[:, None] * np.cos(angles),
++            np.asarray(radii)[:, None] * np.sin(angles),
++            np.broadcast_to(np.asarray(heights)[:, None], (len(heights), segments)),
++        ),
++        axis=-1,
++    ).reshape(-1, 3)
++    faces = []
++    for j in range(len(heights) - 1):
++        for k in range(segments):
++            a = j * segments + k
++            b = j * segments + (k + 1) % segments
++            c = a + segments
++            d = b + segments
++            faces.extend(((a, b, c), (b, d, c)))
++    return verts, np.asarray(faces, dtype=np.int32)
++
++
++def primitive(kind, size):
++    import mujoco as mj
++
++    T = mj.mjtGeom
++    kind = int(kind)
++    if kind == T.mjGEOM_BOX:
++        v = (
++            np.array(
++                [
++                    [-1, -1, -1],
++                    [1, -1, -1],
++                    [1, 1, -1],
++                    [-1, 1, -1],
++                    [-1, -1, 1],
++                    [1, -1, 1],
++                    [1, 1, 1],
++                    [-1, 1, 1],
++                ],
++                float,
++            )
++            * size
++        )
++        f = np.array(
++            [
++                [0, 1, 2],
++                [0, 2, 3],
++                [4, 6, 5],
++                [4, 7, 6],
++                [0, 4, 5],
++                [0, 5, 1],
++                [1, 5, 6],
++                [1, 6, 2],
++                [2, 6, 7],
++                [2, 7, 3],
++                [3, 7, 4],
++                [3, 4, 0],
++            ],
++            np.int32,
++        )
++        return v, f
++    if kind == T.mjGEOM_CYLINDER:
++        return rings([0, size[0], size[0], 0], [-size[1], -size[1], size[1], size[1]])
++    theta = np.linspace(-np.pi / 2, np.pi / 2, 13)
++    if kind == T.mjGEOM_CAPSULE:
++        return rings(
++            size[0] * np.cos(theta),
++            size[0] * np.sin(theta) + np.where(theta < 0, -size[1], size[1]),
++        )
++    if kind in (T.mjGEOM_SPHERE, T.mjGEOM_ELLIPSOID):
++        v, f = rings(np.cos(theta), np.sin(theta))
++        return v * (size if kind == T.mjGEOM_ELLIPSOID else size[0]), f
++    return None
++
++
++class SoftwareRenderer:
++    def __init__(self, model, width=640, height=400):
++        import mujoco as mj
++
++        self.m = model
++        self.width = width
++        self.height = height
++        self.geometry = []
++        for i in range(model.ngeom):
++            rgba = model.geom_rgba[i]
++            if model.geom_type[i] == mj.mjtGeom.mjGEOM_PLANE:
++                continue
++            if rgba[3] < 0.05 and model.geom_group[i] != 4:
++                continue
++            color = (
++                np.asarray(rgba[:3]) * 255
++                if rgba[3] >= 0.05
++                else np.array([172, 182, 188])
++            )
++            if model.geom_type[i] == mj.mjtGeom.mjGEOM_MESH:
++                j = model.geom_dataid[i]
++                va = model.mesh_vertadr[j]
++                fa = model.mesh_faceadr[j]
++                v = model.mesh_vert[va : va + model.mesh_vertnum[j]].copy()
++                f = model.mesh_face[fa : fa + model.mesh_facenum[j]].copy()
++                geo = v, f
++            else:
++                geo = primitive(model.geom_type[i], model.geom_size[i])
++            if geo is not None:
++                self.geometry.append((i, *geo, color))
++        self.view = np.array([1.0, 1.35, 0.65])
++        self.view /= np.linalg.norm(self.view)
++        self.right = np.cross([0, 0, 1], self.view)
++        self.right /= np.linalg.norm(self.right)
++        self.up = np.cross(self.view, self.right)
++        self.scale = 470.0
++
++    def project(self, xyz, center):
++        rel = xyz - center
++        return np.column_stack(
++            (
++                self.width / 2 + self.scale * (np.einsum("ij,j->i", rel, self.right)),
++                self.height / 2 - self.scale * (np.einsum("ij,j->i", rel, self.up)),
++                -np.einsum("ij,j->i", rel, self.view),
++            )
++        )
++
++    def render(self, data):
++        center = np.array([0.0, data.qpos[1], 0.30])
++        pic = Image.new("RGB", (self.width, self.height), "#eef1f3")
++        draw = ImageDraw.Draw(pic)
++        for x in np.arange(-1.5, 1.51, 0.15):
++            points = self.project(
++                np.array([[x, center[1] - 2, 0], [x, center[1] + 2, 0]]), center
++            )
++            draw.line(
++                tuple(map(tuple, points[:, :2])),
++                fill="#a1afb5" if abs(x) < 0.001 else "#d7dfe2",
++                width=2 if abs(x) < 0.001 else 1,
++            )
++        for y in np.arange(np.floor(center[1] / 0.15) * 0.15 - 2, center[1] + 2, 0.15):
++            points = self.project(np.array([[-1.5, y, 0], [1.5, y, 0]]), center)
++            draw.line(tuple(map(tuple, points[:, :2])), fill="#d7dfe2")
++        image = np.array(pic)
++        depth = np.full((self.height, self.width), np.inf)
++        for i, verts, faces, color in self.geometry:
++            world = (
++                np.einsum("ij,kj->ik", verts, data.geom_xmat[i].reshape(3, 3))
++                + data.geom_xpos[i]
++            )
++            points = self.project(world, center)
++            normal = np.cross(
++                world[faces[:, 1]] - world[faces[:, 0]],
++                world[faces[:, 2]] - world[faces[:, 0]],
++            )
++            length = np.maximum(np.linalg.norm(normal, axis=1), 1e-9)
++            light = (
++                np.abs(np.einsum("ij,j->i", normal, np.array([0.32, -0.25, 0.91])))
++                / length
++            )
++            colors = np.clip(
++                color[None, :] * (0.53 + 0.47 * light[:, None]), 0, 255
++            ).astype(np.uint8)
++            raster(
++                image,
++                depth,
++                np.ascontiguousarray(points),
++                np.ascontiguousarray(faces),
++                colors,
++            )
++        return image
+--- /dev/null
++++ b/simulator/reward.py
+@@ -0,0 +1,41 @@
++"""M3 reward uses simulator truth only during learning."""
++
++import numpy as np
++
++
++def reward_terms(env, command, velocity, reading, action, previous, terminal):
++    c = env.config["reward"]
++    dt = 0.02
++    f = env.e.f
++    trace = env.last_trace
++    x = f[:, 82] - env.start[:, 0]
++    yaw = env.root_yaw() - env.start_yaw
++    yaw_error = np.arctan2(np.sin(yaw), np.cos(yaw))
++    forward = -velocity[:, 1]
++    moving = command > 0.04
++    load = trace["grf"].mean(1) / (env.mass * 9.81)
++    contacts = load > 0.05
++    swing = (~contacts) & moving[:, None]
++    foot_height = reading.foot_pos[:, :, 2]
++    peak = trace["grf"].max((1, 2)) / (env.mass * 9.81)
++    terms = {
++        "tracking": np.exp(-(((forward - command) / 0.10) ** 2)),
++        "progress": np.where(
++            moving, np.clip(forward / np.maximum(command, 0.05), -1, 1), 0
++        ),
++        "lateral": -np.abs(velocity[:, 0]) / 0.2,
++        "path": -np.minimum(np.abs(x) / 0.10, 3),
++        "heading": -np.minimum(np.abs(yaw_error) / 0.35, 3),
++        "upright": np.clip(-reading.gravity[:, 2], 0, 1),
++        "clearance": -np.mean(
++            np.maximum(0.025 - foot_height, 0) / 0.025 * swing, axis=1
++        ),
++        "slip": -np.mean(trace["slip"].mean(1) * contacts, axis=1),
++        "action_rate": -np.square(action - previous).mean(1),
++        "energy": -f[:, 26:39].sum(1),
++        "saturation": -f[:, 13:26].mean(1),
++        "impact": -np.maximum(peak - 1.8, 0),
++        "collision": -(f[:, 81] > 0.1).astype(float),
++        "termination": -terminal.astype(float),
++    }
++    return {k: v * c[k] * (1 if k == "termination" else dt) for k, v in terms.items()}
+--- /dev/null
++++ b/tools/m3_e2e.py
+@@ -0,0 +1,598 @@
++"""Standalone M3 from-scratch PPO, checkpoint/resume, evaluation and CPU benchmark."""
++
++from __future__ import annotations
++import argparse
++import csv
++import hashlib
++import json
++import os
++from pathlib import Path
++import shutil
++import sys
++import time
++import uuid
++
++try:
++    import resource
++except ImportError:
++    resource = None
++
++ROOT = Path(__file__).resolve().parents[1]
++sys.path.insert(0, str(ROOT))
++import numpy as np
++import torch
++from simulator.m3_env import M3Env, ACTOR_SIZE, CRITIC_SIZE, MIRROR_ORDER, MIRROR_SIGN
++from rl.m3_ppo import PPO
++from rl.evaluation import evaluate, rank, video
++from run import build
++
++SCHEMA = "m3-e2e-1"
++SOURCE = ROOT / "research/Phase6_0_Dynamic_Model_Reconciliation"
++RUNTIME_FILES = (
++    "Models/M3.xml",
++    "Configs/M3.json",
++    "Configs/experiment.json",
++    "Inputs/plant.npz",
++    "Inputs/control.json",
++    "Inputs/H1.json",
++    "Inputs/Selected.json",
++    "Source/common.py",
++    "Source/experiment.py",
++    "Source/sensor_interface.py",
++    "Source/state_estimator.py",
++    "Source/kinematics.py",
++    "Source/contact_estimation.py",
++    "Source/confidence_monitor.py",
++    "Source/locomotion_controller.py",
++    "Source/video_base.py",
++    "Source/videos.py",
++    "Source/build_sensor.cmd",
++    "Source/legacy/runtime.py",
++    "Source/legacy/native.py",
++    "Source/legacy/integrate.py",
++    "Source/legacy/simulate.py",
++    "Source/legacy/timing.py",
++    "Source/legacy/walk324.py",
++    "Source/legacy/sensor_plant.cpp",
++)
++PROFILES = {
++    "nominal",
++    "delay",
++    "bias",
++    "mount",
++    "friction",
++    "backlash",
++    "drop",
++    "low_voltage",
++    "weak_drive",
++    "impact",
++}
++
++
++def prepare(work):
++    work = work.resolve()
++    if work == ROOT or (
++        ROOT in work.parents and not work.is_relative_to(ROOT / "myeongyul_runs")
++    ):
++        raise ValueError(
++            "Use a dedicated work directory under myeongyul_runs or outside the repository"
++        )
++    marker = work / ".m3-e2e-work"
++    target = work / "plant"
++    if not marker.exists():
++        if work.exists() and any(work.iterdir()):
++            raise ValueError("Use a new, empty work directory")
++        work.mkdir(parents=True, exist_ok=True)
++        marker.write_text(str(ROOT))
++    elif marker.read_text() != str(ROOT):
++        raise ValueError("Work directory belongs to a different project")
++    if not target.exists():
++        temp = work / (".copying-" + uuid.uuid4().hex[:8])
++        temp.mkdir()
++        try:
++            for rel in RUNTIME_FILES:
++                path = temp / rel
++                path.parent.mkdir(parents=True, exist_ok=True)
++                shutil.copy2(SOURCE / rel, path)
++            shutil.copytree(SOURCE / "Models/meshes", temp / "Models/meshes")
++            temp.rename(target)
++        finally:
++            if temp.exists():
++                shutil.rmtree(temp)
++    env = dict(
++        os.environ,
++        PYTHONDONTWRITEBYTECODE="1",
++        OMP_NUM_THREADS="1",
++        OPENBLAS_NUM_THREADS="1",
++    )
++    env["PATH"] = str(Path(sys.executable).parent) + os.pathsep + env.get("PATH", "")
++    env["CONDA_PREFIX"] = str(Path(sys.executable).parent.parent)
++    build(target, "m3", env, False)
++    os.environ.update(env)
++    return target
++
++
++def fingerprint(target):
++    files = [target / p for p in RUNTIME_FILES] + sorted(
++        (target / "Models/meshes").rglob("*")
++    )
++    files += [
++        ROOT / "tools/m3_e2e.py",
++        ROOT / "tools/native_build.py",
++        ROOT / "tools/native/CMakeLists.txt",
++        *sorted((ROOT / "rl").glob("*.py")),
++        *sorted((ROOT / "simulator").glob("*.py")),
++    ]
++    rows = [
++        (p.name, hashlib.sha256(p.read_bytes()).hexdigest())
++        for p in files
++        if p.is_file()
++    ]
++    return hashlib.sha256(json.dumps(rows).encode()).hexdigest()
++
++
++def read_config(path):
++    c = json.loads(path.read_text())
++    for k in (
++        "seed",
++        "environments",
++        "threads",
++        "episode_steps",
++        "rollout_steps",
++        "epochs",
++        "minibatches",
++        "evaluation_interval",
++        "checkpoint_interval",
++        "curriculum_patience",
++    ):
++        if type(c[k]) is not int or c[k] < 1:
++            raise ValueError(f"Invalid {k}")
++    if (
++        c["minibatches"] > c["environments"] * c["rollout_steps"]
++        or c["rollout_steps"] > c["episode_steps"]
++    ):
++        raise ValueError("Invalid rollout/minibatch sizes")
++    for k in (
++        "learning_rate",
++        "min_lr",
++        "max_lr",
++        "target_kl",
++        "action_scale_rad",
++        "max_grad_norm",
++    ):
++        if not np.isfinite(c[k]) or c[k] <= 0:
++            raise ValueError(f"Invalid {k}")
++    if (
++        not c["min_lr"] <= c["learning_rate"] <= c["max_lr"]
++        or not 0 < c["curriculum_pass_rate"] <= 1
++        or not 0 < c["discount"] <= 1
++        or not 0 <= c["gae_lambda"] <= 1
++    ):
++        raise ValueError("Invalid PPO or curriculum settings")
++    for k in ("mirror_weight", "entropy_cost", "value_cost", "clip"):
++        if not np.isfinite(c[k]) or c[k] < 0:
++            raise ValueError(f"Invalid {k}")
++    if not c["curriculum"] or not c["evaluation_seeds"]:
++        raise ValueError("Missing curriculum/evaluation seeds")
++    for s in c["curriculum"]:
++        if (
++            not s["speeds"]
++            or not all(0 <= v <= 0.4 for v in s["speeds"])
++            or not s["profiles"]
++            or not set(s["profiles"]) <= PROFILES
++            or not 0 <= s["cycle_probability"] <= 1
++            or s["gate_mode"] not in ("std", "cycle")
++            or not 0 < s["gate_speed"] <= 0.4
++        ):
++            raise ValueError(f"Invalid curriculum {s}")
++    keys = {
++        "tracking",
++        "progress",
++        "lateral",
++        "path",
++        "heading",
++        "upright",
++        "clearance",
++        "slip",
++        "action_rate",
++        "energy",
++        "saturation",
++        "impact",
++        "collision",
++        "termination",
++    }
++    if set(c["reward"]) != keys or any(
++        not np.isfinite(x) or x < 0 for x in c["reward"].values()
++    ):
++        raise ValueError("Invalid reward weights")
++    return c
++
++
++def save(path, payload):
++    temp = path.with_suffix(".tmp")
++    torch.save(payload, temp)
++    temp.replace(path)
++
++
++def export(actor, path):
++    actor.eval()
++    example = torch.zeros(2, ACTOR_SIZE, device=next(actor.parameters()).device)
++    with torch.no_grad():
++        traced = torch.jit.trace(actor, example)
++        torch.testing.assert_close(traced(example), actor(example))
++    temp = path.with_suffix(".tmp")
++    traced.save(str(temp))
++    temp.replace(path)
++
++
++def train(args, target, c):
++    out = args.work / "M3_E2E"
++    latest = out / "latest.pt"
++    step_size = c["environments"] * c["rollout_steps"]
++    if args.transitions % step_size or args.transitions <= 0:
++        raise ValueError(f"--transitions must be a positive multiple of {step_size}")
++    identity = fingerprint(target)
++    learner = PPO(c, args.device)
++    env = M3Env(target, c, c["seed"] + 2)
++    history = []
++    stage = 0
++    streak = 0
++    best = None
++    stage_best = {}
++    last_eval = None
++    if args.resume:
++        saved = torch.load(
++            latest, map_location="cpu", weights_only=False
++        )  # internally generated full state, including NumPy RNG
++        if (
++            saved["schema"] != SCHEMA
++            or saved["config"] != c
++            or saved["fingerprint"] != identity
++        ):
++            raise ValueError(
++                "Resume requires the identical config and implementation fingerprint"
++            )
++        learner.actor.load_state_dict(saved["actor"])
++        learner.critic.load_state_dict(saved["critic"])
++        learner.optimizer.load_state_dict(saved["optimizer"])
++        learner.generator.set_state(saved["generator"])
++        history = saved["history"]
++        stage = saved["stage_index"]
++        streak = saved["stage_streak"]
++        best = saved["best"]
++        stage_best = saved["stage_best"]
++        last_eval = saved["last_eval"]
++        env.restore(saved["environment"])
++    else:
++        if out.exists():
++            raise ValueError("Run already exists; choose another --work or --resume")
++        out.mkdir()
++        env.set_stage(c["curriculum"][0])
++        env.reset()
++        (out / "config.json").write_text(json.dumps(c, indent=2))
++        (out / "contract.json").write_text(
++            json.dumps(
++                {
++                    "model": "M3",
++                    "actor_observations": ACTOR_SIZE,
++                    "critic_observations": CRITIC_SIZE,
++                    "actions": 13,
++                    "initialization": "scratch",
++                    "fingerprint": identity,
++                    "physics_hz": 500,
++                    "policy_hz": 50,
++                    "legacy_actor_required": False,
++                },
++                indent=2,
++            )
++        )
++    start = len(history)
++    if args.transitions <= start * step_size:
++        raise ValueError("Target must exceed saved transitions")
++    log = out / "training.jsonl"
++    log.write_text("".join(json.dumps(r, allow_nan=False) + "\n" for r in history))
++    try:
++        from torch.utils.tensorboard import SummaryWriter
++
++        writer = SummaryWriter(
++            str(out / "tensorboard"),
++            purge_step=start * step_size + 1 if start else None,
++        )
++    except ImportError:
++        writer = None
++        print(
++            "TensorBoard unavailable; scalar history is recorded in training.jsonl",
++            flush=True,
++        )
++
++    def payload():
++        return dict(
++            schema=SCHEMA,
++            config=c,
++            fingerprint=identity,
++            history=history,
++            stage_index=stage,
++            stage_streak=streak,
++            best=best,
++            stage_best=stage_best,
++            last_eval=last_eval,
++            actor=learner.actor.state_dict(),
++            critic=learner.critic.state_dict(),
++            optimizer=learner.optimizer.state_dict(),
++            generator=learner.generator.get_state(),
++            environment=env.snapshot(),
++        )
++
++    try:
++        for i in range(start, args.transitions // step_size):
++            now = time.perf_counter()
++            batch, stats = learner.rollout(env)
++            sim = time.perf_counter() - now
++            tic = time.perf_counter()
++            stats.update(learner.update(batch))
++            ppo = time.perf_counter() - tic
++            update = i + 1
++            total = update * step_size
++            stats.update(
++                update=update,
++                total_transitions=total,
++                stage=c["curriculum"][stage]["name"],
++                simulation_seconds=sim,
++                ppo_seconds=ppo,
++                transitions_per_second=step_size / (sim + ppo),
++            )
++            history.append(stats)
++            with log.open("a") as f:
++                f.write(json.dumps(stats, allow_nan=False) + "\n")
++            print(json.dumps(stats, allow_nan=False), flush=True)
++            if writer:
++                for key, val in stats.items():
++                    if isinstance(val, (float, int)):
++                        writer.add_scalar("train/" + key, val, total)
++            # Save before evaluation so rendering/evaluation failure cannot lose the training state.
++            final = total == args.transitions
++            scheduled = update % c["evaluation_interval"] == 0
++            if update % c["checkpoint_interval"] == 0 or scheduled or final:
++                save(latest, payload())
++            if scheduled or final:
++                eval_root = out / "evaluations" / f"transitions_{total:09d}"
++                if eval_root.exists():
++                    eval_root = eval_root.with_name(
++                        eval_root.name + "_" + uuid.uuid4().hex[:8]
++                    )
++                main = evaluate(
++                    target,
++                    c,
++                    learner.actor,
++                    0.35,
++                    "std",
++                    ["nominal"],
++                    c["evaluation_seeds"],
++                    eval_root / "reference_035",
++                )
++                score = rank(main)
++                last_eval = str(eval_root.relative_to(out))
++                improved = best is None or tuple(best["rank"]) < score
++                if improved:
++                    best = dict(rank=score, transitions=total, evaluation=last_eval)
++                    save(out / "best.pt", payload())
++                    export(learner.actor, out / "best_actor.jit")
++                if scheduled:
++                    s = c["curriculum"][stage]
++                    profiles = (
++                        s["profiles"]
++                        if stage == len(c["curriculum"]) - 1
++                        else ["nominal"]
++                    )
++                    gate = (
++                        main
++                        if s["gate_speed"] == 0.35
++                        and s["gate_mode"] == "std"
++                        and profiles == ["nominal"]
++                        else evaluate(
++                            target,
++                            c,
++                            learner.actor,
++                            s["gate_speed"],
++                            s["gate_mode"],
++                            profiles,
++                            c["evaluation_seeds"],
++                            eval_root / "curriculum_gate",
++                        )
++                    )
++                    rate = gate["passed"] / gate["trials"]
++                    streak = streak + 1 if rate >= c["curriculum_pass_rate"] else 0
++                    gate_rank = rank(gate)
++                    stage_name = s["name"]
++                    if (
++                        stage_name not in stage_best
++                        or tuple(stage_best[stage_name]["rank"]) < gate_rank
++                    ):
++                        stage_best[stage_name] = dict(
++                            rank=gate_rank, transitions=total, evaluation=last_eval
++                        )
++                        save(out / f"best_{stage_name}.pt", payload())
++                        export(learner.actor, out / f"best_{stage_name}_actor.jit")
++                    if writer:
++                        writer.add_scalar(
++                            "evaluation/curriculum_pass_rate", rate, total
++                        )
++                    if streak >= c["curriculum_patience"] and stage + 1 < len(
++                        c["curriculum"]
++                    ):
++                        stage += 1
++                        streak = 0
++                        env.set_stage(c["curriculum"][stage])
++                        print(
++                            f'Curriculum advanced to {c["curriculum"][stage]["name"]}',
++                            flush=True,
++                        )
++                if writer:
++                    writer.add_scalar(
++                        "evaluation/reference_pass_rate",
++                        main["passed"] / main["trials"],
++                        total,
++                    )
++                export(learner.actor, out / "latest_actor.jit")
++                save(latest, payload())
++                (out / "best.json").write_text(
++                    json.dumps(dict(reference=best, curriculum=stage_best), indent=2)
++                )
++                print(
++                    json.dumps(
++                        dict(
++                            evaluation=last_eval,
++                            passed=main["passed"],
++                            trials=main["trials"],
++                            best=best,
++                        )
++                    ),
++                    flush=True,
++                )
++                if final and not args.no_video:
++                    print(
++                        "Video:", video(target, eval_root / "reference_035"), flush=True
++                    )
++                    best_dir = out / best["evaluation"] / "reference_035"
++                    if (
++                        best_dir != eval_root / "reference_035"
++                        and not (best_dir / "M3_gait.mp4").exists()
++                    ):
++                        print("Best policy video:", video(target, best_dir), flush=True)
++    finally:
++        if writer:
++            writer.close()
++
++
++def benchmark(args, target, c):
++    out = args.work / "benchmark.csv"
++    rows = []
++    for n, threads in [
++        tuple(map(int, x.split(":"))) for x in args.combinations.split(",")
++    ]:
++        local = dict(
++            c,
++            environments=n,
++            threads=threads,
++            minibatches=min(c["minibatches"], n * c["rollout_steps"]),
++        )
++        env = M3Env(target, local, c["seed"] + 2)
++        env.set_stage(local["curriculum"][0])
++        env.reset()
++        p = PPO(local, args.device)
++        p.rollout(env)  # warmup
++        for trial in range(args.repeats):
++            tic = time.perf_counter()
++            cpu = time.process_time()
++            batch, _ = p.rollout(env)
++            sim = time.perf_counter() - tic
++            start = time.perf_counter()
++            p.update(batch)
++            opt = time.perf_counter() - start
++            row = dict(
++                environments=n,
++                threads=threads,
++                trial=trial + 1,
++                transitions=n * c["rollout_steps"],
++                simulation_s=sim,
++                ppo_s=opt,
++                transitions_per_s=n * c["rollout_steps"] / (sim + opt),
++                cpu_percent=100 * (time.process_time() - cpu) / (sim + opt),
++                peak_rss_mb=(
++                    resource.getrusage(resource.RUSAGE_SELF).ru_maxrss
++                    / (1024 * 1024 if sys.platform == "darwin" else 1024)
++                    if resource
++                    else None
++                ),
++            )
++            rows.append(row)
++            print(json.dumps(row), flush=True)
++    with out.open("w", newline="") as f:
++        writer = csv.DictWriter(f, fieldnames=list(rows[0]))
++        writer.writeheader()
++        writer.writerows(rows)
++
++
++def main():
++    cli = argparse.ArgumentParser(description=__doc__)
++    cli.add_argument("--work", type=Path, required=True)
++    cli.add_argument("--config", type=Path, default=ROOT / "configs/m3_e2e.json")
++    cli.add_argument("--device", choices=("cpu", "cuda"), default="cpu")
++    sub = cli.add_subparsers(dest="operation", required=True)
++    t = sub.add_parser("train")
++    t.add_argument("--transitions", type=int, required=True)
++    t.add_argument("--resume", action="store_true")
++    t.add_argument("--no-video", action="store_true")
++    e = sub.add_parser("eval")
++    e.add_argument("--actor", type=Path, required=True)
++    e.add_argument("--speed", type=float, choices=(0.2, 0.35, 0.4), default=0.35)
++    e.add_argument("--mode", choices=("std", "cycle"), default="std")
++    e.add_argument("--profiles", default="nominal")
++    e.add_argument("--video", action="store_true")
++    e.add_argument("--output", type=Path)
++    b = sub.add_parser("benchmark")
++    b.add_argument("--combinations", default="8:2,16:4,32:4,64:8,100:8")
++    b.add_argument("--repeats", type=int, default=3)
++    sub.add_parser("inspect")
++    args = cli.parse_args()
++    args.work = args.work.resolve()
++    c = read_config(args.config)
++    torch.set_num_threads(1)
++    if args.device == "cuda" and not torch.cuda.is_available():
++        raise RuntimeError(
++            "CUDA-enabled PyTorch and a compatible NVIDIA GPU are required"
++        )
++    target = prepare(args.work)
++    if args.operation == "train":
++        train(args, target, c)
++    elif args.operation == "benchmark":
++        benchmark(args, target, c)
++    elif args.operation == "eval":
++        profiles = args.profiles.split(",")
++        if not set(profiles) <= PROFILES:
++            raise ValueError("Unsupported profile")
++        actor = torch.jit.load(
++            str(args.actor.resolve()), map_location=args.device
++        ).eval()
++        out = args.output or args.work / f"evaluation_{uuid.uuid4().hex[:8]}"
++        summary = evaluate(
++            target,
++            c,
++            actor,
++            args.speed,
++            args.mode,
++            profiles,
++            c["evaluation_seeds"],
++            out,
++        )
++        print(json.dumps({k: v for k, v in summary.items() if k != "rows"}), flush=True)
++        if args.video:
++            video(target, out)
++    else:
++        env = M3Env(target, c, c["seed"])
++        env.set_stage(c["curriculum"][0])
++        env.reset()
++        actor, critic = env.observations()
++        assert np.array_equal(
++            MIRROR_ORDER[MIRROR_ORDER], np.arange(ACTOR_SIZE)
++        ) and np.all(MIRROR_SIGN[MIRROR_ORDER] * MIRROR_SIGN == 1)
++        print(
++            json.dumps(
++                dict(
++                    model="M3",
++                    mass_kg=env.mass,
++                    nq=env.e.m.nq,
++                    nv=env.e.m.nv,
++                    nu=env.e.m.nu,
++                    actor=list(actor.shape),
++                    critic=list(critic.shape),
++                    legacy_actor=(target / "Inputs/pathB_5000k_actor.pt").exists(),
++                )
++            )
++        )
++        env.step(np.zeros((env.n, 13)))
++        print("Native step and independent observations: OK")
++
++
++if __name__ == "__main__":
++    main()
+--- /dev/null
++++ b/configs/m3_e2e.json
+@@ -0,0 +1,133 @@
++{
++  "seed": 73521,
++  "environments": 100,
++  "threads": 8,
++  "episode_steps": 1000,
++  "rollout_steps": 50,
++  "action_scale_rad": 1.0,
++  "learning_rate": 0.00015,
++  "min_lr": 6e-06,
++  "max_lr": 0.0003,
++  "target_kl": 0.01,
++  "discount": 0.99,
++  "gae_lambda": 0.95,
++  "clip": 0.2,
++  "epochs": 4,
++  "minibatches": 8,
++  "value_cost": 0.5,
++  "entropy_cost": 0.001,
++  "mirror_weight": 0.1,
++  "max_grad_norm": 1.0,
++  "evaluation_interval": 100,
++  "checkpoint_interval": 25,
++  "evaluation_seeds": [
++    61003,
++    61031,
++    61057,
++    62011
++  ],
++  "curriculum_pass_rate": 0.75,
++  "curriculum_patience": 2,
++  "curriculum": [
++    {
++      "name": "walk_020",
++      "speeds": [
++        0.0,
++        0.1,
++        0.2,
++        0.2
++      ],
++      "profiles": [
++        "nominal"
++      ],
++      "cycle_probability": 0.0,
++      "gate_speed": 0.2,
++      "gate_mode": "std"
++    },
++    {
++      "name": "walk_035",
++      "speeds": [
++        0.1,
++        0.2,
++        0.35,
++        0.35
++      ],
++      "profiles": [
++        "nominal"
++      ],
++      "cycle_probability": 0.0,
++      "gate_speed": 0.35,
++      "gate_mode": "std"
++    },
++    {
++      "name": "walk_040",
++      "speeds": [
++        0.2,
++        0.35,
++        0.4
++      ],
++      "profiles": [
++        "nominal"
++      ],
++      "cycle_probability": 0.0,
++      "gate_speed": 0.4,
++      "gate_mode": "std"
++    },
++    {
++      "name": "stop_restart",
++      "speeds": [
++        0.0,
++        0.2,
++        0.35,
++        0.4
++      ],
++      "profiles": [
++        "nominal"
++      ],
++      "cycle_probability": 0.5,
++      "gate_speed": 0.35,
++      "gate_mode": "cycle"
++    },
++    {
++      "name": "robust",
++      "speeds": [
++        0.0,
++        0.1,
++        0.2,
++        0.35,
++        0.4
++      ],
++      "profiles": [
++        "nominal",
++        "delay",
++        "bias",
++        "mount",
++        "friction",
++        "backlash",
++        "drop",
++        "low_voltage",
++        "weak_drive",
++        "impact"
++      ],
++      "cycle_probability": 0.5,
++      "gate_speed": 0.35,
++      "gate_mode": "cycle"
++    }
++  ],
++  "reward": {
++    "tracking": 2.5,
++    "progress": 0.8,
++    "lateral": 0.25,
++    "path": 0.25,
++    "heading": 0.25,
++    "upright": 0.5,
++    "clearance": 0.15,
++    "slip": 0.2,
++    "action_rate": 0.1,
++    "energy": 0.015,
++    "saturation": 0.2,
++    "impact": 0.4,
++    "collision": 0.5,
++    "termination": 2.0
++  }
++}
+--- /dev/null
++++ b/configs/m3_e2e_smoke.json
+@@ -0,0 +1,131 @@
++{
++  "seed": 73521,
++  "environments": 4,
++  "threads": 2,
++  "episode_steps": 100,
++  "rollout_steps": 25,
++  "action_scale_rad": 1.0,
++  "learning_rate": 0.00015,
++  "min_lr": 6e-06,
++  "max_lr": 0.0003,
++  "target_kl": 0.01,
++  "discount": 0.99,
++  "gae_lambda": 0.95,
++  "clip": 0.2,
++  "epochs": 2,
++  "minibatches": 4,
++  "value_cost": 0.5,
++  "entropy_cost": 0.001,
++  "mirror_weight": 0.1,
++  "max_grad_norm": 1.0,
++  "evaluation_interval": 2,
++  "checkpoint_interval": 1,
++  "evaluation_seeds": [
++    61003,
++    61031
++  ],
++  "curriculum_pass_rate": 0.75,
++  "curriculum_patience": 2,
++  "curriculum": [
++    {
++      "name": "walk_020",
++      "speeds": [
++        0.0,
++        0.1,
++        0.2,
++        0.2
++      ],
++      "profiles": [
++        "nominal"
++      ],
++      "cycle_probability": 0.0,
++      "gate_speed": 0.2,
++      "gate_mode": "std"
++    },
++    {
++      "name": "walk_035",
++      "speeds": [
++        0.1,
++        0.2,
++        0.35,
++        0.35
++      ],
++      "profiles": [
++        "nominal"
++      ],
++      "cycle_probability": 0.0,
++      "gate_speed": 0.35,
++      "gate_mode": "std"
++    },
++    {
++      "name": "walk_040",
++      "speeds": [
++        0.2,
++        0.35,
++        0.4
++      ],
++      "profiles": [
++        "nominal"
++      ],
++      "cycle_probability": 0.0,
++      "gate_speed": 0.4,
++      "gate_mode": "std"
++    },
++    {
++      "name": "stop_restart",
++      "speeds": [
++        0.0,
++        0.2,
++        0.35,
++        0.4
++      ],
++      "profiles": [
++        "nominal"
++      ],
++      "cycle_probability": 0.5,
++      "gate_speed": 0.35,
++      "gate_mode": "cycle"
++    },
++    {
++      "name": "robust",
++      "speeds": [
++        0.0,
++        0.1,
++        0.2,
++        0.35,
++        0.4
++      ],
++      "profiles": [
++        "nominal",
++        "delay",
++        "bias",
++        "mount",
++        "friction",
++        "backlash",
++        "drop",
++        "low_voltage",
++        "weak_drive",
++        "impact"
++      ],
++      "cycle_probability": 0.5,
++      "gate_speed": 0.35,
++      "gate_mode": "cycle"
++    }
++  ],
++  "reward": {
++    "tracking": 2.5,
++    "progress": 0.8,
++    "lateral": 0.25,
++    "path": 0.25,
++    "heading": 0.25,
++    "upright": 0.5,
++    "clearance": 0.15,
++    "slip": 0.2,
++    "action_rate": 0.1,
++    "energy": 0.015,
++    "saturation": 0.2,
++    "impact": 0.4,
++    "collision": 0.5,
++    "termination": 2.0
++  }
++}
+--- /dev/null
++++ b/requirements-training.txt
+@@ -0,0 +1,2 @@
++# Optional logging support, shared by macOS and Linux training environments.
++tensorboard==2.22.0
+--- /dev/null
++++ b/docs/M3_E2E.md
+@@ -0,0 +1,112 @@
++# M3 전용 End-to-End PPO 개발 가이드
++
++## 현재 기준과 구조
++
++2026-12-17 I6-R2에서 동결된 2.903233 kg M3 명목 동역학을 사용한다. 기존 하네스가 포함되어 있으며 H2와 ANK-D는 별도 기구 변경 후보다. 이전 K210 학습 결과는 비교 자료로 유지한다. 신규 보행 정책은 랜덤 초기화된 Actor/Critic으로 시작해 같은 Optimizer와 정책을 계속 학습한다. M4/M5는 별도 물리 가정이므로 정책 이름에 사용하지 않는다.
++
++| 경로 | 역할 |
++|---|---|
++| `tools/m3_e2e.py` | 새 학습, 평가, benchmark, resume 진입점 |
++| `simulator/m3_env.py` | 병렬 환경, 센서 지연/노이즈, 독립 에피소드, 모델 입력 계약 |
++| `simulator/reward.py` | M3 기준 Reward |
++| `rl/m3_ppo.py` | Actor, Critic, PPO, GAE, Mirror Loss, KL 기반 Learning Rate |
++| `rl/evaluation.py`, `simulator/render.py` | 독립 평가, 원시 궤적, 영상 |
++| `configs/m3_e2e.json` | 본 학습 구성 |
++| `configs/m3_e2e_smoke.json` | 단기 실행 검증 구성 |
++| `research/Phase6_0_Dynamic_Model_Reconciliation/` | M3 XML/meshes/FK/플랜트 원본 |
++| `research/` 내 이전 연구 및 기존 `tools/run.py` | 과거 실험과 동결 정책 재현 자산 |
++
++기존 연구 자료는 원래 상대경로로 유지한다. 과거 검증 스크립트와 SHA-256 파일이 그 경로를 참조한다. 새 work 디렉터리에는 M3 XML과 필요한 메시, 센서/서보 코드 및 보정 입력만 복사한다. 기존 `pathB_5000k_actor.pt`, `pathB_5000k.pt`, K210 PPO 구현은 복사하거나 읽지 않는다. `control.json`에는 과거 정책 메타데이터와 실제 모터/인덱스 계약이 함께 존재하고, 새 환경은 모터/인덱스 계약만 사용한다. XML 해시, 총질량, nq/nv/nu를 검사한다. 공개된 C++ native servo의 관절 제한, 모터 포락선, 충돌 예측 guard, 기존 2개 어깨 제어는 유지한다. `Selected.json`의 저수준 서보 gain 두 값만 사용한다. 이전 정책에 맞춘 command mapping, gait clock, 위상 잔차 및 F3 외부 경로 보정은 학습 경로에서 사용하지 않는다.
++
++### 관측과 행동 계약
++
++Actor 입력은 53개이고 출력은 13개(tanh, 홈 기준 관절 목표 rad)이다. 전방/좌측/상향 IMU 좌표의 gyro 3, gravity 3, 속도 명령 3, 홈 기준 관절각 13, 관절속도 13, 직전 Actor 행동 13, 추정 전방/횡속도 2, 추정 방향 sin/cos 2, 추정 횡변위 1이다. 현재 명령은 전방 속도이며 나머지 두 명령 채널은 0이다. 센서 추정기는 기존 D2를 활용하되 외부 위상 prior를 0으로 둔다. 실제 로봇용 센서만 Actor에 입력한다. 시뮬레이터 참값은 Critic과 Reward에 제한한다.
++
++Critic 입력은 Actor 53개와 실제 root 속도 6, 높이 1, COM 변위 3, 적용 토크 13, 포화 13, 양발 접촉 하중 2, 발 수평 속력 2, 발 높이 2를 합한 95개다. 각 채널은 물리 단위 기반 고정 스케일로 정규화하고 ±10 범위로 제한한다. 과거 입력 통계나 학습 중 급변하는 분산을 사용하지 않는다. 기존 1000회 실험에서 속도와 센서 조건이 바뀐 시점에 큰 Critic loss가 발생했으므로 이 설계의 안정성을 실제 장기 실험으로 검증한다.
++
++Actor/Critic은 SiLU MLP 512/256/128이고 Actor 표준편차를 학습한다. PPO는 실제 M3 trajectory의 likelihood ratio로 업데이트한다. Mirror Loss는 거울 반전한 관측의 Actor 평균과 원본 평균의 거울 반전 사이 MSE를 추가한다. 관절 13개 좌우 사상, IMU polar/axial 벡터 부호, 방향 및 횡변위의 부호를 M3 기준으로 정의했다. M3의 좌우 질량이 정확히 동일하지 않으므로 강제로 대칭이 되도록 구조를 제한하지 않고 soft loss를 적용한다. 현재 초기 가중치는 0.1이며 검증 후 조정한다.
++
++## 환경 설정
++
++기존 Mac Conda `myeongyul` 환경 Python 3.12 및 MuJoCo 3.14.0 사용. 기존 Mac/Linux requirements는 유지한다. TensorBoard만 공통 추가 파일로 설치한다.
++
++```bash
++cd /Users/jinwoong/myeongyul
++conda activate myeongyul
++python -m pip install -r requirements-training.txt
++python -B tools/m3_e2e.py --work "$PWD/myeongyul_runs/e2e_inspect_new" --config configs/m3_e2e_smoke.json inspect
++```
++
++## 학습
++
++본 설정은 병렬 100개, native OpenMP 8 스레드, 20초 에피소드(1000 policy steps), 50 policy steps per rollout이다. 넘어지거나 최대 에피소드 길이에 달한 각 환경을 개별 reset한다. 시간 제한은 최종 관측의 Critic value로 bootstrap하고 실제 낙상은 terminal 처리한다. 한 PPO update는 정확히 5000 transitions를 수집한다. 10M transitions는 2000 updates다. 종료된 환경의 가짜 패딩 transition은 학습하지 않는다.
++
++```bash
++# 1. 자체 실행 검증, 2회 update
++python -B tools/m3_e2e.py --work "$PWD/myeongyul_runs/e2e_smoke_new" \
++  --config configs/m3_e2e_smoke.json train --transitions 200
++
++# 2. 실험용 Scratch PPO 학습(새 경로)
++python -B tools/m3_e2e.py --work "$PWD/myeongyul_runs/m3_e2e_scratch_10m" \
++  train --transitions 10000000
++
++# 3. 같은 config와 같은 작업 사본에서 누적 목표를 연장하거나 중단 후 이어서 실행
++python -B tools/m3_e2e.py --work "$PWD/myeongyul_runs/m3_e2e_scratch_10m" \
++  train --transitions 20000000 --resume
++```
++
++다른 실험에서는 새 `--work` 경로를 사용한다. resume은 저장된 설정과 코드/모델 fingerprint가 같아야 한다. 현재 플랫폼별 native loader가 fingerprint에 포함되므로 다른 운영체제로 full-state resume하는 동작은 별도 검증이 필요하다. TorchScript Actor는 평가 시 CPU로 로드할 수 있다. 모델/보상/파라미터를 변경할 때는 새 실험으로 관리한다.
++
++### 자동 Curriculum
++
++1. 0.0~0.20 m/s 기본 자세 및 저속 진입
++2. 0.35 m/s 안정 보행
++3. 0.40 m/s 고속 보행
++4. 정지 및 재출발
++5. 센서 및 모터 환경 변화와 외란 대응
++
++하나의 학습에서 100 update(500k transitions)마다 독립 검증을 한다. 현재 단계의 평가 통과율 75% 이상이 연속 2회일 때 다음 단계로 진행한다. 기존 환경은 해당 에피소드를 마친 뒤 새 단계에서 reset한다. 통과하지 못하면 현재 단계에서 계속 학습한다. 마지막 단계는 nominal, delay, bias, mount, friction, backlash, drop, low voltage, weak drive, impact(2 N / 0.1 s) 프로필을 환경별로 샘플링한다. 마찰은 발바닥과 바닥을 동시에 설정한다. 질량/관성 DR은 별도의 물리 모델과 FK 검증이 필요하므로 아직 포함하지 않았다. 임의 회전 및 횡이동 명령 학습은 직진/정지/재출발 정책 검증 후 확장한다.
++
++현재 보상은 속도 추종과 전진, 횡속도 및 횡이탈, 방향, 직립, 발 높이와 미끄럼, 행동 변화, 토크 포화, 기계적 일, 충격, 간섭, 종료를 포함한다. Weight는 최초 실험값이며 수렴을 입증한 설정은 아니다. 고정 시드 독립 평가의 통과율을 기준으로 보상을 검토한다.
++
++## 결과와 평가
++
++`<work>/M3_E2E/` 아래에 저장한다.
++
++- `latest.pt`: 전체 학습 상태, Actor/Critic, Optimizer, 환경과 센서/추정기 상태, RNG 및 history. 25 update마다 atomic 저장한다. 평가 직전/직후와 목표 도달 시에도 저장한다.
++- `latest_actor.jit`: 평가 시점과 최종 update의 추론 정책.
++- `best.pt`, `best_actor.jit`, `best.json`: 동일 0.35 m/s 직진 평가 기준으로 가장 높은 점수의 정책. 통과율, 완주 수, 보행 오차 순서로 선별한다. 성공하지 못했을 경우에도 관측한 후보 중 최선의 정책을 보존한다.
++- `best_<단계>.pt`, `best_<단계>_actor.jit`: 각 Curriculum 단계의 기준 평가 최고 후보.
++- `training.jsonl`, `tensorboard/`: Reward 항별 기여도, KL, Mirror Loss, LR, 처리량, 에피소드 종료와 길이.
++- `config.json`, `contract.json`: 설정과 구현 계약/Fingerprint.
++- `evaluations/transitions_<누적수>/`: 0.35 reference/현재 stage gate의 `metrics.csv`, `summary.json`, `traces/` 및 학습 종료 시 영상. 3D offscreen context 사용이 불가능한 macOS에서는 MuJoCo 모델의 실제 메시와 기하 프록시 및 충돌 메시를 CPU에서 그린다. `video.json`에 렌더 방식 기록.
++
++```bash
++tensorboard --logdir "$PWD/myeongyul_runs/m3_e2e_scratch_10m/M3_E2E/tensorboard"
++# 브라우저에서 http://localhost:6006
++
++# 독립된 0.35 m/s 평가 및 영상
++python -B tools/m3_e2e.py --work "$PWD/myeongyul_runs/m3_e2e_eval_035" eval \
++  --actor "$PWD/myeongyul_runs/m3_e2e_scratch_10m/M3_E2E/best_actor.jit" \
++  --speed 0.35 --video
++
++# 36초 및 외란 조건 검증
++python -B tools/m3_e2e.py --work "$PWD/myeongyul_runs/m3_e2e_eval_robust" eval \
++  --actor "$PWD/myeongyul_runs/m3_e2e_scratch_10m/M3_E2E/best_robust_actor.jit" \
++  --speed 0.35 --mode cycle --profiles nominal,delay,bias,mount,friction,backlash,drop,low_voltage,weak_drive,impact --video
++```
++
++평가 기준은 기계팀의 20초 직진/36초 주기 기준(±0.02 m/s, 횡이탈 0.10 m, 최대 기울기 20°, 평균 기울기 RMS 12°, 모터 포화 20%, 착지 피크 P95 1.8 BW, 기구 간섭 기준)을 바탕으로 한다. 정지/재출발은 3개 정지 구간 이동량 ≤30 mm, 각 진행 구간 속도/방향/포화 기준을 추가한다. 신규 모델은 gait phase 입력이 없으므로 시드별 두 독립 시작 자세를 평가한다. 기계팀 과거 평가의 두 초기 위상과 완전히 동일한 시험은 아니며 독립 비교를 위한 기준이다.
++
++## Linux 서버
++
++`environment-linux-x86_64.yml`과 `requirements-linux-x86_64-cpu.txt`로 CPU 설치/검증 가능하다. CUDA는 서버 `nvidia-smi` 및 드라이버를 확인한 후 호환 CUDA PyTorch wheel을 설치한다. CPU 고정 PyTorch 요구 사항은 CUDA 설치에 사용하지 않는다. 나머지 MuJoCo, NumPy, SciPy 등 버전을 유지하고 `requirements-training.txt`를 추가한다. 명령에 `--device cuda` 옵션을 `train` 앞에 넣으면 PPO 네트워크 및 optimizer를 GPU에서 실행한다. 물리/센서 계산은 계속 CPU에서 이루어진다. CUDA와 Linux 실제 실행은 로컬 Mac에서 검증할 수 없었다. 서버 하드웨어에 맞춰 CPU 병렬 수 및 GPU 처리량 benchmark 후 학습을 시작한다.
++
++```bash
++python -B tools/m3_e2e.py --work "$PWD/myeongyul_runs/e2e_server_bench" --device cuda \
++  benchmark --combinations 32:4,64:8,100:8,128:16 --repeats 3
++```
++
++## 검증 결과
++
++[로컬 실행 검증과 CPU 처리량](../verification/m3_e2e_2026-12-21/README.md)을 참고한다. 현재는 구현과 짧은 실행이 검증된 상태다. 장기 학습 및 실물 적용 성능은 독립 실험으로 확인한다.

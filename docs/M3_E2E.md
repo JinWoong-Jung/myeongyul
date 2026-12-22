@@ -1,0 +1,166 @@
+# M3 전용 End-to-End PPO 개발 가이드
+
+## 현재 기준과 구조
+
+2026-12-17 I6-R2에서 동결된 2.903233 kg M3 명목 동역학을 사용한다. 기존 하네스가 포함되어 있으며 H2와 ANK-D는 별도 기구 변경 후보다. 이전 K210 학습 결과는 비교 자료로 유지한다. 신규 보행 정책은 랜덤 초기화된 Actor/Critic으로 시작해 같은 Optimizer와 정책을 계속 학습한다. M4/M5는 별도 물리 가정이므로 정책 이름에 사용하지 않는다.
+
+| 경로 | 역할 |
+|---|---|
+| `tools/m3_e2e.py` | 새 학습, 평가, benchmark, resume 진입점 |
+| `simulator/m3_env.py` | 병렬 환경, 센서 지연/노이즈, 독립 에피소드, 모델 입력 계약 |
+| `simulator/reward.py` | M3 기준 Reward |
+| `rl/m3_ppo.py` | Actor, Critic, PPO, GAE, Mirror Loss, KL 기반 Learning Rate |
+| `rl/evaluation.py`, `simulator/render.py` | 독립 평가, 원시 궤적, 영상 |
+| `configs/m3_e2e_v2.json` | 현재 본 학습 구성 |
+| `configs/m3_e2e.json` | 이전 v1 실험 재현 설정 |
+| `configs/m3_e2e_v2_smoke.json` | 현재 단기 실행 검증 구성 |
+| `research/Phase6_0_Dynamic_Model_Reconciliation/` | M3 XML/meshes/FK/플랜트 원본 |
+| `research/` 내 이전 연구 및 기존 `tools/run.py` | 과거 실험과 동결 정책 재현 자산 |
+
+기존 연구 자료는 원래 상대경로로 유지한다. 과거 검증 스크립트와 SHA-256 파일이 그 경로를 참조한다. 새 work 디렉터리에는 M3 XML과 필요한 메시, 센서/서보 코드 및 보정 입력만 복사한다. 기존 `pathB_5000k_actor.pt`, `pathB_5000k.pt`, K210 PPO 구현은 복사하거나 읽지 않는다. `control.json`에는 과거 정책 메타데이터와 실제 모터/인덱스 계약이 함께 존재하고, 새 환경은 모터/인덱스 계약만 사용한다. XML 해시, 총질량, nq/nv/nu를 검사한다. 공개된 C++ native servo의 관절 제한, 모터 포락선, 충돌 예측 guard, 기존 2개 어깨 제어는 유지한다. `Selected.json`의 저수준 서보 gain 두 값만 사용한다. 이전 정책에 맞춘 command mapping, gait clock, 위상 잔차 및 F3 외부 경로 보정은 학습 경로에서 사용하지 않는다.
+
+### 관측과 행동 계약
+
+Actor 입력은 53개이고 출력은 13개(tanh, 정규화 관절 행동)이다. v2에서는 홈 기준 목표 관절각을 `action_scale_rad`의 관절별 대칭 스케일로 계산한다. 기존 v1은 모든 축이 1 rad 범위였고, v2는 허리 0.25 rad 및 좌우 hip yaw/roll/pitch·knee·ankle pitch/roll 각각 0.45/0.50/0.85/0.65/0.45/0.35 rad를 사용한다. M3 기준 보행의 실제 관절 변위와 모터 포화 결과를 참고했고 물리적 관절 제한과 guard는 유지한다. 전방/좌측/상향 IMU 좌표의 gyro 3, gravity 3, 속도 명령 3, 홈 기준 관절각 13, 관절속도 13, 직전 Actor 행동 13, 추정 전방/횡속도 2, 추정 방향 sin/cos 2, 추정 횡변위 1이다. 현재 명령은 전방 속도이며 나머지 두 명령 채널은 0이다. 센서 추정기는 기존 D2를 활용하되 외부 위상 prior를 0으로 둔다. 실제 로봇용 센서만 Actor에 입력한다. 시뮬레이터 참값은 Critic과 Reward에 제한한다.
+
+Critic 입력은 Actor 53개와 실제 root 속도 6, 높이 1, COM 변위 3, 적용 토크 13, 포화 13, 양발 접촉 하중 2, 발 수평 속력 2, 발 높이 2를 합한 95개다. 각 채널은 물리 단위 기반 고정 스케일로 정규화하고 ±10 범위로 제한한다. 과거 입력 통계나 학습 중 급변하는 분산을 사용하지 않는다. 기존 1000회 실험에서 속도와 센서 조건이 바뀐 시점에 큰 Critic loss가 발생했으므로 이 설계의 안정성을 실제 장기 실험으로 검증한다.
+
+Actor/Critic은 SiLU MLP 512/256/128이고 Actor 표준편차를 학습한다. PPO는 실제 M3 trajectory의 likelihood ratio로 업데이트한다. Mirror Loss는 거울 반전한 관측의 Actor 평균과 원본 평균의 거울 반전 사이 MSE를 추가한다. 관절 13개 좌우 사상, IMU polar/axial 벡터 부호, 방향 및 횡변위의 부호를 M3 기준으로 정의했다. M3의 좌우 질량이 정확히 동일하지 않으므로 강제로 대칭이 되도록 구조를 제한하지 않고 soft loss를 적용한다. 현재 초기 가중치는 0.1이며 검증 후 조정한다.
+
+## 환경 설정
+
+기존 Mac Conda `myeongyul` 환경 Python 3.12 및 MuJoCo 3.14.0 사용. 기존 Mac/Linux requirements는 유지한다. TensorBoard와 tqdm을 공통 추가 파일로 설치한다.
+
+```bash
+cd /Users/jinwoong/myeongyul
+conda activate myeongyul
+python -m pip install -r requirements-training.txt
+python -B tools/m3_e2e.py --work "$PWD/myeongyul_runs/e2e_inspect_new" --config configs/m3_e2e_v2_smoke.json inspect
+```
+
+## 학습
+
+본 설정은 병렬 100개, native OpenMP 8 스레드, 20초 에피소드(1000 policy steps), 50 policy steps per rollout이다. 넘어지거나 최대 에피소드 길이에 달한 각 환경을 개별 reset한다. 시간 제한은 최종 관측의 Critic value로 bootstrap하고 실제 낙상은 terminal 처리한다. 한 PPO update는 정확히 5000 transitions를 수집한다. 10M transitions는 2000 updates다. 종료된 환경의 가짜 패딩 transition은 학습하지 않는다.
+
+```bash
+# 1. 자체 실행 검증, 2회 update
+python -B tools/m3_e2e.py --work "$PWD/myeongyul_runs/e2e_v2_smoke_new" \
+  --config configs/m3_e2e_v2_smoke.json train --transitions 200
+
+# 2. 현재 v2 Scratch PPO 초기 성능 검증(새 경로, 1M transitions)
+python -B tools/m3_e2e.py --work "$PWD/myeongyul_runs/m3_e2e_v2_scratch_1m" \
+  --config configs/m3_e2e_v2.json train --transitions 1000000
+
+# 3. 0.20 m/s 평가 통과 및 안정적인 보행 진전을 확인한 뒤 같은 학습을 연장
+python -B tools/m3_e2e.py --work "$PWD/myeongyul_runs/m3_e2e_v2_scratch_1m" \
+  --config configs/m3_e2e_v2.json train --transitions 10000000 --resume
+```
+
+다른 실험에서는 새 `--work` 경로를 사용한다. 기존 v1 10M 실행은 원본 결과로 보존한다. Reward 및 행동 스케일이 변경되었으므로 v1 체크포인트를 v2 학습에서 재개하지 않는다. resume은 동일 config/fingerprint와 work 디렉터리에서 지원한다. 기존 v1 Actor는 기존 실험의 `config.json` 또는 `configs/m3_e2e.json`으로 독립 평가할 수 있다. `eval` 명령은 `--config`를 생략하면 Actor의 상위 실험 디렉터리에서 `config.json`을 찾는다. 별도 경로에 복사한 정책은 `--config`를 지정한다. 플랫폼별 native loader가 fingerprint에 포함되므로 다른 운영체제로 full-state resume하는 동작은 별도 검증이 필요하다.
+
+### 자동 Curriculum
+
+1. 0.20 m/s 고정 보행 (100개 환경 전부)
+2. 0.20/0.35 m/s 안정 보행 (25/75% 비중)
+3. 0.20/0.35/0.40 m/s 보행 (25/25/50% 비중)
+4. 정지 및 재출발
+5. 센서 및 모터 환경 변화와 외란 대응
+
+v1의 에피소드마다 목표를 다시 추첨하던 구조는 실패한 고속 환경을 저속/정지 환경으로 바꾸게 되어 실제 transition 비중이 크게 치우쳤다. v2는 단계마다 환경별 고정 목표/프로필/주기 명령 슬롯을 배정한다. 각 환경이 실패하여 reset해도 해당 슬롯의 목표를 계속 사용하므로 목표별 transition 비중을 유지한다. 단계 변경 시 기존 에피소드는 끝까지 수행한 후 새 슬롯에 합류한다. 초기 단계에서는 정지 명령을 넣지 않고 0.20 m/s 고정 보행을 확보한다. 50 update(250k transitions)마다 gate 평가를 하고, 현재 단계의 통과율이 75% 이상 연속 2회일 때 다음 단계로 넘어간다. 통과하지 못하면 같은 단계에 머무른다. 정상 학습 종료 시에도 해당 단계 gate를 평가한다. 마지막 단계에서는 nominal, delay, bias, mount, friction, backlash, drop, low voltage, weak drive, impact(2 N / 0.1 s) 프로필을 균형 배정한다. 마찰은 발바닥과 바닥을 동시에 설정한다. 질량/관성 DR, 임의 회전 및 횡이동 명령 학습은 후속 검증 대상이다.
+
+### v2 Reward 개선
+
+속도와 전진 보상은 0.075 m/s tracking 폭, 0.1초 수준의 속도 평활화, 명령 대비 진행 비율, 자세 안정성 및 최근 교대 착지 활동을 반영한다. 걷기 명령에서 제자리에 있을 때는 tracking/progress 보상이 없고 stall 비용을 받는다. 명시적인 정지와 정지·재출발의 정지 구간에서는 정지 속도 보상을 적용한다. 자세가 크게 기울거나 terminal이면 앞으로 넘어지면서 얻은 속도에는 전진 보상을 지급하지 않는다. 저수준 관절 제어는 기존 M3 네이티브 모터 모델을 사용하며, Actor는 새로 학습한다.
+
+한 발이 지면에서 떨어져 다른 발로 지지하는 짧은 구간과 실제 교대 착지에 별도 보상을 주고, 장시간 한 발로 정지하거나 두 발이 모두 뜨는 동작을 억제한다. 자세/높이 오차, 최대 축 및 평균 포화, 행동 변화, 접촉 충격, 전력, 간섭 및 실패 비용을 적용한다. 고정 gait phase나 기존 정책을 사용하지 않는다. 최초 개선안의 500k 실행에서 앞으로 기울며 넘어지는 동작이 관측되었으므로 자세 및 디딤 기반 보상으로 보완했다. 구체적인 검증 수치와 한계는 [v2 검증 보고서](../verification/m3_e2e_v2_2026-12-21/README.md)를 참고한다. 성공한 학습 가중치는 아직 검증되지 않았으므로 우선 1M 실행을 권장한다.
+
+### v3/v4 Reward 및 전체 속도 gate
+
+- v3(`configs/m3_e2e_v3.json`): v2 정책이 종종걸음(양발 지지 약 1%, 무릎 포화 50% 이상, 충격 2.6 BW)으로 수렴한 문제를 보완함. tracking 폭 0.05, 착지 보상 목표 swing 0.35 s, 충격 기준 1.5 BW, 최대 포화 관절 중심의 포화 벌점, saturation 3.0, impact 10.0, single_support 0.6.
+- v4(`configs/m3_e2e_v4.json`): v3에 명령 초과 속도 벌점을 추가하려 했으나 **구현 버그로 실제로는 작동하지 않음**(`progress`가 이미 1로 clip된 값이라 초과분이 항상 0, PROGRESS.md 참고). 그래서 실질적인 reward는 v3와 같고, 달라진 점은 curriculum에 중간 속도(0.25, 0.30)를 넣은 것. `gate_all_speeds`로 단계의 모든 보행 속도를 통과해야 진급함.
+- v5(`configs/m3_e2e_v5.json`): 과속 벌점을 수정함(절대 초과속도 0.10 m/s에서 quality 0). 착지 보상은 보폭 기준(`clip(보폭/(명령/gait_cadence_hz),0,1)^2`)이라 짧은 보폭과 높은 cadence를 억제함. 평가 CSV에 cadence, 보폭, 걸음시간 CV, 좌우 비대칭을 기록함.
+- v6(`configs/m3_e2e_v6.json`): 속도를 걸음 주기 단위(EMA τ 0.6 s)로 판정함. 착지 활동 보상은 목표 cadence 주기까지 유지되고, 목표보다 잦은 착지에는 `cadence` 비용을 줌. curriculum은 walk_040을 포함하고, `gate_speeds`로 0.25~0.40만 통과 판정에 씀(0.20은 학습만 함). 1초 평균 좌우 다리 관절각 차이에 `symmetry` 벌점을 주고 mirror loss 가중치는 0.5. scratch 학습을 권장함. 대칭 확인은 `tools/posture_symmetry.py`, 걸음 지표는 `tools/gait_metrics.py`.
+- v7(`configs/m3_e2e_v7.json`): v6에서 착지 보상을 v3/v4의 swing 시간 기준으로 되돌림. `reward_options`로 속도 판정을 0.1 s 평활(`speed_judge: smoothed`)로 되돌리고, 과속 벌점은 명령 ramp 이후에만 적용(`overshoot_after_ramp: true`). v6의 EMA 판정은 scratch에서 걷기 발견을 막는다는 것이 ablation으로 확인됨(PROGRESS.md).
+- v8(`configs/m3_e2e_v8.json`): v7에 `stance` 벌점을 추가함(좌우 발 간격 8 cm 미만, 자기충돌 간격 4 mm 미만). path/heading 벌점 상한은 3에서 10으로 올려 큰 이탈에도 gradient를 유지함.
+- v9(`configs/m3_e2e_v9.json`): 항목 목록은 v8과 같고 목표값만 바꿈. cadence 목표를 명령 속도에 따라 보간(`gait_cadence_points`, 목표 ±15% 밖은 빠르거나 느려도 비용). swing 기준은 목표 주기의 60%, stance 기준 9.5 cm, balance에 IMU roll 각속도 포함. lateral/path/heading 가중치는 1.0.
+- v9b/v9c/v9d: v9 reward의 config 변형. v9d(포화 가중치 8, cadence 목표 [[0.2,3.5],[0.35,4.0],[0.4,4.5]], 점진 curriculum walk_025/walk_030)가 처음으로 0.25~0.35를 통과함.
+- v10(`configs/m3_e2e_v10.json`, 현재 본 학습 구성): 항목 수는 그대로이고, `stance`에 발끝 각도(|hip yaw| > 4°)와 지지 무릎 굽힘(> 40°)을 포함함. 발 간격 기준 10 cm. `clearance` 기준 4 cm, 가중치 0.5.
+- `train --stage <name>`: 새 run을 지정한 curriculum 단계부터 시작함(주로 `--init`과 함께 사용).
+- `train --init <checkpoint.pt>`: 다른 run의 actor/critic 가중치로 새 run을 시작함(schema와 action scale이 같아야 함). 코드나 reward 변경으로 resume이 불가능할 때 사용함.
+- 진행 기록과 수치는 [PROGRESS.md](PROGRESS.md)를 참고.
+
+## 학습 진행 확인
+
+일반 터미널에서는 tqdm 진행 바를 기본 표시한다. 누적 transition, 진행률, 경과시간, 예상 남은 시간, 처리량을 보여준다. `S`는 현재 Curriculum 단계/전체 단계, `R`은 최근 최대 20개 PPO update의 평균 transition 보상, `E`는 이번 update에서 종료된 에피소드의 평균 길이(초), `F`는 이번 update에서 실패 종료된 에피소드 수, `G`는 현재 Curriculum gate 평가 통과 횟수다. 아직 평가하지 않았거나 새 단계 진입 직후인 경우 `G--`이고 종료된 에피소드가 없으면 `E--`이다. 50 update마다 평가 결과와 단계 변경 메시지를 출력한다. 출력이 터미널이 아닌 경우(예: 로그 리다이렉션)에는 첫 update, 체크포인트 저장 시점과 마지막 update에 짧은 한 줄을 기록한다. `train --verbose`를 추가하면 기존처럼 모든 JSON 지표를 출력한다.
+
+## 결과와 평가
+
+새 실험의 구조는 다음과 같다. `.plant/`는 자동으로 생성하는 숨김 M3 작업 사본과 네이티브 빌드 파일이다.
+
+```text
+<work>/
+├── .plant/
+└── M3_E2E/
+    ├── summary.json                 # 최신 저장 시점의 진행 상태
+    ├── config.json
+    ├── contract.json
+    ├── checkpoints/
+    │   ├── latest.pt
+    │   ├── best.pt
+    │   ├── latest_actor.jit
+    │   ├── best_actor.jit
+    │   ├── best.json
+    │   └── curriculum/              # 단계별 최고 정책
+    ├── logs/
+    │   ├── progress.csv             # 핵심 지표만 읽기 쉽게
+    │   ├── goal_metrics.csv         # 명령별 표본 비중/속도/실패/착지/포화
+    │   ├── training.jsonl           # 전체 Reward / PPO 상세 지표
+    │   └── tensorboard/
+    ├── evaluations/
+    │   ├── latest_metrics.csv
+    │   ├── best_metrics.csv
+    │   ├── latest_gate_metrics.csv  # 현재 단계 평가
+    │   ├── latest_commands.csv      # 목표별 평가 요약
+    │   └── transitions_<누적수>/    # 상세 평가/원시 궤적
+    └── videos/                      # 정상 학습 종료 시 자동 생성
+        ├── latest.mp4
+        ├── best.mp4
+        ├── gate_latest.mp4
+        └── gate_best.mp4
+```
+
+- `checkpoints/latest.pt`: 전체 학습 상태, Actor/Critic, Optimizer, 환경과 센서/추정기 상태, RNG 및 history. 25 update마다 atomic 저장하고 평가 직전/직후와 목표 도달 시에도 저장한다. `summary.json`은 저장 시점 및 평가 완료 시점의 상태를 기록한다.
+- `checkpoints/latest_actor.jit`: 평가 시점과 최종 update의 추론 정책. `best.pt`, `best_actor.jit`, `best.json`은 동일 0.35 m/s 직진 평가에서 통과율 우선, 이후 진행 방향과 실제 교대 착지를 반영한 전진 거리, 완주 수 및 오차 순으로 선별한 최고 후보다. 통과하지 못한 경우에도 관측한 후보 중 최고 후보를 보존한다. 각 Curriculum 단계의 기준 평가 최고 후보는 `checkpoints/curriculum/best_<단계>.pt` 및 `best_<단계>_actor.jit`에 둔다.
+- `logs/goal_metrics.csv`는 각 update의 목표 속도별 transition 비중, 명령 활성 구간 속도/오차, 실패/완주, 교대 착지 수 및 최대 축 평균 포화를 기록한다. `logs/progress.csv`는 요약된 진행 지표, `logs/training.jsonl`과 `logs/tensorboard/`는 상세 학습 기록이다. `evaluations/latest_metrics.csv`, `best_metrics.csv`는 상세 평가 폴더 내 같은 지표의 빠른 접근용 사본이다. 목표별 독립 평가를 `evaluations/latest_commands.csv`에 요약하고 단계별 폴더에 보존한다. 평가의 전체 착지 수, 교대 착지 수, 양발 접지율도 기록한다. 0.35 reference/현재 stage gate 및 훈련 속도의 전체 CSV·JSON·NPZ는 `evaluations/transitions_<누적수>/`에 있다.
+- `videos/latest.mp4`와 `videos/best.mp4`는 학습 목표 도달 시 자동 생성한다. 둘 다 목표 0.35 m/s 표준 평가 영상이다. `gate_latest.mp4`, `gate_best.mp4`는 마지막으로 평가한 현재 단계의 정책을 별도로 렌더링한다. 초기 단계에서는 0.20 m/s 영상이므로 학습 단계에 맞는 결과를 확인하기 쉽다. `--no-video`로 비활성화할 수 있다. 각 영상 원본은 해당 평가 폴더의 `M3_gait.mp4`에도 보존한다. 3D offscreen context가 불가능한 macOS에서는 MuJoCo 모델의 메시·기하 프록시·충돌 메시를 CPU에서 렌더링하며 원본 평가의 `video.json`에 방법이 기록된다. 학습 중 중단 시에는 다음 종료까지 영상이 생기지 않을 수 있다.
+- 기존 실험은 기존 `plant/`, `M3_E2E/latest.pt`, `M3_E2E/training.jsonl`, `M3_E2E/tensorboard/` 경로를 유지한다. 이전 레이아웃을 사용해 재개한 경우에도 요약 CSV 및 `videos/`를 추가한다.
+
+```bash
+tensorboard --logdir "$PWD/myeongyul_runs/m3_e2e_v2_scratch_1m/M3_E2E/logs/tensorboard"
+# 브라우저에서 http://localhost:6006
+
+# 독립된 0.35 m/s 평가 및 영상
+python -B tools/m3_e2e.py --work "$PWD/myeongyul_runs/m3_e2e_eval_035" eval \
+  --actor "$PWD/myeongyul_runs/m3_e2e_v2_scratch_1m/M3_E2E/checkpoints/best_actor.jit" \
+  --speed 0.35 --video
+
+# 36초 및 외란 조건 검증 (해당 Curriculum 후보가 저장된 이후)
+python -B tools/m3_e2e.py --work "$PWD/myeongyul_runs/m3_e2e_eval_robust" eval \
+  --actor "$PWD/myeongyul_runs/m3_e2e_v2_scratch_1m/M3_E2E/checkpoints/curriculum/best_robust_actor.jit" \
+  --speed 0.35 --mode cycle --profiles nominal,delay,bias,mount,friction,backlash,drop,low_voltage,weak_drive,impact --video
+```
+
+평가 기준은 기계팀의 20초 직진/36초 주기 기준(±0.02 m/s, 횡이탈 0.10 m, 최대 기울기 20°, 평균 기울기 RMS 12°, 모터 포화 20%, 착지 피크 P95 1.8 BW, 기구 간섭 기준)을 바탕으로 한다. 정지/재출발은 3개 정지 구간 이동량 ≤30 mm, 각 진행 구간 속도/방향/포화 기준을 추가한다. 신규 모델은 gait phase 입력이 없으므로 시드별 두 독립 시작 자세를 평가한다. 기계팀 과거 평가의 두 초기 위상과 완전히 동일한 시험은 아니며 독립 비교를 위한 기준이다.
+
+## Linux 서버
+
+`environment-linux-x86_64.yml`과 `requirements-linux-x86_64-cpu.txt`로 CPU 설치/검증 가능하다. CUDA는 서버 `nvidia-smi` 및 드라이버를 확인한 후 호환 CUDA PyTorch wheel을 설치한다. CPU 고정 PyTorch 요구 사항은 CUDA 설치에 사용하지 않는다. 나머지 MuJoCo, NumPy, SciPy 등 버전을 유지하고 `requirements-training.txt`를 추가한다. 명령에 `--device cuda` 옵션을 `train` 앞에 넣으면 PPO 네트워크 및 optimizer를 GPU에서 실행한다. 물리/센서 계산은 계속 CPU에서 이루어진다. CUDA와 Linux 실제 실행은 로컬 Mac에서 검증할 수 없었다. 서버 하드웨어에 맞춰 CPU 병렬 수 및 GPU 처리량 benchmark 후 학습을 시작한다.
+
+```bash
+python -B tools/m3_e2e.py --work "$PWD/myeongyul_runs/e2e_server_bench" --device cuda \
+  benchmark --combinations 32:4,64:8,100:8,128:16 --repeats 3
+```
+
+## 검증 결과
+
+[로컬 실행 검증과 CPU 처리량](../verification/m3_e2e_2026-12-21/README.md)을 참고한다. v2의 수정 및 실행 검증은 [v2 검증 보고서](../verification/m3_e2e_v2_2026-12-21/README.md)를 참고한다. 현재는 구현과 짧은 실행이 검증된 상태다. 장기 학습 및 실물 적용 성능은 독립 실험으로 확인한다.

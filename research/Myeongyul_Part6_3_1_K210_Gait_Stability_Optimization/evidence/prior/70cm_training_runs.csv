@@ -1,0 +1,5 @@
+run,robots,unroll,updates,new_transitions,elapsed_min,steps_per_s,log_last_line,source_url
+ft01,512,20,1893,19384320,75.0,4307.6,16:51:48 done 19384320 steps in 75.0 min,https://drive.google.com/file/d/1oqywiYCGatvjfafRPn7kLjB2B3U9Dw3s/view?usp=drivesdk
+ft02,512,20,782,8007680,35.3,3780.8,17:44:14 done 8007680 steps in 35.3 min,https://drive.google.com/file/d/1lwXmTngGl2Qho1fpKOoLlbbo6_6KZqnE/view?usp=drivesdk
+ft03,512,20,782,8007680,43.2,3089.4,18:30:13 done 8007680 steps in 43.2 min,https://drive.google.com/file/d/1NZOJfLiSW_AucQqAyAX1vMWVPeAUOUw0/view?usp=drivesdk
+ft03b,512,20,391,4003840,22.8,2926.8,18:09:50 done 4003840 steps in 22.8 min,https://drive.google.com/file/d/1BYV1LiHJABnMo8QultoReDZ4bhf9aing/view?usp=drivesdk

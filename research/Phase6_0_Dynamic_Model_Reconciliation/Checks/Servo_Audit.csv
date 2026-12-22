@@ -1,0 +1,16 @@
+﻿instance,servo,rows,total_g,reference_g,delta_g,link_assignment
+XC330_L_shoulder,XC330-T181-T,14,23.002,23,0.0019999999999988916,F_L_XC330_T181_REF_01 @ torso 14.362 | F_L_XC330_T181_REF_02 @ torso 3.117 | F_L_XC330_T181_REF_03 @ torso 3.904 | F_L_XC330_T181_REF_04 @ torso 0.048 | F_L_XC330_T181_REF_05 @ torso 0.061 | F_L_XC330_T181_REF_06 @ torso 0.061 | F_L_XC330_T181_REF_07 @ torso 0.061 | F_L_XC330_T181_REF_08 @ torso 0.061 | F_L_XC330_T181_REF_09 @ torso 0.104 | F_L_XC330_T181_REF_10 @ torso 0.699 | F_L_XC330_T181_REF_11 @ torso 0.098 | F_L_XC330_T181_REF_12 @ torso 0.104 | F_L_XC330_T181_REF_13 @ torso 0.161 | F_L_XC330_T181_REF_14 @ torso 0.161
+XC330_R_shoulder,XC330-T181-T,14,23.002,23,0.0019999999999988916,F_R_XC330_T181_REF_01 @ torso 14.362 | F_R_XC330_T181_REF_02 @ torso 3.117 | F_R_XC330_T181_REF_03 @ torso 3.904 | F_R_XC330_T181_REF_04 @ torso 0.048 | F_R_XC330_T181_REF_05 @ torso 0.061 | F_R_XC330_T181_REF_06 @ torso 0.061 | F_R_XC330_T181_REF_07 @ torso 0.061 | F_R_XC330_T181_REF_08 @ torso 0.061 | F_R_XC330_T181_REF_09 @ torso 0.104 | F_R_XC330_T181_REF_10 @ torso 0.699 | F_R_XC330_T181_REF_11 @ torso 0.098 | F_R_XC330_T181_REF_12 @ torso 0.104 | F_R_XC330_T181_REF_13 @ torso 0.161 | F_R_XC330_T181_REF_14 @ torso 0.161
+XC430_l_ankle_pitch,XC430-W240-T,2,65.0,65,0.0,XC430_l_ankle_pitch__output @ l_shank 3.181 | XC430_l_ankle_pitch__case @ l_ankle 61.819
+XC430_l_hip_pitch,XC430-W240-T,2,65.0,65,0.0,XC430_l_hip_pitch__case @ l_hip_roll 61.864 | XC430_l_hip_pitch__rotating_REF @ l_thigh 3.136
+XC430_l_hip_roll,XC430-W240-T,2,65.0,65,0.0,XC430_l_hip_roll__output @ l_hip_yaw 1.776 | XC430_l_hip_roll__case @ l_hip_roll 63.224
+XC430_r_ankle_pitch,XC430-W240-T,2,65.0,65,0.0,XC430_r_ankle_pitch__output @ r_shank 3.181 | XC430_r_ankle_pitch__case @ r_ankle 61.819
+XC430_r_hip_pitch,XC430-W240-T,2,65.0,65,0.0,XC430_r_hip_pitch__case @ r_hip_roll 61.864 | XC430_r_hip_pitch__rotating_REF @ r_thigh 3.136
+XC430_r_hip_roll,XC430-W240-T,2,65.0,65,0.0,XC430_r_hip_roll__output @ r_hip_yaw 1.776 | XC430_r_hip_roll__case @ r_hip_roll 63.224
+XL430_l_ankle_roll,XL430-W250-T,3,57.2,57.2,0.0,XL430_l_ankle_roll__case_body @ l_ankle 55.539 | XL430_l_ankle_roll__output @ l_foot 0.054 | XL430_l_ankle_roll__drive_horn @ l_foot 1.607
+XL430_l_hip_yaw,XL430-W250-T,3,57.2,57.2,0.0,XL430_l_hip_yaw__case_body @ pelvis 54.393 | XL430_l_hip_yaw__output @ l_hip_yaw 1.233 | XL430_l_hip_yaw__drive_horn @ l_hip_yaw 1.574
+XL430_r_ankle_roll,XL430-W250-T,3,57.2,57.2,0.0,XL430_r_ankle_roll__case_body @ r_ankle 55.539 | XL430_r_ankle_roll__output @ r_foot 0.054 | XL430_r_ankle_roll__drive_horn @ r_foot 1.607
+XL430_r_hip_yaw,XL430-W250-T,3,57.2,57.2,0.0,XL430_r_hip_yaw__case_body @ pelvis 54.393 | XL430_r_hip_yaw__output @ r_hip_yaw 1.233 | XL430_r_hip_yaw__drive_horn @ r_hip_yaw 1.574
+XL430_torso_yaw,XL430-W250-T,3,57.2,57.2,0.0,XL430_torso_yaw__case_body @ pelvis 55.539 | XL430_torso_yaw__output @ torso 0.054 | XL430_torso_yaw__drive_horn @ torso 1.607
+XM430_l_knee,XM430-W210-T,1,82.0,82,0.0,l_case @ l_thigh 82.0
+XM430_r_knee,XM430-W210-T,1,82.0,82,0.0,r_case @ r_thigh 82.0

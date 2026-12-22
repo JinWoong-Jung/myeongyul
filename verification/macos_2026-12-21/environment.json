@@ -1,0 +1,14 @@
+{
+  "os": "macOS-27.0.1-arm64-arm-64bit",
+  "macos": "27.0.1",
+  "architecture": "arm64",
+  "logical_cpus": 10,
+  "python": "3.12.16",
+  "torch": "2.12.1",
+  "mujoco": "3.14.0",
+  "numpy": "2.2.6",
+  "mps_available": false,
+  "cuda_available": false,
+  "cmake": "cmake version 4.5.2",
+  "compiler": "Apple clang version 21.0.0 (clang-2100.3.34.2)"
+}

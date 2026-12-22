@@ -1,0 +1,11 @@
+﻿pack,pose,command,speeds,method
+K210,stock,0.422,"[[0.35, 0.17324990779161453], [0.4, 0.19477126747369766], [0.45, 0.21094460785388947]]","piecewise interpolation, mean leads, target .202 m/s"
+K210,shallow,0.415,"[[0.35, 0.1797858104109764], [0.4, 0.19987700134515762], [0.45, 0.20719210803508759]]","piecewise interpolation, mean leads, target .202 m/s"
+K350,stock,0.421,"[[0.35, 0.17325571179389954], [0.4, 0.1955334097146988], [0.45, 0.21086831390857697]]","piecewise interpolation, mean leads, target .202 m/s"
+K350,shallow,0.422,"[[0.35, 0.17816582322120667], [0.4, 0.1990421637892723], [0.45, 0.20586606115102768]]","piecewise interpolation, mean leads, target .202 m/s"
+KR,stock,0.397,"[[0.35, 0.18810375034809113], [0.4, 0.20293410122394562], [0.45, 0.21313460916280746]]","piecewise interpolation, mean leads, target .202 m/s"
+KRP,stock,0.384,"[[0.35, 0.18564563989639282], [0.4, 0.20953887701034546], [0.45, 0.22948036342859268]]","piecewise interpolation, mean leads, target .202 m/s"
+KRP,shallow,0.367,"[[0.35, 0.19437924772500992], [0.4, 0.2163204625248909], [0.45, 0.23531658202409744]]","piecewise interpolation, mean leads, target .202 m/s"
+KRA,stock,0.361,"[[0.35, 0.1972619742155075], [0.4, 0.21938012540340424], [0.45, 0.23675743490457535]]","piecewise interpolation, mean leads, target .202 m/s"
+KRA,shallow,0.35,"[[0.35, 0.20564717054367065], [0.4, 0.2253163531422615], [0.45, 0.24234584718942642]]","piecewise interpolation, mean leads, target .202 m/s"
+KA,stock,0.414,"[[0.35, 0.1747595742344856], [0.39, 0.19269233196973795], [0.42, 0.204533040523529], [0.45, 0.21577747166156763]]",additional fit-qualified pair; confirmation command .414 from .39/.42 neighborhood

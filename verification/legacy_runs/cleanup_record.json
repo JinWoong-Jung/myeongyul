@@ -1,0 +1,31 @@
+{
+  "removed": [
+    "auto_eval_integration_smoke",
+    "m3_e2e_benchmark",
+    "m3_e2e_continuous_verified",
+    "m3_e2e_cycle_check",
+    "m3_e2e_final_continuous",
+    "m3_e2e_final_smoke",
+    "m3_e2e_full_config_smoke",
+    "m3_e2e_inspect",
+    "m3_e2e_physics_check",
+    "m3_e2e_preflight_100k",
+    "m3_e2e_preflight_eval",
+    "m3_e2e_preflight_eval_final",
+    "m3_e2e_resume_verified",
+    "m3_e2e_smoke",
+    "m3_e2e_validation",
+    "m3_e2e_verify_continuous",
+    "m3_e2e_verify_final",
+    "k210_pathB_full_reproduction",
+    "m3_from_k210",
+    "m3_scratch_cpu_1000",
+    "m3_scratch_cpu_1000.console.log"
+  ],
+  "removed_allocated_mib": 526.93,
+  "retained_runs": [
+    "m3_contact_friction_audit",
+    "m3_e2e_preflight_verified"
+  ],
+  "legacy_archive": "verification/legacy_runs"
+}

@@ -1,0 +1,13 @@
+{
+  "pack": "S0",
+  "selected": 500000,
+  "best_trained": 500000,
+  "criteria": [
+    "maximize completed episodes",
+    "minimize cases with CAD foot-contact >0.1N or physical joint excursion >2 degrees beyond MJCF stop",
+    "maximize 0.20 m/s episodes within +/-10% (3..20s whole body CoM)",
+    "maximize controlled stop successes",
+    "minimize forward speed error across completed moving straight episodes",
+    "minimize peak-side repeated saturation"
+  ]
+}

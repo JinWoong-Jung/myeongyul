@@ -1,0 +1,5 @@
+﻿판본,H2,조건,cycle_align,기록수,최저기록,정밀최저_V,10V대비_mV,10V판정,10.1V목표,근거_Evidence
+R1 v4,H2 v4 #9339179f62,combined,제외,7,std_align,10.000409720315357,0.40972,PASS,FAIL,B1_R2/Verification/R2/knee_precise_v4.json
+R1 v4,H2 v4 #9339179f62,combined,포함,8,cycle_align,9.97811710183395,-21.882898,FAIL,FAIL,B1_R2/Verification/R2/knee_precise_v4.json
+R2 v5,H2 v5 #eb004e32be,combined,제외,7,std_align,9.99977232037704,-0.22768,FAIL,FAIL,B1_R2/Verification/R2/knee_precise_v5.json
+R2 v5,H2 v5 #eb004e32be,combined,포함,8,cycle_align,9.977488767729271,-22.511232,FAIL,FAIL,B1_R2/Verification/R2/knee_precise_v5.json

@@ -1,0 +1,70 @@
+﻿대상,기준,link,이전_g,후보_g,증감_g,추가,제거,용도,근거_Evidence
+ANK-D,M3,l_ankle,150.40533881928133,160.6255064324905,10.220167613209185,후판 교체·추가 지지,"기존 A 후판, 나사 변경 별도",D6 가정 분기,D6/Mass_Delta_By_Link.csv
+ANK-D,M3,l_foot,59.25062730676861,61.420433932256856,2.169806625488249,후판 교체·추가 지지,"기존 A 후판, 나사 변경 별도",D6 가정 분기,D6/Mass_Delta_By_Link.csv
+ANK-D,M3,r_ankle,150.41587443090964,160.63613069355767,10.220256262648036,후판 교체·추가 지지,"기존 A 후판, 나사 변경 별도",D6 가정 분기,D6/Mass_Delta_By_Link.csv
+ANK-D,M3,r_foot,59.25062730676861,61.420433932256856,2.169806625488249,후판 교체·추가 지지,"기존 A 후판, 나사 변경 별도",D6 가정 분기,D6/Mass_Delta_By_Link.csv
+ANK-D,M3,WHOLE,2903.2332689618347,2928.0133060886683,24.780037126833577,후판 교체·추가 지지,"기존 A 후판, 나사 변경 별도","합계 행, 합산 제외",D6/Mass_Delta_By_Link.csv
+M3,M2,pelvis,260.119,249.271385,-10.847615,출력·귀속,링크 재배분,확정 실측 없음,M3/Mass_Reconciliation.csv
+M5_pair,M3,pelvis,249.271385,256.392201,7.120816,6-C 분리 가정,LO_05/12 대체 포함,확정 실측 없음,M3/Mass_Reconciliation.csv
+M5_access,M3,pelvis,249.271385,256.392201,7.120816,6-C 분리 가정,LO_05/12 대체 포함,확정 실측 없음,M3/Mass_Reconciliation.csv
+M3,M2,torso,960.064,933.422691,-26.641309,출력·귀속,링크 재배분,확정 실측 없음,M3/Mass_Reconciliation.csv
+M5_pair,M3,torso,933.422691,950.362554,16.939863,6-C 분리 가정,LO_05/12 대체 포함,확정 실측 없음,M3/Mass_Reconciliation.csv
+M5_access,M3,torso,933.422691,958.362554,24.939863,6-C 분리 가정,LO_05/12 대체 포함,확정 실측 없음,M3/Mass_Reconciliation.csv
+M3,M2,head,494.192,478.423218,-15.768782,출력·귀속,링크 재배분,확정 실측 없음,M3/Mass_Reconciliation.csv
+M5_pair,M3,head,478.423218,478.423218,0.0,6-C 분리 가정,LO_05/12 대체 포함,확정 실측 없음,M3/Mass_Reconciliation.csv
+M5_access,M3,head,478.423218,478.423218,0.0,6-C 분리 가정,LO_05/12 대체 포함,확정 실측 없음,M3/Mass_Reconciliation.csv
+M3,M2,arm_L,27.701,23.965529,-3.735471,출력·귀속,링크 재배분,확정 실측 없음,M3/Mass_Reconciliation.csv
+M5_pair,M3,arm_L,23.965529,23.965529,0.0,6-C 분리 가정,LO_05/12 대체 포함,확정 실측 없음,M3/Mass_Reconciliation.csv
+M5_access,M3,arm_L,23.965529,23.965529,0.0,6-C 분리 가정,LO_05/12 대체 포함,확정 실측 없음,M3/Mass_Reconciliation.csv
+M3,M2,arm_R,27.701,23.971792,-3.729208,출력·귀속,링크 재배분,확정 실측 없음,M3/Mass_Reconciliation.csv
+M5_pair,M3,arm_R,23.971792,23.971792,0.0,6-C 분리 가정,LO_05/12 대체 포함,확정 실측 없음,M3/Mass_Reconciliation.csv
+M5_access,M3,arm_R,23.971792,23.971792,0.0,6-C 분리 가정,LO_05/12 대체 포함,확정 실측 없음,M3/Mass_Reconciliation.csv
+M3,M2,l_hip_yaw,55.672,41.823352,-13.848648,출력·귀속,링크 재배분,확정 실측 없음,M3/Mass_Reconciliation.csv
+M5_pair,M3,l_hip_yaw,41.823352,44.092811,2.269459,6-C 분리 가정,LO_05/12 대체 포함,확정 실측 없음,M3/Mass_Reconciliation.csv
+M5_access,M3,l_hip_yaw,41.823352,44.092811,2.269459,6-C 분리 가정,LO_05/12 대체 포함,확정 실측 없음,M3/Mass_Reconciliation.csv
+M3,M2,l_hip_roll,167.757,169.280024,1.523024,출력·귀속,링크 재배분,확정 실측 없음,M3/Mass_Reconciliation.csv
+M5_pair,M3,l_hip_roll,169.280024,172.109098,2.829073,6-C 분리 가정,LO_05/12 대체 포함,확정 실측 없음,M3/Mass_Reconciliation.csv
+M5_access,M3,l_hip_roll,169.280024,172.109098,2.829073,6-C 분리 가정,LO_05/12 대체 포함,확정 실측 없음,M3/Mass_Reconciliation.csv
+M3,M2,l_thigh,146.505,133.258463,-13.246537,출력·귀속,링크 재배분,확정 실측 없음,M3/Mass_Reconciliation.csv
+M5_pair,M3,l_thigh,133.258463,133.026681,-0.231782,6-C 분리 가정,LO_05/12 대체 포함,확정 실측 없음,M3/Mass_Reconciliation.csv
+M5_access,M3,l_thigh,133.258463,138.226681,4.968218,6-C 분리 가정,LO_05/12 대체 포함,확정 실측 없음,M3/Mass_Reconciliation.csv
+M3,M2,l_shank,54.117,43.017721,-11.099279,출력·귀속,링크 재배분,확정 실측 없음,M3/Mass_Reconciliation.csv
+M5_pair,M3,l_shank,43.017721,43.017721,0.0,6-C 분리 가정,LO_05/12 대체 포함,확정 실측 없음,M3/Mass_Reconciliation.csv
+M5_access,M3,l_shank,43.017721,43.017721,0.0,6-C 분리 가정,LO_05/12 대체 포함,확정 실측 없음,M3/Mass_Reconciliation.csv
+M3,M2,l_ankle,153.9,150.405339,-3.494661,출력·귀속,링크 재배분,확정 실측 없음,M3/Mass_Reconciliation.csv
+M5_pair,M3,l_ankle,150.405339,150.405339,0.0,6-C 분리 가정,LO_05/12 대체 포함,확정 실측 없음,M3/Mass_Reconciliation.csv
+M5_access,M3,l_ankle,150.405339,150.405339,0.0,6-C 분리 가정,LO_05/12 대체 포함,확정 실측 없음,M3/Mass_Reconciliation.csv
+M3,M2,l_foot,96.455,59.250627,-37.204373,출력·귀속,링크 재배분,확정 실측 없음,M3/Mass_Reconciliation.csv
+M5_pair,M3,l_foot,59.250627,59.250627,0.0,6-C 분리 가정,LO_05/12 대체 포함,확정 실측 없음,M3/Mass_Reconciliation.csv
+M5_access,M3,l_foot,59.250627,59.250627,0.0,6-C 분리 가정,LO_05/12 대체 포함,확정 실측 없음,M3/Mass_Reconciliation.csv
+M3,M2,r_hip_yaw,54.065,41.804491,-12.260509,출력·귀속,링크 재배분,확정 실측 없음,M3/Mass_Reconciliation.csv
+M5_pair,M3,r_hip_yaw,41.804491,44.064935,2.260444,6-C 분리 가정,LO_05/12 대체 포함,확정 실측 없음,M3/Mass_Reconciliation.csv
+M5_access,M3,r_hip_yaw,41.804491,44.064935,2.260444,6-C 분리 가정,LO_05/12 대체 포함,확정 실측 없음,M3/Mass_Reconciliation.csv
+M3,M2,r_hip_roll,167.866,169.456024,1.590024,출력·귀속,링크 재배분,확정 실측 없음,M3/Mass_Reconciliation.csv
+M5_pair,M3,r_hip_roll,169.456024,172.392604,2.93658,6-C 분리 가정,LO_05/12 대체 포함,확정 실측 없음,M3/Mass_Reconciliation.csv
+M5_access,M3,r_hip_roll,169.456024,172.392604,2.93658,6-C 분리 가정,LO_05/12 대체 포함,확정 실측 없음,M3/Mass_Reconciliation.csv
+M3,M2,r_thigh,146.353,133.025391,-13.327609,출력·귀속,링크 재배분,확정 실측 없음,M3/Mass_Reconciliation.csv
+M5_pair,M3,r_thigh,133.025391,132.836937,-0.188454,6-C 분리 가정,LO_05/12 대체 포함,확정 실측 없음,M3/Mass_Reconciliation.csv
+M5_access,M3,r_thigh,133.025391,138.036937,5.011546,6-C 분리 가정,LO_05/12 대체 포함,확정 실측 없음,M3/Mass_Reconciliation.csv
+M3,M2,r_shank,54.196,43.190721,-11.005279,출력·귀속,링크 재배분,확정 실측 없음,M3/Mass_Reconciliation.csv
+M5_pair,M3,r_shank,43.190721,43.190721,0.0,6-C 분리 가정,LO_05/12 대체 포함,확정 실측 없음,M3/Mass_Reconciliation.csv
+M5_access,M3,r_shank,43.190721,43.190721,0.0,6-C 분리 가정,LO_05/12 대체 포함,확정 실측 없음,M3/Mass_Reconciliation.csv
+M3,M2,r_ankle,153.993,150.415874,-3.577126,출력·귀속,링크 재배분,확정 실측 없음,M3/Mass_Reconciliation.csv
+M5_pair,M3,r_ankle,150.415874,150.415874,0.0,6-C 분리 가정,LO_05/12 대체 포함,확정 실측 없음,M3/Mass_Reconciliation.csv
+M5_access,M3,r_ankle,150.415874,150.415874,0.0,6-C 분리 가정,LO_05/12 대체 포함,확정 실측 없음,M3/Mass_Reconciliation.csv
+M3,M2,r_foot,96.455,59.250627,-37.204373,출력·귀속,링크 재배분,확정 실측 없음,M3/Mass_Reconciliation.csv
+M5_pair,M3,r_foot,59.250627,59.250627,0.0,6-C 분리 가정,LO_05/12 대체 포함,확정 실측 없음,M3/Mass_Reconciliation.csv
+M5_access,M3,r_foot,59.250627,59.250627,0.0,6-C 분리 가정,LO_05/12 대체 포함,확정 실측 없음,M3/Mass_Reconciliation.csv
+M3,M2,TOTAL,3117.111,2903.233269,-213.877731,출력·귀속,링크 재배분,"합계 행, 합산 제외",M3/Mass_Reconciliation.csv
+M5_pair,M3,TOTAL,2903.233269,2937.169269,33.936,6-C 분리 가정,LO_05/12 대체 포함,"합계 행, 합산 제외",M3/Mass_Reconciliation.csv
+M5_access,M3,TOTAL,2903.233269,2955.569269,52.336,6-C 분리 가정,LO_05/12 대체 포함,"합계 행, 합산 제외",M3/Mass_Reconciliation.csv
+HAR-H1,M3,통합 배분 미정,,,,추가·고정점 검토,기존 대응행 정합 필요,"R2 링크값은 5-A.8 기준. M3 증감 미산정, 공란 유지",B1_R2/Handoff/Link_COM_Inertia_Delta.csv
+HAR-H2,M3,통합 배분 미정,,,,추가·고정점 검토,기존 대응행 정합 필요,"R2 링크값은 5-A.8 기준. M3 증감 미산정, 공란 유지",B1_R2/Handoff/Link_COM_Inertia_Delta.csv
+EC-PCB,M3,통합 배분 미정,,,,추가·고정점 검토,기존 대응행 정합 필요,"미산정, 0으로 대체 금지",C6/Inventor_Electrical_Requirements.csv
+ANK-P16,M3,통합 배분 미정,,,,추가·고정점 검토,기존 대응행 정합 필요,"미산정, 0으로 대체 금지",D6/Checks/P0_pairs.csv
+PRINT,M3,통합 배분 미정,,,,추가·고정점 검토,기존 대응행 정합 필요,"미산정, 0으로 대체 금지",M3/Checks/Print_0.2.csv
+ARM-F,M3,통합 배분 미정,,,,추가·고정점 검토,기존 대응행 정합 필요,"미산정, 0으로 대체 금지",C3/Design_Decision_Brief.md
+KNEE-A,M3,통합 배분 미정,,,,추가·고정점 검토,기존 대응행 정합 필요,"미산정, 0으로 대체 금지",D6/Design_Decision_Brief.md
+HEAD-EX,M3,통합 배분 미정,,,,추가·고정점 검토,기존 대응행 정합 필요,"미산정, 0으로 대체 금지",EX/Design_Decision_Brief.md
+TRUNK-O2,M3,통합 배분 미정,,,,추가·고정점 검토,기존 대응행 정합 필요,"미산정, 0으로 대체 금지",D6/Inventor_Change_Requests.md
+SOFT,M3,통합 배분 미정,,,,추가·고정점 검토,기존 대응행 정합 필요,"미산정, 0으로 대체 금지",M3/Checks/Textiles.csv

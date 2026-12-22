@@ -1,0 +1,10 @@
+﻿test,passed,detail,sent
+repeated tick,1,align the 50/500 Hz clocks first,0
+IMU gap,1,align the 50/500 Hz clocks first,0
+future encoder,1,noncausal timestamp,0
+invalid q,1,invalid q,0
+unknown key,1,"only calibrated, timestamped sensor channels allowed",0
+unflagged stale,1,invalid joint timestamp or missing flag,0
+missing first,1,invalid first joint reading or flag type,0
+F3 36s simulated stream + synthetic times,1,2.3124783365968682e-07,0
+two lost packets,1,MISSING then FAULT,0

@@ -1,0 +1,7 @@
+﻿axis,sim_mix_body,sim_mix_wcs_mm,step_servo_solid,step_servo_centroid_wcs_mm,offset_mm
+hip_roll,l_hip_roll,"[52.5, 12.6, 216.0]",XC430_l_hip_roll,"[52.5, 12.7, 216.2]",0.2
+hip_pitch,l_hip_roll,"[52.5, -23.0, 194.0]",XL430_l_hip_pitch,"[53.6, -22.8, 215.9]",22.0
+knee,l_thigh,"[52.5, -32.8, 138.0]",XL430_l_knee,"[53.6, -34.7, 126.5]",11.7
+ankle_pitch,l_ankle,"[52.5, -22.8, 44.0]",XC430_l_ankle_pitch,"[52.7, -22.8, 44.2]",0.3
+ankle_roll,l_ankle,"[52.5, -22.8, 44.0]",XL430_l_ankle_roll,"[52.5, -59.3, 43.9]",36.5
+
