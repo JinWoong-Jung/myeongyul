@@ -18,7 +18,12 @@ def evaluate(target, config, actor, speed, mode, profiles, seeds, out):
     results = []
     for profile in profiles:
         for seed in seeds:
-            c = dict(config, environments=2, episode_steps=seconds * 50)
+            c = dict(
+                config,
+                environments=2,
+                episode_steps=seconds * 50,
+                evaluation_profiles=[profile],
+            )
             env = M3Env(target, c, int(seed), evaluation=True)
             env.set_stage(
                 dict(

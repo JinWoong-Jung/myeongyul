@@ -90,7 +90,7 @@ def patch_work_copy(target, study, platform=None):
         raise ValueError(f"Unknown native study: {study}")
 
     for path in paths:
-        text = path.read_text(encoding="utf-8")
+        text = original = path.read_text(encoding="utf-8")
         if study == "m3" and path.name == "runtime.py":
             old = " and sys.platform=='win32'"
             if old in text:
@@ -133,7 +133,8 @@ def patch_work_copy(target, study, platform=None):
                 text = text.replace(old_font, new_font)
             elif "C:/Windows/Fonts/malgun" in text:
                 raise RuntimeError(f"Unexpected Windows font expression in {path}")
-        path.write_text(text, encoding="utf-8", newline="\n")
+        if text != original:  # rewriting an already patched copy races parallel evaluations
+            path.write_text(text, encoding="utf-8", newline="\n")
 
     for path in targets:
         text = path.read_text(encoding="utf-8")

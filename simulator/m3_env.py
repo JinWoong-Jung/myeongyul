@@ -49,6 +49,85 @@ MIRROR_SIGN = np.r_[
 ].astype(np.float32)
 
 
+# Ground-surface profiles for the campus test floors (no stairs). Friction is set on the
+# floor and both soles like the plant's "friction" profile; floor_solref softens the floor
+# contact (floor geom gets contact priority); terrain_mm adds a smooth random height field
+# with that peak amplitude. Values are first estimates to calibrate on the real robot.
+SURFACES = {
+    "wood": {"mu": 0.55},
+    "marble": {"mu": 0.40},
+    "grass": {"mu": 0.60, "floor_solref": [0.03, 1.0], "terrain_mm": 5.0},
+    # Harder variants for robustness margins (rough lawn, wet/polished stone).
+    "grass_rough": {"mu": 0.60, "floor_solref": [0.03, 1.0], "terrain_mm": 8.0},
+    "slippery": {"mu": 0.30},
+}
+# Arm gesture profile: an arm controller separate from the walking policy raises and lowers
+# each arm (gesture_L/R pitch, 0 = hanging, up to 1.6 rad) through extra joint torque on top
+# of the plant's weak hold. The policy never sees the arms; it must walk unaffected.
+ARM_PROFILES = {"arms": {"arm_motion": True}}
+ARM_DOF, ARM_QPOS = (7, 8), (8, 9)
+ARM_MASS, ARM_COM = 0.024, 0.0445
+
+
+def surface_key(options):
+    return (
+        float(options["mu"]),
+        tuple(float(x) for x in options.get("floor_solref", ())),
+        float(options.get("terrain_mm", 0.0)),
+    )
+
+
+def surface_model(plant, target, key):
+    """Plain surfaces reuse the plant model (bit-identical to earlier runs); soft or uneven
+    floors are rebuilt through MjSpec with the floor plane replaced by a height field."""
+    import mujoco as mj
+
+    mu, solref, terrain_mm = key
+    if not solref and not terrain_mm:
+        m = plant.model("M3")
+    else:
+        spec = mj.MjSpec.from_file(str(Path(target) / "Models/M3.xml"))
+        floor = spec.geom("floor")
+        floor.priority = 1
+        if solref:
+            floor.solref = list(solref)
+        if terrain_mm:
+            # 2 cm cells over x +-1 m (lateral) and y +-12 m (walking direction -y),
+            # Gaussian-smoothed noise (sigma 6 cm), flat within 0.2 m of the start point.
+            rng = np.random.default_rng(20261222)
+            nx, ny, cell = 101, 1201, 0.02
+            noise = rng.normal(size=(ny, nx))
+            k = np.exp(-0.5 * (np.arange(-9, 10) * cell / 0.06) ** 2)
+            k /= k.sum()
+            for axis in (0, 1):
+                noise = np.apply_along_axis(np.convolve, axis, noise, k, mode="same")
+            noise /= np.abs(noise).max()
+            y, x = np.meshgrid(
+                (np.arange(ny) - ny // 2) * cell, (np.arange(nx) - nx // 2) * cell,
+                indexing="ij",
+            )
+            noise *= np.clip((np.hypot(x, y) - 0.2) / 0.2, 0, 1)
+            # MuJoCo rescales height-field data to [0, 1]; place the floor so that the
+            # flat start area (noise 0) sits exactly at z = 0.
+            amp = terrain_mm / 1000
+            low, high = noise.min(), noise.max()
+            spec.add_hfield(
+                name="terrain",
+                nrow=ny,
+                ncol=nx,
+                size=[(nx - 1) * cell / 2, (ny - 1) * cell / 2, (high - low) * amp, 0.05],
+                userdata=((noise - low) / (high - low)).ravel().tolist(),
+            )
+            floor.type = mj.mjtGeom.mjGEOM_HFIELD
+            floor.hfieldname = "terrain"
+            floor.pos = [0, 0, low * amp]
+        m = spec.compile()
+        mj.mj_setConst(m, mj.MjData(m))
+    for name in ("floor", "l_sole", "r_sole"):
+        m.geom(name).friction[0] = mu
+    return m
+
+
 def import_plant(target, threads):
     os.environ["P4_THREADS"] = str(threads)
     sys.path.insert(0, str(Path(target) / "Source"))
@@ -208,16 +287,21 @@ class M3Env:
             **self.settings["profiles"],
             "low_voltage": {"voltage_scale": 10.5 / 11.024},
             "weak_drive": {"torque_scale": 0.9, "speed_scale": 0.95},
+            **SURFACES,
+            **ARM_PROFILES,
         }
-        self.models = []
-        self.friction = sorted({float(self.settings["base"]["mu"]), 0.65})
-        for mu in self.friction:
-            m = self.plant.model("M3")
-            for name in ("floor", "l_sole", "r_sole"):
-                m.geom(name).friction[0] = mu
-            self.models.append(m)
+        # One compiled model per distinct ground surface used by any configured profile.
+        used = {"nominal", "friction"}
+        for stage in config.get("curriculum", []):
+            used |= set(stage.get("profiles", []))
+        used |= set(config.get("evaluation_profiles", []))
+        self.surfaces = sorted(
+            {surface_key(dict(self.settings["base"], **self.profiles[p])) for p in used if p in self.profiles}
+        )
+        self.models = [surface_model(self.plant, target, k) for k in self.surfaces]
+        base = surface_key(self.settings["base"])
         self.e = self.plant.SensorEngine(
-            "B", self.models, np.full(self.n, self.friction.index(1.0))
+            "B", self.models, np.full(self.n, self.surfaces.index(base))
         )
         self.mass = self.e.m.body_mass.sum()
         self.rows = np.arange(self.n)
@@ -255,6 +339,10 @@ class M3Env:
         self.since_alternate = np.full(self.n, 10.0)
         # Slow (tau 1 s) left-minus-right leg joint angles; mirror signs are +1.
         self.symmetry_ema = np.zeros((self.n, 6))
+        # Optional (reward_options.step_symmetry): per-side steady step length EMA (m).
+        self.step_length_ema = np.zeros((self.n, 2))
+        self.step_time_ema = np.zeros((self.n, 2))
+        self.since_landing_prev = np.zeros(self.n)
         # Optional lead-leg cue (config "lead_cue"): +1 left foot first, -1 right foot
         # first. Shown from a stop until the first step after a (re)start has landed,
         # then flipped so consecutive restarts alternate the leading foot.
@@ -262,12 +350,34 @@ class M3Env:
         self.lead = np.ones(self.n)
         self.lead_pending = np.ones(self.n, bool)
         self.first_swing = np.full(self.n, -1, dtype=int)
+        self.arm_active = np.zeros(self.n, bool)
+        # Optional fault-recovery supervisor (config "fault_recovery_steps", 0 = off): the
+        # plant's confidence monitor latches FAULT after two consecutive missing packets.
+        # With recovery on, FAULT is cleared once packets arrive for that many control
+        # steps in a row; the episode ends only if the fault lasts longer than that.
+        self.fault_recovery = int(self.config.get("fault_recovery_steps", 0))
+        self.good_packets = np.zeros(self.n, int)
+        self.fault_steps = np.zeros(self.n, int)
+        # Optional boot gyro calibration (config "gyro_boot_calibration"): before the policy
+        # starts, the still robot averages 2 s of 500 Hz gyro samples; that estimate (true
+        # bias + averaging noise) is subtracted from every later reading. Calibrating during
+        # walking stops instead feeds back (the policy turns in place to fix heading).
+        self.gyro_boot_cal = bool(self.config.get("gyro_boot_calibration", False))
+        self.gyro_offset = np.zeros((self.n, 3))
+        self.arm_goal = np.zeros((self.n, 2))
+        self.arm_target = np.zeros((self.n, 2))
+        self.arm_timer = np.zeros((self.n, 2))
         self.last_trace = None
         self.tick = 0
         self.stage = None
 
     def set_stage(self, stage):
         self.stage = stage
+        # Stage reward overrides (training only; evaluation stages carry none).
+        self.reward_weights = dict(self.config["reward"], **stage.get("reward", {}))
+        self.reward_options = dict(
+            self.config.get("reward_options", {}), **stage.get("reward_options", {})
+        )
         if self.reward_version >= 2 and not self.evaluation:
 
             def balanced(values):
@@ -313,7 +423,7 @@ class M3Env:
         opts = [
             dict(self.settings["base"], **self.profiles[p]) for p in self.profile[rows]
         ]
-        selection = [self.friction.index(float(o["mu"])) for o in opts]
+        selection = [self.surfaces.index(surface_key(o)) for o in opts]
         jitter = np.deg2rad(self.rng.uniform(-0.65, 0.65, (n, 13)))
         self.e.reset(rows, selection, jitter)
         # Retain the verified actuator gains, torque envelope and guard. No gait residual.
@@ -325,6 +435,9 @@ class M3Env:
             self.e.par[i, 5:7] = np.deg2rad(o["play_deg"]), o["command_ms"] / 2
             self.e.par[i, 8] = o["voltage_scale"]
         self.sensor.reset(rows, opts)
+        if self.gyro_boot_cal:
+            std = np.deg2rad(np.array([o["gyro_std_dps"] for o in opts]))[:, None]
+            self.gyro_offset[rows] = self.sensor.bias[rows] + self.rng.normal(size=(n, 3)) * std / np.sqrt(1000)
         self.push_sign[rows] = self.rng.choice([-1.0, 1.0], n)
         self.age[rows] = 0
         self.previous[rows] = 0
@@ -342,11 +455,20 @@ class M3Env:
         self.since_landing[rows] = 0
         self.since_alternate[rows] = 10.0
         self.symmetry_ema[rows] = 0
+        self.step_length_ema[rows] = 0
+        self.step_time_ema[rows] = 0
+        self.since_landing_prev[rows] = 0
         if self.lead_cue:
             self.lead[rows] = self.rng.choice([-1.0, 1.0], n)
         self.lead_pending[rows] = True
         self.first_swing[rows] = -1
-        packet = self.sensor.packet(0, self.e, rows)
+        self.arm_active[rows] = [bool(o.get("arm_motion", False)) for o in opts]
+        self.good_packets[rows] = 0
+        self.fault_steps[rows] = 0
+        self.arm_goal[rows] = 0
+        self.arm_target[rows] = 0
+        self.arm_timer[rows] = 0
+        packet = self.calibrated(self.sensor.packet(0, self.e, rows), rows)
         fresh = self.Estimator(
             self.Body(self.spec), ["D2"] * n, self.settings["base"]["predict"]
         )
@@ -362,6 +484,33 @@ class M3Env:
             replace_rows(self.est.monitor, fresh.monitor, MONITOR_FIELDS, rows)
             for k, v in state.items():
                 self.state[k][rows] = v
+
+    def calibrated(self, packet, rows):
+        if not self.gyro_boot_cal:
+            return packet
+        import dataclasses
+
+        return dataclasses.replace(packet, gyro=packet.gyro - self.gyro_offset[rows, None, :])
+
+    def drive_arms(self):
+        """New random arm goal (0-1.6 rad, held 0.5-2.5 s) per arm; the target moves toward it
+        at up to 2 rad/s; a 50 Hz PD with gravity feed-forward applies the torque."""
+        rows = np.flatnonzero(self.arm_active)
+        self.arm_timer[rows] -= DT
+        due = (self.arm_timer[rows] <= 0)
+        n_due = int(due.sum())
+        if n_due:
+            r, k = np.nonzero(due)
+            self.arm_goal[rows[r], k] = self.rng.choice([0.0, 1.0], n_due) * self.rng.uniform(0.3, 1.6, n_due)
+            self.arm_timer[rows[r], k] = self.rng.uniform(0.5, 2.5, n_due)
+        step = np.clip(self.arm_goal[rows] - self.arm_target[rows], -2 * DT, 2 * DT)
+        self.arm_target[rows] += step
+        for i, target in zip(rows, self.arm_target[rows]):
+            d = self.e.datas[i]
+            q, dq = d.qpos[list(ARM_QPOS)], d.qvel[list(ARM_DOF)]
+            hold = np.clip(-0.15 * q - 0.022 * dq, -0.025, 0.025)  # plant's own hold torque
+            gravity = ARM_MASS * 9.81 * ARM_COM * np.sin(target)
+            d.qfrc_applied[list(ARM_DOF)] = 0.04 * (target - q) - 0.002 * dq + gravity - hold
 
     def root_yaw(self):
         w, x, y, z = self.e.states[:, 4:8].T
@@ -440,14 +589,28 @@ class M3Env:
             * self.push_sign
             * ((self.age >= 225) & (self.age < 230))
         )
+        if self.arm_active.any():
+            self.drive_arms()
         self.last_trace = self.e.unpack(
             self.e.advance(np.column_stack((applied, s["pos"], s["vel"])), trace=True)
         )
         self.previous = action.copy()
         self.age += 1
         self.tick += 1
-        packet = self.sensor.packet(self.tick, self.e, self.rows, self.last_trace)
+        packet = self.calibrated(
+            self.sensor.packet(self.tick, self.e, self.rows, self.last_trace), self.rows
+        )
         self.state = self.est.update(packet, np.zeros((self.n, 2)), np.zeros(self.n))
+        fault_ended = self.state["status"] == 5
+        if self.fault_recovery:
+            self.good_packets = np.where(packet.missing, 0, self.good_packets + 1)
+            clear = (self.state["status"] == 5) & (self.good_packets >= self.fault_recovery)
+            if clear.any():
+                self.est.monitor.fault[clear] = False
+                self.est.monitor.streak[clear] = 0
+                self.state["status"][clear] = 0
+            self.fault_steps = np.where(self.state["status"] == 5, self.fault_steps + 1, 0)
+            fault_ended = self.fault_steps > 2 * self.fault_recovery
         r = self.e.read()
         com = self.e.f[:, 82:85].copy()
         vel = (com - self.last_com) / DT
@@ -459,7 +622,7 @@ class M3Env:
             (tilt > 30)
             | (r.base_height < self.plant.db["start"][2] - 0.08)
             | (np.abs(self.e.states[:, 1 + self.e.m.nq :]).max(1) >= 100)
-            | (self.state["status"] == 5)
+            | fault_ended
         )
         timeout = self.age >= self.config["episode_steps"]
         terms = reward_terms(self, command, vel, r, action, old, terminal)
@@ -548,6 +711,16 @@ class M3Env:
                     "since_landing",
                     "since_alternate",
                     "symmetry_ema",
+                    "step_length_ema",
+                    "step_time_ema",
+                    "since_landing_prev",
+                    "arm_active",
+                    "arm_goal",
+                    "arm_target",
+                    "arm_timer",
+                    "good_packets",
+                    "fault_steps",
+                    "gyro_offset",
                     "lead",
                     "lead_pending",
                     "first_swing",

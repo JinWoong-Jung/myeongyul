@@ -66,6 +66,12 @@ PROFILES = {
     "low_voltage",
     "weak_drive",
     "impact",
+    "wood",
+    "marble",
+    "grass",
+    "grass_rough",
+    "slippery",
+    "arms",
 }
 
 
@@ -220,25 +226,83 @@ def read_config(path):
             or any(a[0] >= b[0] for a, b in zip(points, points[1:]))
         ):
             raise ValueError("reward_version 9 requires gait_cadence_points [[speed, hz], ...] with increasing speeds")
-    options = c.get("reward_options", {})
-    if (
-        not isinstance(options, dict)
-        or not set(options)
-        <= {"speed_judge", "overshoot_after_ramp", "stand_home_weight", "stand_home_cap"}
-        or options.get("speed_judge", "ema") not in ("ema", "smoothed")
-        or not isinstance(options.get("overshoot_after_ramp", False), bool)
-        or not (
-            isinstance(options.get("stand_home_weight", 0.0), (int, float))
-            and 0 <= options.get("stand_home_weight", 0.0) <= 10
-        )
-        or not (
-            isinstance(options.get("stand_home_cap", 1.0), (int, float))
-            and 1 <= options.get("stand_home_cap", 1.0) <= 10
-        )
-        or (options.get("stand_home_weight", 0.0) and version < 8)
-        or (options and version < 6)
+    # Optional per-stage overrides: a curriculum stage may carry "reward" (weights) and
+    # "reward_options" that replace the base values while that stage trains (evaluation
+    # never uses them). A scratch run needs light hardware costs until it walks.
+    option_sets = [c.get("reward_options", {})] + [
+        dict(c.get("reward_options", {}), **s.get("reward_options", {}))
+        for s in c["curriculum"]
+    ]
+    for options in option_sets:
+        if (
+            not isinstance(options, dict)
+            or not set(options)
+            <= {
+                "speed_judge",
+                "overshoot_after_ramp",
+                "stand_home_weight",
+                "stand_home_cap",
+                "step_symmetry",
+                "toe_cap",
+                "stand_home_yaw",
+                "tracking_width",
+                "roll_weight",
+                "wide_threshold",
+                "roll_steady",
+                "step_time_symmetry",
+            }
+            or not (
+                isinstance(options.get("toe_cap", 1.0), (int, float))
+                and 1 <= options.get("toe_cap", 1.0) <= 10
+            )
+            or options.get("step_symmetry", False) not in (False, True, "linear")
+            or not isinstance(options.get("roll_steady", False), bool)
+            or not isinstance(options.get("step_time_symmetry", False), bool)
+            or not (
+                options.get("wide_threshold") is None
+                or (isinstance(options["wide_threshold"], (int, float)) and 0.09 <= options["wide_threshold"] <= 0.15)
+            )
+            or not (
+                isinstance(options.get("roll_weight", 0.0), (int, float))
+                and 0 <= options.get("roll_weight", 0.0) <= 10
+            )
+            or not (
+                isinstance(options.get("tracking_width", 0.05), (int, float))
+                and 0.01 <= options.get("tracking_width", 0.05) <= 0.1
+            )
+            or not (
+                isinstance(options.get("stand_home_yaw", 1.0), (int, float))
+                and 1 <= options.get("stand_home_yaw", 1.0) <= 10
+            )
+            or options.get("speed_judge", "ema") not in ("ema", "smoothed")
+            or not isinstance(options.get("overshoot_after_ramp", False), bool)
+            or not (
+                isinstance(options.get("stand_home_weight", 0.0), (int, float))
+                and 0 <= options.get("stand_home_weight", 0.0) <= 10
+            )
+            or not (
+                isinstance(options.get("stand_home_cap", 1.0), (int, float))
+                and 1 <= options.get("stand_home_cap", 1.0) <= 10
+            )
+            or (options.get("stand_home_weight", 0.0) and version < 8)
+            or (options and version < 6)
+        ):
+            raise ValueError("Invalid reward_options")
+    if any(
+        "patience" in st and (type(st["patience"]) is not int or st["patience"] < 1)
+        for st in c["curriculum"]
     ):
-        raise ValueError("Invalid reward_options")
+        raise ValueError("Stage patience must be a positive integer")
+    if not isinstance(c.get("gyro_boot_calibration", False), bool):
+        raise ValueError("gyro_boot_calibration must be a boolean")
+    if type(c.get("fault_recovery_steps", 0)) is not int or not 0 <= c.get("fault_recovery_steps", 0) <= 50:
+        raise ValueError("fault_recovery_steps must be an integer 0..50 (0 = off)")
+    if not isinstance(c.get("save_evaluation_checkpoints", False), bool):
+        raise ValueError("save_evaluation_checkpoints must be a boolean")
+    if not isinstance(c.get("stop_after_curriculum", False), bool):
+        raise ValueError("stop_after_curriculum must be a boolean")
+    if type(c.get("parallel_evaluation", 0)) is not int or not 0 <= c.get("parallel_evaluation", 0) <= 16:
+        raise ValueError("parallel_evaluation must be an integer worker count (0 = sequential)")
     if not c["curriculum"] or not c["evaluation_seeds"]:
         raise ValueError("Missing curriculum/evaluation seeds")
     for s in c["curriculum"]:
@@ -287,6 +351,12 @@ def read_config(path):
         not np.isfinite(x) or x < 0 for x in c["reward"].values()
     ):
         raise ValueError("Invalid reward weights")
+    for stage in c["curriculum"]:
+        override = stage.get("reward", {})
+        if not set(override) <= keys or any(
+            not np.isfinite(x) or x < 0 for x in override.values()
+        ):
+            raise ValueError(f"Invalid reward override in {stage['name']}")
     return c
 
 
@@ -318,6 +388,34 @@ def publish_video(source, destination):
     temporary = destination.with_suffix(".tmp")
     shutil.copy2(source, temporary)
     temporary.replace(destination)
+
+
+_EVALUATION_POOL = None
+
+
+def evaluation_pool(workers):
+    """Persistent spawn pool for parallel evaluation (config "parallel_evaluation")."""
+    global _EVALUATION_POOL
+    if _EVALUATION_POOL is None:
+        import multiprocessing
+        from concurrent.futures import ProcessPoolExecutor
+
+        _EVALUATION_POOL = ProcessPoolExecutor(
+            workers, mp_context=multiprocessing.get_context("spawn")
+        )
+    return _EVALUATION_POOL
+
+
+def evaluation_job(target, config, state, speed, mode, profiles, seeds, out):
+    """Worker: rebuild the actor from its weights (same ops and one thread as the trainer,
+    so results match a sequential evaluation) and run one evaluation."""
+    from rl.m3_ppo import Actor
+
+    torch.set_num_threads(1)
+    actor = Actor(config.get("min_action_std", 0.05), config.get("max_action_std", 0.7))
+    actor.load_state_dict(state)
+    actor.eval()
+    return evaluate(Path(target), config, actor, speed, mode, profiles, seeds, Path(out))
 
 
 def train(args, target, c):
@@ -654,6 +752,11 @@ def train(args, target, c):
             scheduled = update % c["evaluation_interval"] == 0
             if update % c["checkpoint_interval"] == 0 or scheduled or final:
                 save(latest, payload())
+                if (scheduled or final) and c.get("save_evaluation_checkpoints", False):
+                    # Keep the policy of every evaluation so a checkpoint can be picked on
+                    # gait quality as well as the gate rank (best_<stage> keeps the rank only).
+                    (out / "snapshots").mkdir(exist_ok=True)
+                    shutil.copy2(latest, out / "snapshots" / f"transitions_{total:09d}.pt")
                 contract_path = out / "contract.json"
                 contract = json.loads(contract_path.read_text())
                 if contract["fingerprint"] != identity:
@@ -675,16 +778,56 @@ def train(args, target, c):
                     eval_root = eval_root.with_name(
                         eval_root.name + "_" + uuid.uuid4().hex[:8]
                     )
-                main = evaluate(
-                    target,
-                    c,
-                    learner.actor,
-                    0.35,
-                    "std",
-                    ["nominal"],
-                    c["evaluation_seeds"],
-                    eval_root / "reference_035",
-                )
+                # Optional parallel evaluation: submit every evaluation this block will run
+                # to worker processes now; run_evaluation() then collects each result in
+                # the original order (anything not prefetched runs sequentially as before).
+                jobs = {}
+                workers = int(c.get("parallel_evaluation", 0))
+                if workers:
+                    s_ = c["curriculum"][stage]
+                    prof_ = (
+                        s_["profiles"]
+                        if stage == len(c["curriculum"]) - 1
+                        else ["nominal"]
+                    )
+                    plain = (
+                        s_["gate_speed"] == 0.35
+                        and s_["gate_mode"] == "std"
+                        and prof_ == ["nominal"]
+                    )
+                    specs = [(0.35, "std", ["nominal"], eval_root / "reference_035")]
+                    if (scheduled or v2) and not plain:
+                        specs.append(
+                            (s_["gate_speed"], s_["gate_mode"], prof_, eval_root / "curriculum_gate")
+                        )
+                    if (scheduled or v2) and v2:
+                        for sp in sorted(set(s_["speeds"]) - {0.0, 0.35}):
+                            if sp == s_["gate_speed"] and s_["gate_mode"] == "std" and prof_ == ["nominal"]:
+                                continue
+                            specs.append(
+                                (sp, "std", ["nominal"], eval_root / f"command_{round(sp*100):03d}")
+                            )
+                    pool = evaluation_pool(workers)
+                    state = {
+                        k: v.detach().cpu().clone()
+                        for k, v in learner.actor.state_dict().items()
+                    }
+                    for sp, mode_, pr, d in specs:
+                        jobs[str(d)] = pool.submit(
+                            evaluation_job, str(target), c, state, sp, mode_, pr,
+                            c["evaluation_seeds"], str(d),
+                        )
+
+                def run_evaluation(speed, mode, profiles, directory):
+                    job = jobs.pop(str(directory), None)
+                    if job is not None:
+                        return job.result()
+                    return evaluate(
+                        target, c, learner.actor, speed, mode, profiles,
+                        c["evaluation_seeds"], directory,
+                    )
+
+                main = run_evaluation(0.35, "std", ["nominal"], eval_root / "reference_035")
                 score = rank_policy(main)
                 last_eval = str(eval_root.relative_to(out))
                 improved = best is None or tuple(best["rank"]) < score
@@ -704,14 +847,10 @@ def train(args, target, c):
                         if s["gate_speed"] == 0.35
                         and s["gate_mode"] == "std"
                         and profiles == ["nominal"]
-                        else evaluate(
-                            target,
-                            c,
-                            learner.actor,
+                        else run_evaluation(
                             s["gate_speed"],
                             s["gate_mode"],
                             profiles,
-                            c["evaluation_seeds"],
                             eval_root / "curriculum_gate",
                         )
                     )
@@ -790,16 +929,7 @@ def train(args, target, c):
                             ):
                                 continue
                             directory = eval_root / f"command_{round(speed*100):03d}"
-                            result = evaluate(
-                                target,
-                                c,
-                                learner.actor,
-                                speed,
-                                "std",
-                                ["nominal"],
-                                c["evaluation_seeds"],
-                                directory,
-                            )
+                            result = run_evaluation(speed, "std", ["nominal"], directory)
                             record_command(result, directory, "trained_command")
                             command_results.append(result)
                         with (eval_root / "command_summary.csv").open(
@@ -860,8 +990,18 @@ def train(args, target, c):
                             "evaluation/curriculum_pass_rate", rate, total
                         )
                     if (
+                        c.get("stop_after_curriculum", False)
+                        and scheduled
+                        and streak >= c["curriculum"][stage].get("patience", c["curriculum_patience"])
+                        and stage + 1 == len(c["curriculum"])
+                    ):
+                        # The last stage passed: end here (best checkpoints are saved).
+                        # Continuing only spends compute and drifted policies in tests.
+                        final = True
+                        progress.write("Curriculum complete: stopping (stop_after_curriculum)")
+                    if (
                         scheduled
-                        and streak >= c["curriculum_patience"]
+                        and streak >= c["curriculum"][stage].get("patience", c["curriculum_patience"])
                         and stage + 1 < len(c["curriculum"])
                     ):
                         stage += 1
@@ -938,6 +1078,8 @@ def train(args, target, c):
                         )
                     progress.write(f"Videos: {out / 'videos'}")
                 update_summary("completed" if final else "training", stats)
+                if final:
+                    break
     finally:
         progress.close()
         if writer:

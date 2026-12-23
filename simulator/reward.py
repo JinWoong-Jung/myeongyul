@@ -47,7 +47,7 @@ def reward_terms(env, command, velocity, reading, action, previous, terminal):
             env, command, velocity, reading, action, previous, terminal
         )
 
-    c = env.config["reward"]
+    c = getattr(env, "reward_weights", None) or env.config["reward"]
     dt = 0.02
     # Version 3 keeps the v2 terms but targets the gate criteria the v2 gait missed:
     # tighter speed tracking, longer swing per paid step (no shuffling cadence),
@@ -91,8 +91,13 @@ def reward_terms(env, command, velocity, reading, action, previous, terminal):
     #   speed_judge: "ema" (tau 0.6 s, default) or "smoothed" (the 0.1 s v2-v5 signal)
     #   overshoot_after_ramp: apply the overshoot penalty only once the start/restart
     #   command ramp has reached the goal speed.
-    options = env.config.get("reward_options", {})
+    options = getattr(env, "reward_options", None)
+    if options is None:
+        options = env.config.get("reward_options", {})
     tracking_width = 0.05 if v3 else 0.075
+    # tracking_width option: narrower speed tracking. Every added cost pulled the gait
+    # 3-6 % below the command, where the 0.05 width loses only ~13 % of the term.
+    tracking_width = options.get("tracking_width", tracking_width)
     step_time = 0.35 if v3 else 0.25
     impact_limit = 1.5 if v3 else 1.8
     f, trace = env.e.f, env.last_trace
@@ -181,6 +186,7 @@ def reward_terms(env, command, velocity, reading, action, previous, terminal):
             quick_step = env.alternating_landing * (fast + slow)
         else:
             quick_step = env.alternating_landing * np.clip(1 - interval / period, 0, 1)
+        env.since_landing_prev[:] = env.since_landing
         env.since_landing[:] = np.where(one_landing, 0.0, interval)
     else:
         quick_step = np.zeros_like(command)
@@ -223,12 +229,19 @@ def reward_terms(env, command, velocity, reading, action, previous, terminal):
         narrow = np.clip(((0.10 if v10 else 0.095 if v9 else 0.08) - width) / 0.03, 0, 1)
         tight = np.clip((0.004 - f[:, 80]) / 0.004, 0, 1)
         stance_cost = narrow + tight
+        # wide_threshold option: feet wider than this (m) cost like "narrow" does. The
+        # v11/v12 gaits stood 11-12 cm wide (home 10.5) and rocked +-8 deg to shift weight.
+        if options.get("wide_threshold"):
+            stance_cost = stance_cost + np.clip((width - options["wide_threshold"]) / 0.03, 0, 1)
         if v10:
             # Joint order: torso_yaw, L hip yaw/roll/pitch, knee, ankle pitch/roll, R ...
             # Mirror signs are +1, so the same value means the same toe direction.
             hip_yaw = reading.joint_pos[:, [1, 7]]
             knee = reading.joint_pos[:, [4, 10]]
-            toe = np.mean(np.clip((np.abs(hip_yaw) - 0.07) / 0.15, 0, 1), axis=1)
+            # toe_cap (default 1): v10i-v11a planted the last decelerating steps 14-16 deg
+            # toe-in, past the 12.6 deg cap, so the stop pose stayed pigeon-toed.
+            toe_cap = options.get("toe_cap", 1.0)
+            toe = np.mean(np.clip((np.abs(hip_yaw) - 0.07) / 0.15, 0, toe_cap), axis=1)
             crouch = np.sum(np.clip((knee - 0.70) / 0.35, 0, 1) * contacts, axis=1) / np.maximum(
                 contacts.sum(1), 1
             )
@@ -242,7 +255,11 @@ def reward_terms(env, command, velocity, reading, action, previous, terminal):
             # gradient back toward home); joint mean.
             deviation = np.abs(reading.joint_pos - env.e.home)
             cap = options.get("stand_home_cap", 1.0)
-            off_home = np.mean(np.clip((deviation - 0.05) / 0.20, 0, cap), axis=1)
+            per_joint = np.clip((deviation - 0.05) / 0.20, 0, cap)
+            # stand_home_yaw (default 1) scales the hip-yaw joints: v11c stood 16-18 deg
+            # toe-in and leaned on that pose for balance despite the toe/home costs.
+            per_joint[:, [1, 7]] *= options.get("stand_home_yaw", 1.0)
+            off_home = np.mean(per_joint, axis=1)
             stance_cost = stance_cost + home_weight * off_home * standing
     if v6:
         # Joint order: torso_yaw, left hip yaw/roll/pitch, knee, ankle pitch/roll, right ...
@@ -250,6 +267,47 @@ def reward_terms(env, command, velocity, reading, action, previous, terminal):
         lr = reading.joint_pos[:, 1:7] - reading.joint_pos[:, 7:13]
         env.symmetry_ema[:] += (dt / 1.0) * (lr - env.symmetry_ema)
         asymmetry = np.mean(np.minimum(np.square(env.symmetry_ema / 0.10), 4.0), axis=1)
+        if options.get("step_symmetry", False):
+            # Left/right step-length balance (stop/restart training drifted into a limp: one
+            # step 20-50 % shorter). At each alternating touchdown in steady walking, the
+            # forward distance from the trailing to the landing foot updates that side's
+            # EMA (~5 steps); the relative difference costs (diff/10 %)^2, capped at 4.
+            steady = alternate & moving & (command >= 0.9 * env.goal)
+            yaw_now = env.root_yaw()
+            fwd = np.column_stack((np.sin(yaw_now), -np.cos(yaw_now)))
+            rows = np.arange(len(side))
+            gap = reading.foot_pos[rows, side, :2] - reading.foot_pos[rows, 1 - side, :2]
+            length = np.sum(gap * fwd, axis=1)
+            for k in (0, 1):
+                hit = steady & (side == k)
+                first = hit & (env.step_length_ema[:, k] == 0)
+                env.step_length_ema[first, k] = length[first]
+                upd = hit & ~first
+                env.step_length_ema[upd, k] += 0.2 * (length[upd] - env.step_length_ema[upd, k])
+            both = (env.step_length_ema > 0).all(1) & moving
+            mean_step = np.maximum(env.step_length_ema.mean(1), 0.02)
+            diff = np.abs(env.step_length_ema[:, 0] - env.step_length_ema[:, 1]) / mean_step
+            # "linear": min(diff/10 %, 6) keeps a gradient up to 60 % (the squared form is
+            # flat past 20 %, where v11c's 0.20-0.30 m/s gaits sat at 20-56 %).
+            if options["step_symmetry"] == "linear":
+                step_cost = np.minimum(diff / 0.10, 6.0)
+            else:
+                step_cost = np.minimum(np.square(diff / 0.10), 4.0)
+            asymmetry = asymmetry + np.where(both, step_cost, 0.0)
+            if options.get("step_time_symmetry", False):
+                # Same for the step time (time from the previous touchdown to this
+                # alternating touchdown): slow walks kept a 20 ms left/right timing gap.
+                step_time_now = env.since_landing_prev + dt
+                for k in (0, 1):
+                    hit = steady & (side == k)
+                    first = hit & (env.step_time_ema[:, k] == 0)
+                    env.step_time_ema[first, k] = step_time_now[first]
+                    upd = hit & ~first
+                    env.step_time_ema[upd, k] += 0.2 * (step_time_now[upd] - env.step_time_ema[upd, k])
+                both_t = (env.step_time_ema > 0).all(1) & moving
+                mean_t = np.maximum(env.step_time_ema.mean(1), 0.05)
+                diff_t = np.abs(env.step_time_ema[:, 0] - env.step_time_ema[:, 1]) / mean_t
+                asymmetry = asymmetry + np.where(both_t, np.minimum(diff_t / 0.10, 6.0), 0.0)
     terms = {
         "tracking": tracking
         * np.where(standing, 1.0, np.where(moving, walking_quality, 0.0)),
@@ -264,6 +322,18 @@ def reward_terms(env, command, velocity, reading, action, previous, terminal):
             np.square(tilt / 20)
             + np.square(drop)
             + (np.minimum(np.square(reading.gyro[:, 0] / 1.5), 4.0) if v9 else 0.0)
+            # roll_weight option: trunk roll angle itself (body-frame lateral gravity;
+            # 0.10 ~ 5.7 deg). v11 gaits rock about +-8 deg and the roll-rate cost alone
+            # (even doubled) did not reduce it.
+            + options.get("roll_weight", 0.0)
+            * np.minimum(np.square(reading.gravity[:, 1] / 0.10), 4.0)
+            # roll_steady: charge the roll angle only in steady walking; starting from a
+            # stop needs a lateral weight shift and a strong roll cost broke restarts.
+            * np.where(
+                options.get("roll_steady", False),
+                moving & (command >= 0.99 * env.goal),
+                True,
+            )
         ),
         "single_support": lead_sign
         * swing_window

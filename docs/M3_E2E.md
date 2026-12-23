@@ -94,6 +94,28 @@ v1의 에피소드마다 목표를 다시 추첨하던 구조는 실패한 고�
 - `train --init <checkpoint.pt>`: 다른 run의 actor/critic 가중치로 새 run을 시작함(schema와 action scale이 같아야 함). 코드나 reward 변경으로 resume이 불가능할 때 사용함.
 - 진행 기록과 수치는 [PROGRESS.md](PROGRESS.md)를 참고.
 
+### v11: 보폭 대칭, 노면, 팔 (2026-12-22)
+
+- reward 옵션(`reward_options`, 모두 기본값이면 이전과 동일):
+  - `step_symmetry`: 일정 속도 구간의 교대 착지마다 발별 보폭 EMA를 갱신하고 좌우 상대 차이를 `symmetry` 비용에 더함. `true` = `min((diff/10 %)², 4)`, `"linear"` = `min(diff/10 %, 6)`(20 % 이상 비대칭에도 gradient).
+  - `toe_cap`: `stance`의 발끝(hip yaw) 비용 상한(기본 1).
+  - `stand_home_yaw`: 정지 중 기준 자세 비용에서 hip yaw 관절 배율(기본 1).
+- 노면 프로필(`simulator/m3_env.py`의 `SURFACES`, 계단 제외): `wood`(μ 0.55), `marble`(μ 0.40), `grass`(μ 0.60, 바닥 solref 0.03, 높이맵 요철 최대 ±5 mm). μ와 무르기는 추정값이라 실기 발바닥 재질로 보정해야 함. 높이맵 충돌은 평면보다 착지 충격이 약 0.1 BW 크게 나오는 인공 효과가 있음. 무르기 0.04 이상과 높이맵을 함께 쓰면 발바닥이 파고드는 인공 현상이 생겨 0.03으로 제한함.
+- 팔 프로필 `arms`: 보행 정책과 분리된 팔 컨트롤러가 `gesture_L/R`(pitch, 0 = 내림, 최대 1.6 rad)을 0.5~2.5 s마다 새 목표로 위아래로 움직임(최대 2 rad/s, 50 Hz PD + 중력 보상을 `qfrc_applied`로 적용). 정책은 팔 상태를 보지 않음. 팔은 각 24 g이라 100°를 들어도 무게중심 이동은 약 1 mm.
+- 거친 변형(v12g): `grass_rough`(요철 8 mm), `slippery`(μ 0.30).
+- 평가: `eval --profiles wood,marble,grass,arms`. 학습에 넣으려면 curriculum 단계의 `profiles`에 추가함(v11c부터 robust 단계 14종).
+- 분석 도구: `tools/gait_quality.py`(이상 보행 판정), `tools/m3_report.py`(정책 하나의 종합 평가 보고서).
+
+### v12: end-to-end 파이프라인 (2026-12-23)
+
+- `configs/m3_e2e_v12.json` 하나로 처음부터 전 curriculum(walk_020 → walk_040 → stop_restart → robust)을 학습한다. 약 10M transitions에서 끝나고, 마지막 단계를 통과하면 자동으로 멈춘다(`stop_after_curriculum`).
+- curriculum 단계별 `reward`/`reward_options` 덮어쓰기: 처음부터 포화 15·충격 35를 쓰면 정책이 빨리 넘어지는 쪽을 배우고, balance 1.0(roll 각속도 벌점)이면 발을 떼지 못한다. walk_020은 포화 3, 충격 10, tracking 3.5, cadence 0.5, clearance 0.15, stance 0.5, balance 0.3, 보폭 대칭 끔으로 시작하고 단계마다 키운다.
+- 추가 옵션: `tracking_width`(기본 0.05, v12 0.03), `roll_weight`(몸통 roll 각도 비용, v12는 robust 단계에서만 1.0. 첫 단계부터 켜면 걷기를 발견하지 못하고 서 있기로 수렴), `parallel_evaluation`(평가 병렬 작업자 수, 결과는 순차와 동일), `stop_after_curriculum`, 단계별 `patience`(그 단계의 연속 통과 횟수, 기본은 `curriculum_patience`).
+- 기준 run: `m3_e2e_v12_e2e`(9.75M 자동 종료, 종합 168/184), `m3_e2e_v11h_e2e`(9.75M 전 단계 통과), `m3_e2e_v11h_e2e_seed2`(10.0M 통과). 추천 정책: `m3_e2e_v11k_roll1` best_robust(e2e 정책에 robust 단계 roll 미세 조정 1M, 종합 175/184). 같은 방식의 미세 조정: `train --init <e2e run>/M3_E2E/checkpoints/curriculum/best_robust.pt --stage robust --transitions 1000000`.
+- robust 통과 후 계속 학습하면 결정적 평가에서 재출발이 흔들림(seed 2, patience 3 시험). 자동 종료와 best 체크포인트를 쓴다.
+- 시스템 옵션(config, 기본 꺼짐): `fault_recovery_steps`(추정기 FAULT 잠금을 패킷이 지정 스텝 연속 정상일 때 해제, 그 2배 넘게 지속될 때만 종료), `gyro_boot_calibration`(정책 시작 전 정지 2 s 자이로 평균을 빼는 부팅 보정). 추천 정책은 둘 다 켜면 종합 184/184.
+- 흔들림 감소(v12e): robust 미세 조정에서 `roll_weight` 5 + `roll_steady`(명령이 목표의 99 % 이상인 일정 속도 보행에만 roll 비용. 정지·출발 중에도 roll 비용을 주면 첫발 체중 이동을 막아 잔디 재출발이 0/8이 됨) + `wide_threshold` 0.102(발 간격 10.2 cm 초과 비용). `save_evaluation_checkpoints`로 평가 시점별 정책을 저장하고 gate와 걸음 판정을 함께 보고 고른다. 추천 정책: `m3_e2e_v12e_ft` 2.75M(`recommended.pt`), roll 2.9~3.5°, 종합 169/184. 구성: `configs/m3_e2e_v12_robust_ft.json`.
+
 ## 학습 진행 확인
 
 일반 터미널에서는 tqdm 진행 바를 기본 표시한다. 누적 transition, 진행률, 경과시간, 예상 남은 시간, 처리량을 보여준다. `S`는 현재 Curriculum 단계/전체 단계, `R`은 최근 최대 20개 PPO update의 평균 transition 보상, `E`는 이번 update에서 종료된 에피소드의 평균 길이(초), `F`는 이번 update에서 실패 종료된 에피소드 수, `G`는 현재 Curriculum gate 평가 통과 횟수다. 아직 평가하지 않았거나 새 단계 진입 직후인 경우 `G--`이고 종료된 에피소드가 없으면 `E--`이다. 50 update마다 평가 결과와 단계 변경 메시지를 출력한다. 출력이 터미널이 아닌 경우(예: 로그 리다이렉션)에는 첫 update, 체크포인트 저장 시점과 마지막 update에 짧은 한 줄을 기록한다. `train --verbose`를 추가하면 기존처럼 모든 JSON 지표를 출력한다.

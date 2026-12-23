@@ -4,17 +4,18 @@
 
 67 cm, 2.903233 kg 이족보행 로봇 **M3**의 보행 정책을 MuJoCo 시뮬레이션에서 PPO로 학습하는 저장소다. 이 문서는 개발에 참여하는 팀원을 위한 안내서다. 매일 바뀌는 실험 상태와 수치는 [docs/PROGRESS.md](docs/PROGRESS.md)에 기록하고, 이 README에는 구조, 실행 방법, 규칙만 둔다.
 
-## 1. 현재 상태 요약 (2026-12-22)
+## 1. 현재 상태 요약 (2026-12-23, v12)
 
 | 항목 | 내용 |
 |---|---|
 | 요구사항 | 보행 속도 **최소 0.35 m/s(실기 기준)**. 시뮬 목표는 0.40 m/s nominal 통과와 0.35 m/s 외란 프로필 통과 |
-| 현재 최신 구성 | `configs/m3_e2e_v10i.json` (`reward_version` 10, v10d + stop_restart 주기 100% + 정지 중 기준 자세 비용) |
-| 최선 정책 | 보행: `myeongyul_runs/m3_e2e_v10d/M3_E2E/checkpoints/curriculum/best_walk_040.pt`. 정지·재출발: `myeongyul_runs/m3_e2e_v10i/M3_E2E/checkpoints/latest.pt`(3M) (로컬 전용, 아래 7절 참고) |
-| 달성 | **0.25/0.30/0.35/0.40 m/s std gate 모두 8/8(시뮬 nominal 목표 달성).** 0.40 m/s: 0.386 m/s, 포화 18.4%, 충격 1.70 BW, tilt RMS 4.8°(최대 6.7°), 횡이탈 ≤ 4.5 cm, cadence 4.4/s, 보폭 8.8 cm, 발 간격 9.9 cm, 무릎 35° |
-| 진행 중 | **stop_restart(정지·재출발) gate 최고 4/8**(v10i 2.75M, 진급은 6/8 × 2회 연속). 재출발 1회당 성공률 65~91%, 정지 이동 ≤ 2 mm. 남은 실패: 일부 재출발 직후 넘어짐, cycle 착지 충격 1.81~1.83 BW(기준 1.8), 이 단계에서 0.40 std 속도 퇴행(0.37~0.38). 정지 중 발끝 안쪽 회전 11~14° |
-| 미달성 | stop_restart, robust(외란 대응) 단계 |
-| 알려진 한계 | swing 중 발 높이 1.1~1.3 cm(발을 낮게 듦). 학습 후반에 충격이 오르는 경향(best 체크포인트로 대응). reward 코드에 v2~v10 분기가 누적되어 정리 필요 |
+| **end-to-end 구성** | `configs/m3_e2e_v13.json`(v12 + 시스템 옵션 두 가지): **처음부터 설정 하나, 커맨드 하나로** walk_020 → … → walk_040 → stop_restart → robust까지 학습하고, 마지막 단계를 통과하면 자동으로 멈춤. curriculum 단계마다 reward 가중치를 덮어써 초반에는 하드웨어 비용을 약하게 두고 점점 키움(4절) |
+| e2e 결과 | 처음부터 약 10M transitions에 전 단계 통과(v12 9.75M 자동 종료, v11h seed 2 10.0M. 이전 이어 학습 계보는 약 40M). 걷기 단계 전부 5.5~6.25M, 정지·재출발 8.0~8.5M. 학습은 결정적(같은 seed·설정이면 결과 동일) |
+| **추천 정책** | `myeongyul_runs/m3_e2e_v12k_avg/checkpoints/recommended.pt`(+`recommended_actor.jit`, 영상 `videos_recommended/`): 미세 조정한 두 정책의 가중치 평균. 종합 평가 **170/184**: **0.20~0.40 m/s 보행 전부 8/8**, 정지·재출발, 외란 8종, 나무 바닥·대리석·팔 동작 8/8, 잔디 8/8·4/8. 마찰 0.30 정지·재출발 8/8, 0.25 4/8, 잔디 요철 8 mm 5/8. 기준 구성 v13(시스템 옵션 **고장 복구 `fault_recovery_steps` 5, 부팅 자이로 보정 `gyro_boot_calibration`** 켬)에서 **184/184**, 옵션을 끄면 170/184(잔디 정지·재출발 실패는 추정기 미끄러짐 오경보, 바이어스 실패는 부팅 보정 부재였음) |
+| 걸음 품질 | **0.20~0.40 m/s, 나무 바닥, 대리석, 잔디, 팔 동작 9개 보행 모두 이상 보행 판정 없음**: 몸통 좌우 흔들림 2.7~3.5°, 보폭·걸음 시간 좌우 차이 작음, cadence 약 4.2/s, 발 간격 약 10.4 cm, 정지 자세는 기준 자세 근처 |
+| 대안·예비 | 거친 노면 대안 `m3_e2e_v12h_ft/M3_E2E/checkpoints/curriculum/recommended.pt`(170/184, 0.40 m/s 7/8, 마찰 0.25 6/8, 요철 8 mm 7/8). 예비 `m3_e2e_v11k_roll1` best_robust(175/184, 흔들림 4~5°) |
+| 환경 준비 | 노면 프로필 wood(μ 0.55)·marble(μ 0.40)·grass(μ 0.60, 무른 바닥, 요철 ±5 mm), 팔 위아래 동작 프로필 arms. 실기 실험 절차는 [docs/FIELD_TEST.md](docs/FIELD_TEST.md) |
+| 알려진 한계 | 자이로 바이어스는 부팅 보정이 없으면 방향이 서서히 틀어짐(실기 펌웨어에서 정책 시작 전 보정 필요). 노면 마찰·무르기는 추정값이라 실기 보정 필요. robust 통과 후 계속 학습하면 결정적 평가에서 재출발이 가끔 흔들림(자동 종료, 평가 시점별 체크포인트로 대응). 패킷 손실 시 상태 추정기 fault로 정지. reward 코드에 v2~v12 분기가 누적됨 |
 
 ## 2. 빠른 시작
 
@@ -39,28 +40,41 @@ Windows x64 원본 환경은 `requirements.txt`를 사용한다(레거시 경로
 ### 동작 확인
 
 ```bash
-python -B tools/m3_e2e.py --work "$PWD/myeongyul_runs/e2e_inspect" --config configs/m3_e2e_v10i_smoke.json inspect
-python -B tools/m3_e2e.py --work "$PWD/myeongyul_runs/e2e_smoke" --config configs/m3_e2e_v10i_smoke.json train --transitions 400 --no-video
+python -B tools/m3_e2e.py --work "$PWD/myeongyul_runs/e2e_inspect" --config configs/m3_e2e_v13_smoke.json inspect
+python -B tools/m3_e2e.py --work "$PWD/myeongyul_runs/e2e_smoke" --config configs/m3_e2e_v13_smoke.json train --transitions 400 --no-video
 ```
 
 ### 학습, 이어 학습, 평가
 
 ```bash
-# 새 학습(scratch). --work는 실험마다 새 경로를 쓴다.
-python -B tools/m3_e2e.py --work "$PWD/myeongyul_runs/<run>" --config configs/m3_e2e_v10i.json train --transitions 5000000
+# end-to-end 학습(처음부터, 전 curriculum). --work는 실험마다 새 경로를 쓴다.
+python -B tools/m3_e2e.py --work "$PWD/myeongyul_runs/<run>" --config configs/m3_e2e_v13.json train --transitions 20000000
 
 # 같은 run 연장: config와 코드 fingerprint가 같아야 함
-python -B tools/m3_e2e.py --work "$PWD/myeongyul_runs/<run>" --config configs/m3_e2e_v10i.json train --transitions 8000000 --resume
+python -B tools/m3_e2e.py --work "$PWD/myeongyul_runs/<run>" --config configs/m3_e2e_v12.json train --transitions 30000000 --resume
 
 # 다른 run의 체크포인트에서 시작(actor/critic만 가져오고 optimizer는 새로 생성), 원하는 curriculum 단계부터
-python -B tools/m3_e2e.py --work "$PWD/myeongyul_runs/<new_run>" --config configs/m3_e2e_v10i.json train --transitions 3000000 \
-  --init "$PWD/myeongyul_runs/m3_e2e_v10h/M3_E2E/checkpoints/curriculum/best_stop_restart.pt" --stage stop_restart
+python -B tools/m3_e2e.py --work "$PWD/myeongyul_runs/<new_run>" --config configs/<cfg>.json train --transitions 3000000 \
+  --init "$PWD/myeongyul_runs/<run>/M3_E2E/checkpoints/curriculum/best_<stage>.pt" --stage <stage>
 
 # 독립 평가(+영상). 속도: 0.1/0.2/0.25/0.3/0.35/0.4, 모드: std(20 s) 또는 cycle(36 s, 정지·재출발)
-python -B tools/m3_e2e.py --work "$PWD/myeongyul_runs/m3_e2e_v10d" eval \
-  --actor myeongyul_runs/m3_e2e_v10d/M3_E2E/checkpoints/curriculum/best_walk_040_actor.jit \
-  --speed 0.4 --video --output myeongyul_runs/m3_e2e_v10d/eval_best_040
+python -B tools/m3_e2e.py --work "$PWD/myeongyul_runs/<run>" --config configs/m3_e2e_v12.json eval \
+  --actor myeongyul_runs/<run>/M3_E2E/checkpoints/curriculum/best_robust_actor.jit \
+  --speed 0.35 --mode cycle --profiles nominal,grass --video --output myeongyul_runs/<run>/eval_grass
+
+# 정책 하나 종합 평가(속도별·정지재출발·외란 9종·노면·팔 + 걸음 품질 검사, 병렬)
+python -B tools/m3_report.py --work myeongyul_runs/<run> --config configs/m3_e2e_v12.json \
+  --actor <actor.jit> --output myeongyul_runs/<run>/report_<name> --jobs 3
 ```
+
+robust 단계 미세 조정(추천 정책을 만든 방식, 평가 시점마다 `snapshots/`에 정책 저장):
+
+```bash
+python -B tools/m3_e2e.py --work "$PWD/myeongyul_runs/<ft_run>" --config configs/m3_e2e_v12_robust_ft.json train --transitions 3000000 \
+  --init "$PWD/myeongyul_runs/<e2e_run>/M3_E2E/checkpoints/curriculum/best_robust.pt" --stage robust
+```
+
+v12는 `"parallel_evaluation": 3`(학습 중 평가를 작업자 3개로 병렬 실행, 결과는 순차와 동일, 평가 시간 약 절반)과 `"stop_after_curriculum": true`(마지막 단계를 통과하면 종료)를 쓴다.
 
 1M transitions는 Apple Silicon 10코어 기준 약 3분이 걸린다(250k마다 평가가 추가됨). 진행 바의 `S`는 curriculum 단계, `R`은 최근 평균 보상, `E`는 에피소드 길이(초), `F`는 넘어진 횟수, `G`는 현재 gate 통과 수다.
 
@@ -99,23 +113,25 @@ python -B tools/m3_e2e.py --work "$PWD/myeongyul_runs/m3_e2e_v10d" eval \
   | walk_035 | 0.20, 0.25, 0.30, 0.35×2 | 0.25~0.35 |
   | walk_0375 | 0.20, 0.25, 0.30, 0.35, 0.375×2 | 0.25~0.375 |
   | walk_040 | 0.20~0.35, 0.40×2 | 0.25~0.40 |
-  | stop_restart | 0~0.40, 정지·재출발 주기 100%(v10e부터, v10d까지 50%) | 0.35 cycle + 0.25~0.40 |
-  | robust | 같은 속도, 외란 10종(delay, bias, mount, friction, backlash, drop, low_voltage, weak_drive, impact) | 0.35 cycle(외란 포함) + 0.25~0.40 |
+  | stop_restart | 0~0.40(0.40×2), 정지·재출발 주기 60%(v11) | 0.35 cycle + 0.25~0.40 |
+  | robust | 같은 속도, 외란 10종(nominal, delay, bias, mount, friction, backlash, drop, low_voltage, weak_drive, impact) + 노면 3종(wood, marble, grass) + 팔(arms) | 0.35 cycle(14 프로필 × 8) + 0.25~0.40 |
+
+  **단계별 reward 덮어쓰기(v11h)**: 단계에 `reward`/`reward_options`를 넣으면 그 단계 학습 동안만 기본값을 대체한다. 처음부터 학습할 때 포화 15·충격 35를 바로 쓰면 정책이 "빨리 넘어지는 쪽"을 배우고, roll 각속도 벌점(balance 1.0)이 있으면 발을 떼지 못한다. 그래서 walk_020은 포화 3, 충격 10, tracking 3.5, balance 0.3, walk_025/030은 포화 8, walk_035는 충격 20, walk_0375는 포화 15·tracking 4.5로 두고, walk_040부터 기본값(포화 15, 충격 35, tracking 6, cadence 3, tracking 폭 0.03)을 쓴다.
 
   `gate_all_speeds`가 켜져 있으면 `gate_speeds`의 **모든 속도가 동시에** 통과해야 진급한다(가장 낮은 통과율 기준). 0.20은 학습에는 쓰지만 판정에서는 뺐다(요구사항 결정).
 - **gate 기준**(`rl/evaluation.py:score`, std 모드, seed 4개 × 2 trial = 8): 20초 완주, geometry OK(자기충돌 간격 ≥ -0.05 mm), 착지 충격 p95 ≤ 1.8 BW, 최대 횡이탈 ≤ 10 cm, 최대 기울기 ≤ 20°, RMS 기울기 ≤ 12°, **관절별 평균 포화율의 최댓값 ≤ 20%**, |진행 방향| ≤ 5°, |속도 − 명령| ≤ 0.02 m/s. 여기서 포화는 PD 요구 토크가 서보 허용 토크를 넘은 서브스텝 비율이다.
 
-## 5. 보상(v10, 22개 항목)과 버전 이력
+## 5. 보상(v10 코드 + v11 옵션, 22개 항목)과 버전 이력
 
 `simulator/reward.py`의 `reward_terms`가 `reward_version`에 따라 분기한다. 가중치는 config의 `reward`에 있다(`termination`, `alternating_step`, `cadence`는 이벤트당, 나머지는 초당).
 
-| 분류 | 항목(가중치, v10d~v10i 동일) | 내용 |
+| 분류 | 항목(가중치, v11h 기본값 = walk_040 이후) | 내용 |
 |---|---|---|
-| 속도 | tracking 4.5, progress 2.0, stall 0.35 | 명령 속도 추종(0.1 s 평활 속도, 폭 0.05). 명령 초과 시 quality 감소(명령 ramp 이후, 0.10 m/s 초과에서 0) |
+| 속도 | tracking 6.0, progress 2.0, stall 0.35 | 명령 속도 추종(0.1 s 평활 속도, 폭 0.03, walk 단계는 0.05). 명령 초과 시 quality 감소(명령 ramp 이후, 0.10 m/s 초과에서 0) |
 | 방향 | lateral 1.0, path 1.0, heading 1.0 | 횡속도, 횡변위(상한 1 m), yaw 오차 |
 | 자세/균형 | upright 0.5, balance 1.0 | tilt², 높이 저하², IMU roll 각속도² |
-| 걸음 | single_support 0.6, alternating_step 0.5, cadence 0.5, flight 0.6 | 교대 착지(swing 시간 기준 credit), 속도별 목표 cadence(`gait_cadence_points`, ±15% 밖은 비용), 양발 공중 금지 |
-| 다리 자세 | symmetry 0.5, stance 1.0, clearance 0.5 | 1 s 평균 좌우 관절각 차이 / 발 간격 < 10 cm, 자기충돌 간격 < 4 mm, 발끝 \|hip yaw\| > 4°, 지지 무릎 > 40°, (v10h부터, 정지 중) 기준 자세 편차 / swing 발 높이 < 4 cm |
+| 걸음 | single_support 0.6, alternating_step 0.5, cadence 3.0, flight 0.6 | 교대 착지(swing 시간 기준 credit), 속도별 목표 cadence(`gait_cadence_points`, ±15% 밖은 비용), 양발 공중 금지 |
+| 다리 자세 | symmetry 0.5, stance 1.0, clearance 0.5 | 1 s 평균 좌우 관절각 차이 + (v11) 좌우 보폭 차이(선형, 10 %당 1) / 발 간격 < 10 cm, 자기충돌 간격 < 4 mm, 발끝 \|hip yaw\| > 4°(상한 3), 지지 무릎 > 40°, (정지 중) 기준 자세 편차(가중치 4, hip yaw ×4) / swing 발 높이 < 4 cm |
 | 하드웨어 | saturation 15.0, impact 35.0, energy 0.02, action_rate 0.18, slip 0.3, collision 0.6 | 포화(0.25·평균 + 0.75·최대 관절), 1.5 BW 초과 충격 등 |
 | 실패 | termination 3.0 | 넘어짐 |
 
@@ -138,7 +154,14 @@ python -B tools/m3_e2e.py --work "$PWD/myeongyul_runs/m3_e2e_v10d" eval \
 | v10f | (config/옵션) mirror 0.1, 정책 std 하한·상한(`min_action_std`/`max_action_std`) | 효과 없음 |
 | v10g | 첫발 신호 입력(`lead_cue`, 관측 7번) | 신호를 학습하지 못함, 효과 없음 |
 | v10h | 정지 중 기준 자세 비용(`reward_options.stand_home_weight` 4) | 결정적 재출발 첫 통과(2/8, 성공률 62~71%). 비용 상한 때문에 자세는 거의 그대로 |
-| v10i | 비용 상한 제거(`stand_home_cap` 4) | **재출발 성공률 65~91%, gate 최고 4/8**. 정지 무릎 +22° → +12°. 발끝 안쪽 회전은 그대로 |
+| v10i | 비용 상한 제거(`stand_home_cap` 4) | 재출발 성공률 65~91%, gate 최고 4/8. 정지 무릎 +22° → +12°. 발끝 안쪽 회전은 그대로 |
+| v10j/k | (config) 정지·재출발 비율 60%, 0.40 슬롯 2개 / + tracking 6 | 재출발 84~95%, tracking 6으로 0.40 속도 퇴행 해결 |
+| v11 | 좌우 보폭 대칭 비용(`step_symmetry`) | stop_restart 학습 중 생긴 절뚝임(보폭 차이 20~50%) 교정, stop_restart 첫 통과 |
+| v11c/d | cadence 3, `toe_cap`, 노면·팔을 robust에 추가 / 선형 보폭 대칭, `stand_home_yaw` | 저속 비대칭 56% → 14%. robust 87% |
+| v11g | tracking 폭 0.03(`tracking_width`) | **전 단계 통과(이어 학습 계보)**, 종합 163/184 |
+| v11h | 단계별 reward 덮어쓰기, walk_020 balance 0.3 | **처음부터 9.75M에 전 단계 통과**(seed 2는 10.0M). 걸음 대칭 1.5% 이내, 정지 자세 정상, 종합 174/184 |
+| v12e | robust 미세 조정: roll 비용 5를 일정 속도 보행에만(`roll_steady`), 발 간격 10.2 cm 초과 비용(`wide_threshold`) | **추천 정책**: roll 5.7 → 3.3°(0.35), 평지 걸음 판정 전부 OK, 종합 169/184 |
+| v11k/v12 | roll 각도 비용(`roll_weight` 1, robust 단계에서만), 병렬 평가, 통과 시 자동 종료 | v12 처음부터 9.75M 자동 종료(종합 168/184). e2e + roll 미세 조정(v11k_roll1) roll 진동 5.7 → 4.8°(0.35), 종합 175/184 |
 
 버전별 상세, 근거, 수치는 [docs/PROGRESS.md](docs/PROGRESS.md)와 [docs/M3_E2E.md](docs/M3_E2E.md)를 본다.
 
@@ -181,9 +204,16 @@ myeongyul_runs/<run>/
 
 ```
 m3_e2e_v7_main (scratch) → v8 → v9 (best_walk_020) → v9d (best_walk_035) → v10 → v10b (best_walk_035)
-  → v10c (best_walk_0375) → v10d (best_walk_040: 보행 최선) → v10e (stop_restart) → v10h → v10i (재출발 최신)
-  (v10f, v10g는 v10e에서 갈라진 시험 run)
+  → v10c (best_walk_0375) → v10d (best_walk_040) → v10e (stop_restart) → v10h → v10i → v10k
+  → v11a → v11c → v11d → v11g (best_robust: 전 단계 통과, 이어 학습 계보)
+  (v10f, v10g, v10j, v11b, v11i, v11j는 갈라진 시험 run)
+
+m3_e2e_v11h_e2e (scratch, configs/m3_e2e_v11h.json 하나로 전 단계) → v11k_roll1 → v12e_ft → v12g_ft → v12h_ft(1.5M) ⊕ v12j_ft(0.5M) = v12k_avg (추천 정책, 가중치 평균 0.7:0.3)
+m3_e2e_v11h_e2e_seed2 (같은 설정, seed만 다름: 재현성 확인)
+m3_e2e_v12_e2e (scratch, configs/m3_e2e_v12.json: 최종 파이프라인 검증)
 ```
+
+`m3_e2e_v11h_e2e`가 쓴 코드는 `myeongyul_runs/code_snapshot_v11h_e2e/`에 보관되어 있다(이후 코드가 바뀌면 이 스냅샷을 복원해야 `--resume` 가능).
 
 팀에 정책을 공유할 때는 `checkpoints/curriculum/best_<stage>.pt`(이어 학습용 전체 상태, 약 6 MB)와 `*_actor.jit`(추론용), `config.json`, 평가 요약을 `verification/<날짜>_<내용>/`에 복사해서 올린다. 이어 학습으로 얻은 정책은 계보에 의존하므로, reward를 확정한 뒤 scratch로 한 번 재현 학습하는 것을 원칙으로 한다.
 
@@ -196,7 +226,11 @@ python3 tools/gait_metrics.py <eval_dir>                       # cadence, 보폭
 python -I tools/posture_symmetry.py <run>/.plant/ <eval_dir>   # 발 위치 치우침(feetΔx), 좌우 발 거리, 골반 yaw, 좌우 관절 평균각
 python -I tools/leg_posture.py <run>/.plant/ <eval_dir>        # 발 간격, 발끝 각도, 무릎 굽힘, swing 발 높이
 python -B tools/saturation_regimes.py <work> "label|actor.jit|config.json|0.35"   # 포화가 지지/swing, hold/drive/brake 중 어디서 생기는지
+python -I tools/gait_quality.py <run>/.plant/ <eval_dir> [...]  # 이상 보행 판정: 종종걸음, 다리 끌기, 좁은 stance, 발끝, 흔들림, 좌우 비대칭, 이탈
+python -B tools/m3_report.py --work <run> --config <cfg> --actor <jit> --output <dir>   # 정책 하나 종합 평가 보고서(report.md)
 ```
+
+`gait_quality.py` 판정 기준(다리 길이 L = 0.22 m): 종종걸음은 속도/cadence 보폭 < 0.30 L(≥ 0.30 m/s) 또는 cadence > 5.5/s, 다리 끌기는 swing 높이 < 0.8 cm 또는 좌우 비 < 0.6, 좁은 stance < 8.5 cm, 발끝 > 10°, 흔들림은 횡 COM RMS > 1.5 cm 또는 roll 진동 > 4°, 비대칭은 걸음 시간 차이 > 8 % 또는 보폭 차이 > 15 %, 이탈은 course > 3° 또는 횡이탈 > 8 cm.
 
 영상 카메라는 로봇 정면(azimuth 90)이라 **화면 오른쪽이 로봇의 왼쪽(+x)**이다. 다리 길이(엉덩이~발바닥)는 0.22 m다.
 
