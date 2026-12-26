@@ -92,9 +92,21 @@ class PPO:
     @torch.no_grad()
     def sample(self, obs):
         loc, std = self.actor.distribution(self.tensor(obs))
-        raw = loc + std * torch.randn(
-            loc.shape, device=self.device, generator=self.generator
-        )
+        noise = torch.randn(loc.shape, device=self.device, generator=self.generator)
+        # Optional near-deterministic rollouts (config "low_noise_env_fraction" f and
+        # "low_noise_scale" s, default off): the first round(f * n) environments act with the
+        # exploration noise scaled by s, so deterministic-like restarts (how the robot is
+        # evaluated and deployed) produce returns. Same random stream as without the option.
+        fraction = float(self.config.get("low_noise_env_fraction", 0.0))
+        # A curriculum stage may override it (stage key "low_noise_env_fraction"): from the
+        # first step it stopped scratch runs from discovering stepping (both seeds stood still),
+        # so it belongs to the robust stage only.
+        if getattr(self, "stage_low_noise", None) is not None:
+            fraction = float(self.stage_low_noise)
+        if fraction:
+            k = int(round(fraction * len(noise)))
+            noise[:k] *= float(self.config.get("low_noise_scale", 0.3))
+        raw = loc + std * noise
         return torch.tanh(raw).cpu().numpy(), raw, log_prob(loc, std, raw), loc, std
 
     def rollout(self, env):
@@ -224,6 +236,12 @@ class PPO:
 
     def update(self, batch):
         c = self.config
+        # Optional critic warm-up (config "critic_warmup_updates", default 0): the first N
+        # updates of a run train only the critic. A fine-tune that starts from an averaged actor
+        # or under changed rewards has a critic that does not match, and its first policy
+        # gradients pushed every such fine-tune off the 0.40 m/s / weak-drive margins.
+        self.update_count = getattr(self, "update_count", 0) + 1
+        warmup = self.update_count <= int(c.get("critic_warmup_updates", 0))
         with torch.no_grad():
             adv = torch.zeros_like(batch["reward"])
             carry = torch.zeros_like(adv[0])
@@ -290,6 +308,8 @@ class PPO:
                     - c["entropy_cost"] * entropy
                     + c["mirror_weight"] * mirror
                 )
+                if warmup:
+                    loss = c["value_cost"] * value_loss
                 if not torch.isfinite(loss):
                     raise RuntimeError("Nonfinite PPO loss")
                 self.optimizer.zero_grad(set_to_none=True)
@@ -323,7 +343,9 @@ class PPO:
                 .mean()
             )
         lr = self.optimizer.param_groups[0]["lr"]
-        if final_kl > 2 * c["target_kl"]:
+        if warmup:
+            pass  # the actor did not move; keep the learning rate
+        elif final_kl > 2 * c["target_kl"]:
             lr = max(c["min_lr"], lr / 1.5)
         elif final_kl < c["target_kl"] / 2:
             lr = min(c["max_lr"], lr * 1.5)

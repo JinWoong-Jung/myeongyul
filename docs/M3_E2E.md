@@ -8,12 +8,13 @@
 |---|---|
 | `tools/m3_e2e.py` | 새 학습, 평가, benchmark, resume 진입점 |
 | `simulator/m3_env.py` | 병렬 환경, 센서 지연/노이즈, 독립 에피소드, 모델 입력 계약 |
-| `simulator/reward.py` | M3 기준 Reward |
+| `simulator/reward.py` | M3 기준 Reward(`reward_version` 10 하나, 옵션 목록은 파일 docstring) |
 | `rl/m3_ppo.py` | Actor, Critic, PPO, GAE, Mirror Loss, KL 기반 Learning Rate |
 | `rl/evaluation.py`, `simulator/render.py` | 독립 평가, 원시 궤적, 영상 |
-| `configs/m3_e2e_v2.json` | 현재 본 학습 구성 |
-| `configs/m3_e2e.json` | 이전 v1 실험 재현 설정 |
-| `configs/m3_e2e_v2_smoke.json` | 현재 단기 실행 검증 구성 |
+| `configs/m3_e2e_v13.json` | 현재 본 학습 구성(처음부터 전 curriculum, `--config` 생략 시 기본값) |
+| `configs/m3_e2e_v13_robust_ft.json` | robust 미세 조정 구성 |
+| `configs/m3_e2e_v13_smoke.json` | 현재 단기 실행 검증 구성 |
+| `configs/m3_e2e.json`, `configs/m3_e2e_v2.json`~`v9d`, `v10g` | 이전 실험 기록. 현재 코드에서는 실행 안 됨(`myeongyul_runs/code_snapshot_before_reward_cleanup/` 코드 필요) |
 | `research/Phase6_0_Dynamic_Model_Reconciliation/` | M3 XML/meshes/FK/플랜트 원본 |
 | `research/` 내 이전 연구 및 기존 `tools/run.py` | 과거 실험과 동결 정책 재현 자산 |
 
@@ -35,7 +36,7 @@ Actor/Critic은 SiLU MLP 512/256/128이고 Actor 표준편차를 학습한다. P
 cd /Users/jinwoong/myeongyul
 conda activate myeongyul
 python -m pip install -r requirements-training.txt
-python -B tools/m3_e2e.py --work "$PWD/myeongyul_runs/e2e_inspect_new" --config configs/m3_e2e_v2_smoke.json inspect
+python -B tools/m3_e2e.py --work "$PWD/myeongyul_runs/e2e_inspect_new" --config configs/m3_e2e_v13_smoke.json inspect
 ```
 
 ## 학습
@@ -44,16 +45,16 @@ python -B tools/m3_e2e.py --work "$PWD/myeongyul_runs/e2e_inspect_new" --config 
 
 ```bash
 # 1. 자체 실행 검증, 2회 update
-python -B tools/m3_e2e.py --work "$PWD/myeongyul_runs/e2e_v2_smoke_new" \
-  --config configs/m3_e2e_v2_smoke.json train --transitions 200
+python -B tools/m3_e2e.py --work "$PWD/myeongyul_runs/e2e_v13_smoke_new" \
+  --config configs/m3_e2e_v13_smoke.json train --transitions 400
 
-# 2. 현재 v2 Scratch PPO 초기 성능 검증(새 경로, 1M transitions)
-python -B tools/m3_e2e.py --work "$PWD/myeongyul_runs/m3_e2e_v2_scratch_1m" \
-  --config configs/m3_e2e_v2.json train --transitions 1000000
+# 2. 처음부터 전 curriculum(약 10M에서 robust 통과 후 자동 종료)
+python -B tools/m3_e2e.py --work "$PWD/myeongyul_runs/<run>" \
+  --config configs/m3_e2e_v13.json train --transitions 20000000
 
-# 3. 0.20 m/s 평가 통과 및 안정적인 보행 진전을 확인한 뒤 같은 학습을 연장
-python -B tools/m3_e2e.py --work "$PWD/myeongyul_runs/m3_e2e_v2_scratch_1m" \
-  --config configs/m3_e2e_v2.json train --transitions 10000000 --resume
+# 3. 중단된 학습 이어가기(같은 config와 코드 fingerprint일 때만)
+python -B tools/m3_e2e.py --work "$PWD/myeongyul_runs/<run>" \
+  --config configs/m3_e2e_v13.json train --transitions 20000000 --resume
 ```
 
 다른 실험에서는 새 `--work` 경로를 사용한다. 기존 v1 10M 실행은 원본 결과로 보존한다. Reward 및 행동 스케일이 변경되었으므로 v1 체크포인트를 v2 학습에서 재개하지 않는다. resume은 동일 config/fingerprint와 work 디렉터리에서 지원한다. 기존 v1 Actor는 기존 실험의 `config.json` 또는 `configs/m3_e2e.json`으로 독립 평가할 수 있다. `eval` 명령은 `--config`를 생략하면 Actor의 상위 실험 디렉터리에서 `config.json`을 찾는다. 별도 경로에 복사한 정책은 `--config`를 지정한다. 플랫폼별 native loader가 fingerprint에 포함되므로 다른 운영체제로 full-state resume하는 동작은 별도 검증이 필요하다.
@@ -75,6 +76,8 @@ v1의 에피소드마다 목표를 다시 추첨하던 구조는 실패한 고�
 한 발이 지면에서 떨어져 다른 발로 지지하는 짧은 구간과 실제 교대 착지에 별도 보상을 주고, 장시간 한 발로 정지하거나 두 발이 모두 뜨는 동작을 억제한다. 자세/높이 오차, 최대 축 및 평균 포화, 행동 변화, 접촉 충격, 전력, 간섭 및 실패 비용을 적용한다. 고정 gait phase나 기존 정책을 사용하지 않는다. 최초 개선안의 500k 실행에서 앞으로 기울며 넘어지는 동작이 관측되었으므로 자세 및 디딤 기반 보상으로 보완했다. 구체적인 검증 수치와 한계는 [v2 검증 보고서](../verification/m3_e2e_v2_2026-12-21/README.md)를 참고한다. 성공한 학습 가중치는 아직 검증되지 않았으므로 우선 1M 실행을 권장한다.
 
 ### v3/v4 Reward 및 전체 속도 gate
+
+> 아래 v3~v10 설명은 이력이다. 2026-12-23에 v1~v9 분기, `lead_cue`, `speed_judge: ema`는 코드에서 제거됐고 v10 경로(+ `reward_options`)만 남았다. 정리 전후 v10~v13 config의 rollout 보상·관측과 학습 로그·평가 결과가 비트 단위로 같음을 확인했다.
 
 - v3(`configs/m3_e2e_v3.json`): v2 정책이 종종걸음(양발 지지 약 1%, 무릎 포화 50% 이상, 충격 2.6 BW)으로 수렴한 문제를 보완함. tracking 폭 0.05, 착지 보상 목표 swing 0.35 s, 충격 기준 1.5 BW, 최대 포화 관절 중심의 포화 벌점, saturation 3.0, impact 10.0, single_support 0.6.
 - v4(`configs/m3_e2e_v4.json`): v3에 명령 초과 속도 벌점을 추가하려 했으나 **구현 버그로 실제로는 작동하지 않음**(`progress`가 이미 1로 clip된 값이라 초과분이 항상 0, PROGRESS.md 참고). 그래서 실질적인 reward는 v3와 같고, 달라진 점은 curriculum에 중간 속도(0.25, 0.30)를 넣은 것. `gate_all_speeds`로 단계의 모든 보행 속도를 통과해야 진급함.
@@ -115,6 +118,59 @@ v1의 에피소드마다 목표를 다시 추첨하던 구조는 실패한 고�
 - robust 통과 후 계속 학습하면 결정적 평가에서 재출발이 흔들림(seed 2, patience 3 시험). 자동 종료와 best 체크포인트를 쓴다.
 - 시스템 옵션(config, 기본 꺼짐): `fault_recovery_steps`(추정기 FAULT 잠금을 패킷이 지정 스텝 연속 정상일 때 해제, 그 2배 넘게 지속될 때만 종료), `gyro_boot_calibration`(정책 시작 전 정지 2 s 자이로 평균을 빼는 부팅 보정). 추천 정책은 둘 다 켜면 종합 184/184.
 - 흔들림 감소(v12e): robust 미세 조정에서 `roll_weight` 5 + `roll_steady`(명령이 목표의 99 % 이상인 일정 속도 보행에만 roll 비용. 정지·출발 중에도 roll 비용을 주면 첫발 체중 이동을 막아 잔디 재출발이 0/8이 됨) + `wide_threshold` 0.102(발 간격 10.2 cm 초과 비용). `save_evaluation_checkpoints`로 평가 시점별 정책을 저장하고 gate와 걸음 판정을 함께 보고 고른다. 추천 정책: `m3_e2e_v12e_ft` 2.75M(`recommended.pt`), roll 2.9~3.5°, 종합 169/184. 구성: `configs/m3_e2e_v12_robust_ft.json`.
+
+### v14: 기계팀 CAD 팔과 지금까지의 개선 묶음 (2026-12-24)
+
+- 팔 모델 `arm_model: "f_arm_cad"`: 기계팀 전달 자료(Drive `Myeongyul_V1_67cm_F_Arm_Handoff`, `Data/arm_inertial.json`)의 팔 질량·무게중심·전체 관성. `arm_case` = `A`(M3 기준 23.97 g, 플랜트 기본 팔과 같음), `B`(완성 추정 29.49 g, 기본), `low`(16.89 g), `high`(38.05 g). 학습 env는 `arm_cases` 목록에서 에피소드마다 하나를 뽑음(질량 무작위화, 별도 난수 생성기라 주 난수열은 그대로). 평가 env는 항상 `arm_case`. 소매+장갑 충돌·영상용 캡슐(반지름 24 mm)은 부품 무게중심으로 잡은 어깨 소켓(혼 바깥 38 mm)→장갑 끝(아래 125 mm, 앞 30 mm). 팔 PD의 중력 보상도 경우별 무게중심(축에서 45 mm, 앞쪽 8.4° 위상)을 씀. 어깨 토크는 XC330-T181-T 토크-속도 한계. 기존 `f_arm`(임시 45 g)은 그대로 남김. 영상은 config의 팔을 그대로 그림(`video_arm`).
+- 설정:
+  - `configs/m3_e2e_v14_eval.json` = v13f 평가 기준 + CAD 팔 B(질량 민감도 `..._armlow.json`, `..._armhigh.json`).
+  - `configs/m3_e2e_v14_ft.json` = 미세 조정 표준 구성(v13n) + CAD 팔(학습 중 low/A/B/high 무작위) + robust 프로필에 설계 인사 동작 `arm_gestures` + `missing_extrapolate`를 학습에도 켬(배포 번들과 같은 관측).
+  - `configs/m3_e2e_v14.json`(처음부터) = v13 stagegyro + 저노이즈(walk_020·025 부팅 자이로 보정 끔, stop_restart·robust `low_noise_env_fraction` 0.3) + `fault_hold_action` + `missing_extrapolate` + 잔디 지형 변형 8 + 학습 중 평가는 학습 외 지형 12·13·14 + CAD 팔 무작위 + `arm_gestures`. `tools/m3_seed_retry.py`로 실행.
+- 효과 없어 넣지 않은 것: 연속 패킷 손실(burst) 학습, critic 예열, 포화 비용 상향·관절별 가중, robust 장기 추가 학습.
+- 미세 조정 후 선택은 표준 절차(추천 정책과 가중치 평균 → 학습 외 지형 61~63 × 16회 선별 → 200회 확인).
+- `configs/m3_e2e_v14s.json`: v14에서 robust 학습의 `arm_gestures`만 뺀 처음부터 학습 구성(인사 동작은 평가로만 확인, 학습 없이도 200/200). seed 73521이 명령 하나로 8.75M에 전 단계 통과했지만 잔디가 약함(200회 6조건 넘어짐 126/1200).
+- `configs/m3_e2e_v14s_terrain_ft.json`: v14s 잔디 마무리 미세 조정. robust 프로필에 `grass_rough`·`slippery`·`grass`·`grass_rough`를 더함(추천 정책 계보의 v13c와 같은 비중), 학습 중 평가 seed 8개, 평가 시점 snapshot 저장. v14s `best_robust.pt`에서 `--init ... --stage robust`로 이어 학습하고, 평균은 v14s 자신과 함(다른 계보인 추천 정책과는 평균하지 않음).
+  → 처음 보는 두 바닥을 한 번에 2배로 넣어 정지·재출발이 무너짐(250k gate 43/288). 대신 `configs/m3_e2e_v14s_terrain2_ft.json` 사용: robust 뒤에 `robust_rough1`(+`grass_rough`, `slippery`)·`robust_rough2`(+`grass_rough`, `slippery`, `grass`, `grass_rough`) 단계를 두고 둘 다 robust reward_options를 추천 계보(v12h~v13c)와 같은 `roll_weight` 5·`wide_threshold` 0.102·`roll_steady`로 둠. `--stage robust_rough1`로 시작하면 gate 통과 시 자동으로 2단계로 넘어감.
+
+### v15: 추천 정책을 학습 한 번으로 (단일 실행 계보, 2026-12-26)
+
+> 2026-12-26 추천 정책 교체: 이 레시피를 seed 20261223으로 돌린 `configs/m3_e2e_v15_full_seed2.json` 결과에 경로 보상 3.0 미세 조정 250k(`configs/m3_e2e_v15s2_path_ft.json`)와 지연 12·14 ms 프로필 미세 조정 500k(`configs/m3_e2e_v15s2_delay_ft.json`)를 더한 정책이 새 추천 정책 `myeongyul_runs/m3_e2e_v15s2_rec/checkpoints/recommended.pt`다. seed만 바꾼 단일 실행은 넘어짐 0이었지만 출발 4초 동안 옆으로 약 10 cm 밀려 경로 기준에서 전부 탈락했고(경로 보상으로 해결), 경로 보정 후에는 14 ms 지연에 약했다(지연 프로필로 해결). 아래 설명의 "추천 정책"은 이전 정책 `m3_e2e_v13e_avg`를 뜻한다.
+
+> 새 추천 정책도 설정 하나로: `configs/m3_e2e_v16_full.json` = `configs/m3_e2e_v15_full_seed2.json` + 재시작 단계 `p9_path`(250k, `init_mix` = v15 최종 평균) + `p10_delay`(500k), `final_mix` [[p10_delay, 1.0]]. `train --transitions 25000000`(약 2시간 25분) → `checkpoints/final.pt`가 추천 정책과 비트 단위 동일(2026-12-26 확인). 재시작 구간에만 있는 `extra_profiles`는 그 구간 실행 설정으로 검사한다.
+
+추천 정책 `myeongyul_runs/m3_e2e_v13e_avg/checkpoints/recommended.pt`는 손으로 이어 붙인 계보에서 나왔다.
+
+```
+v11h 처음부터 9.5M → v11k roll1 1.0M → v12e 2.75M → v12g 1.0M → v12h 1.5M ─┐
+                                              v12h → v12i 0.75M → v12j 0.5M ─┴ 평균 0.7:0.3 (v12k)
+v12k → v13c 0.5M → 평균 v12k:v13c 0.6:0.4 = 추천 정책
+```
+
+**한 번 실행 (권장): `configs/m3_e2e_v15_full.json`**
+
+```bash
+python -B tools/m3_e2e.py --work "$PWD/myeongyul_runs/<run>" --config configs/m3_e2e_v15_full.json train --transitions 17500000 --no-video
+```
+
+- 결과는 `checkpoints/final.pt`와 `final_actor.jit`다(`final_mix`).
+- 설정 하나에 계보 전체가 단계로 들어 있다. v11h 커리큘럼 뒤에 p2~p8 단계가 붙는다.
+- 각 단계에서 쓰는 키(모두 기본 꺼짐이라 기존 설정 동작은 그대로다):
+
+| 키 | 위치 | 뜻 |
+|---|---|---|
+| `transitions` | 단계 | 그 단계의 고정 학습량. 채우면 gate와 무관하게 다음 단계로 넘어간다. |
+| `restart: true` | 단계 | 그 단계에서 `train --init <직전 가중치> --stage <단계>`를 새로 시작한 것과 같게 한다(새 optimizer·seed·env). |
+| `run` | 단계 | `restart` 단계의 최상위 설정 덮어쓰기. 실행 설정 = 기본 설정 + `run`. |
+| `init_mix` | 단계 | 앞 단계 끝 가중치들의 actor 평균으로 시작한다(critic은 첫 항목). |
+| `final_mix` | 최상위 | 끝에 이름 붙은 가중치(`<단계>`, `<단계>@start`)를 평균한다. |
+
+- 등가 시험: 작은 학습량에서 단일 실행 결과가 따로 실행 + `tools/average_policies.py` 결과와 actor·critic 차이 0이었다.
+- 잔디 지형 변형 난수: v13c는 `terrain_variants` 첫 구현의 추첨 방식으로 학습됐다. 재현용 단계는 `terrain_variant_draw: "all"`을 쓴다(기본값 `"uneven"`은 현재 동작).
+
+**계획 파일로 단계별 실행: `tools/m3_full_train.py --plan configs/m3_full_train_v13e.json --root myeongyul_runs/<run>`**
+
+- phase마다 run 폴더를 따로 만든다.
+- 저장된 원래 체크포인트와 단계마다 비트 비교한다(`pipeline.md`).
 
 ## 학습 진행 확인
 
@@ -163,17 +219,17 @@ v1의 에피소드마다 목표를 다시 추첨하던 구조는 실패한 고�
 - 기존 실험은 기존 `plant/`, `M3_E2E/latest.pt`, `M3_E2E/training.jsonl`, `M3_E2E/tensorboard/` 경로를 유지한다. 이전 레이아웃을 사용해 재개한 경우에도 요약 CSV 및 `videos/`를 추가한다.
 
 ```bash
-tensorboard --logdir "$PWD/myeongyul_runs/m3_e2e_v2_scratch_1m/M3_E2E/logs/tensorboard"
+tensorboard --logdir "$PWD/myeongyul_runs/<run>/M3_E2E/logs/tensorboard"
 # 브라우저에서 http://localhost:6006
 
 # 독립된 0.35 m/s 평가 및 영상
 python -B tools/m3_e2e.py --work "$PWD/myeongyul_runs/m3_e2e_eval_035" eval \
-  --actor "$PWD/myeongyul_runs/m3_e2e_v2_scratch_1m/M3_E2E/checkpoints/best_actor.jit" \
+  --actor "$PWD/myeongyul_runs/<run>/M3_E2E/checkpoints/best_actor.jit" \
   --speed 0.35 --video
 
 # 36초 및 외란 조건 검증 (해당 Curriculum 후보가 저장된 이후)
 python -B tools/m3_e2e.py --work "$PWD/myeongyul_runs/m3_e2e_eval_robust" eval \
-  --actor "$PWD/myeongyul_runs/m3_e2e_v2_scratch_1m/M3_E2E/checkpoints/curriculum/best_robust_actor.jit" \
+  --actor "$PWD/myeongyul_runs/<run>/M3_E2E/checkpoints/curriculum/best_robust_actor.jit" \
   --speed 0.35 --mode cycle --profiles nominal,delay,bias,mount,friction,backlash,drop,low_voltage,weak_drive,impact --video
 ```
 

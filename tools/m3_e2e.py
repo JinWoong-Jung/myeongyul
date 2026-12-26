@@ -23,7 +23,7 @@ import numpy as np
 import torch
 from simulator.m3_env import M3Env, ACTOR_SIZE, CRITIC_SIZE, MIRROR_ORDER, MIRROR_SIGN
 from rl.m3_ppo import PPO
-from rl.evaluation import evaluate, rank, gait_rank, criteria_rank, video
+from rl.evaluation import evaluate, criteria_rank, video
 from run import build
 
 SCHEMA = "m3-e2e-1"
@@ -72,6 +72,7 @@ PROFILES = {
     "grass_rough",
     "slippery",
     "arms",
+    "arm_gestures",
 }
 
 
@@ -138,7 +139,67 @@ def fingerprint(target):
 
 
 def read_config(path):
-    c = json.loads(path.read_text())
+    c = validate_config(json.loads(path.read_text()))
+    validate_phases(c)
+    return c
+
+
+PHASE_KEYS = ("transitions", "restart", "run", "init_mix")
+
+
+def phase_starts(c):
+    """Indices of the stages that open a run phase: 0 and every stage with "restart"."""
+    return [0] + [i for i, s in enumerate(c["curriculum"]) if i and s.get("restart")]
+
+
+def run_config(c, stage):
+    """Effective configuration of the run phase that contains `stage`.
+
+    Single-run lineage configs (stage keys "restart"/"run"): a stage with "restart" starts a
+    new phase exactly like a fresh `train --init <previous weights> --stage <it>` run of a
+    config whose top level is the base config updated by the stage's "run" overrides and whose
+    curriculum is the phase's stages. Without any "restart" stage this returns c itself, so
+    every existing configuration runs unchanged.
+    """
+    starts = phase_starts(c)
+    if len(starts) == 1:
+        return c
+    first = max(i for i in starts if i <= stage)
+    later = [i for i in starts if i > first]
+    end = later[0] if later else len(c["curriculum"])
+    run = dict(c["curriculum"][first].get("run", {})) if first else {}
+    return {**c, **run, "curriculum": c["curriculum"][first:end]}
+
+
+def validate_phases(c):
+    stages = c["curriculum"]
+    step = c["environments"] * c["rollout_steps"]
+    names = [s["name"] for s in stages]
+    if len(set(names)) != len(names):
+        raise ValueError("Stage names must be unique")
+    seen = set()
+    for i, s in enumerate(stages):
+        if "transitions" in s and (type(s["transitions"]) is not int or s["transitions"] <= 0 or s["transitions"] % step):
+            raise ValueError(f"{s['name']}: transitions must be a positive multiple of {step}")
+        if ("run" in s or "init_mix" in s) and not s.get("restart"):
+            raise ValueError(f"{s['name']}: run / init_mix need restart")
+        if s.get("restart") and i == 0:
+            raise ValueError("The first stage cannot restart")
+        if "run" in s and (not isinstance(s["run"], dict) or "curriculum" in s["run"]):
+            raise ValueError(f"{s['name']}: run must be a dict of top-level overrides")
+        for ref, w in s.get("init_mix", []):
+            if ref not in seen or not (isinstance(w, (int, float)) and w > 0):
+                raise ValueError(f"{s['name']}: init_mix entries are [earlier stage, weight > 0]")
+        seen |= {s["name"], s["name"] + "@start"}
+    for ref, w in c.get("final_mix", []):
+        if ref not in seen or not (isinstance(w, (int, float)) and w > 0):
+            raise ValueError("final_mix entries are [stage or stage@start, weight > 0]")
+    if len(phase_starts(c)) > 1:
+        for i in phase_starts(c):
+            validate_config(run_config(c, i))
+
+
+def validate_config(c):
     for k in (
         "seed",
         "environments",
@@ -167,9 +228,13 @@ def read_config(path):
     ):
         if not np.isfinite(c[k]) or c[k] <= 0:
             raise ValueError(f"Invalid {k}")
-    version = c.get("reward_version", 1)
-    if version not in (1, 2, 3, 4, 5, 6, 7, 8, 9, 10):
-        raise ValueError("Unsupported reward version")
+    # Only reward_version 10 remains (v1-v9 were removed on 2026-12-23; the code is in
+    # myeongyul_runs/code_snapshot_before_reward_cleanup/).
+    if c.get("reward_version") != 10:
+        raise ValueError(
+            "Only reward_version 10 is supported; older versions need "
+            "myeongyul_runs/code_snapshot_before_reward_cleanup"
+        )
     action_scale = np.asarray(c["action_scale_rad"], dtype=float)
     if (
         action_scale.shape not in ((), (13,))
@@ -179,11 +244,11 @@ def read_config(path):
         raise ValueError(
             "action_scale_rad must be a positive scalar or 13-element vector"
         )
-    if version >= 2 and (
+    if (
         action_scale.shape != (13,)
         or not np.allclose(action_scale[1:7], action_scale[7:13])
     ):
-        raise ValueError("Version 2 requires symmetric 13-axis action scales")
+        raise ValueError("action_scale_rad must be a symmetric 13-axis vector")
     if (
         not c["min_lr"] <= c["learning_rate"] <= c["max_lr"]
         or not 0 < c["curriculum_pass_rate"] <= 1
@@ -204,28 +269,19 @@ def read_config(path):
         and c.get("min_action_std", 0.05) < c["max_action_std"] <= 0.7
     ):
         raise ValueError("max_action_std must be above min_action_std and at most 0.7")
-    if not isinstance(c.get("lead_cue", False), bool) or (
-        c.get("lead_cue", False) and version < 2
+    if c.get("lead_cue", False):
+        raise ValueError("lead_cue was removed (no effect in v10g)")
+    if not isinstance(c.get("gate_all_speeds", False), bool):
+        raise ValueError("gate_all_speeds must be a boolean")
+    # gait_cadence_hz is no longer read (older configs may still carry it).
+    points = c.get("gait_cadence_points")
+    if (
+        not isinstance(points, list)
+        or len(points) < 2
+        or any(len(p) != 2 or not 0 <= p[0] <= 0.4 or not 1 <= p[1] <= 8 for p in points)
+        or any(a[0] >= b[0] for a, b in zip(points, points[1:]))
     ):
-        raise ValueError("lead_cue must be a boolean and needs reward_version >= 2")
-    if not isinstance(c.get("gate_all_speeds", False), bool) or (
-        c.get("gate_all_speeds", False) and version < 2
-    ):
-        raise ValueError("gate_all_speeds must be a boolean and needs reward_version >= 2")
-    if version >= 5 and not (
-        isinstance(c.get("gait_cadence_hz"), (int, float))
-        and 1.0 <= c["gait_cadence_hz"] <= 8.0
-    ):
-        raise ValueError("reward_version 5 requires gait_cadence_hz between 1 and 8")
-    if version >= 9:
-        points = c.get("gait_cadence_points")
-        if (
-            not isinstance(points, list)
-            or len(points) < 2
-            or any(len(p) != 2 or not 0 <= p[0] <= 0.4 or not 1 <= p[1] <= 8 for p in points)
-            or any(a[0] >= b[0] for a, b in zip(points, points[1:]))
-        ):
-            raise ValueError("reward_version 9 requires gait_cadence_points [[speed, hz], ...] with increasing speeds")
+        raise ValueError("gait_cadence_points must be [[speed, hz], ...] with increasing speeds")
     # Optional per-stage overrides: a curriculum stage may carry "reward" (weights) and
     # "reward_options" that replace the base values while that stage trains (evaluation
     # never uses them). A scratch run needs light hardware costs until it walks.
@@ -250,6 +306,8 @@ def read_config(path):
                 "wide_threshold",
                 "roll_steady",
                 "step_time_symmetry",
+                "saturation_joint_weights",
+                "saturation_barrier",
             }
             or not (
                 isinstance(options.get("toe_cap", 1.0), (int, float))
@@ -258,6 +316,18 @@ def read_config(path):
             or options.get("step_symmetry", False) not in (False, True, "linear")
             or not isinstance(options.get("roll_steady", False), bool)
             or not isinstance(options.get("step_time_symmetry", False), bool)
+            or not (
+                options.get("saturation_barrier") is None
+                or (isinstance(options["saturation_barrier"], (int, float)) and 0.05 <= options["saturation_barrier"] <= 0.3)
+            )
+            or not (
+                options.get("saturation_joint_weights") is None
+                or (
+                    isinstance(options["saturation_joint_weights"], list)
+                    and len(options["saturation_joint_weights"]) == 13
+                    and all(isinstance(x, (int, float)) and 0 <= x <= 10 for x in options["saturation_joint_weights"])
+                )
+            )
             or not (
                 options.get("wide_threshold") is None
                 or (isinstance(options["wide_threshold"], (int, float)) and 0.09 <= options["wide_threshold"] <= 0.15)
@@ -274,8 +344,9 @@ def read_config(path):
                 isinstance(options.get("stand_home_yaw", 1.0), (int, float))
                 and 1 <= options.get("stand_home_yaw", 1.0) <= 10
             )
-            or options.get("speed_judge", "ema") not in ("ema", "smoothed")
-            or not isinstance(options.get("overshoot_after_ramp", False), bool)
+            # Legacy keys: only the behaviour that remains is accepted.
+            or options.get("speed_judge", "smoothed") != "smoothed"
+            or options.get("overshoot_after_ramp", True) is not True
             or not (
                 isinstance(options.get("stand_home_weight", 0.0), (int, float))
                 and 0 <= options.get("stand_home_weight", 0.0) <= 10
@@ -284,8 +355,6 @@ def read_config(path):
                 isinstance(options.get("stand_home_cap", 1.0), (int, float))
                 and 1 <= options.get("stand_home_cap", 1.0) <= 10
             )
-            or (options.get("stand_home_weight", 0.0) and version < 8)
-            or (options and version < 6)
         ):
             raise ValueError("Invalid reward_options")
     if any(
@@ -293,6 +362,41 @@ def read_config(path):
         for st in c["curriculum"]
     ):
         raise ValueError("Stage patience must be a positive integer")
+    if type(c.get("terrain_variants", 1)) is not int or not 1 <= c.get("terrain_variants", 1) <= 16:
+        raise ValueError("terrain_variants must be an integer 1..16")
+    pool = c.get("evaluation_terrain_variants")
+    if pool is not None and (not isinstance(pool, list) or not pool or any(type(v) is not int or not 0 <= v <= 63 for v in pool)):
+        raise ValueError("evaluation_terrain_variants must be a non-empty list of integers 0..63")
+    if type(c.get("evaluation_terrain_variant", 0)) is not int or not 0 <= c.get("evaluation_terrain_variant", 0) <= 63:
+        raise ValueError("evaluation_terrain_variant must be an integer 0..63")
+    if type(c.get("critic_warmup_updates", 0)) is not int or not 0 <= c.get("critic_warmup_updates", 0) <= 200:
+        raise ValueError("critic_warmup_updates must be an integer 0..200")
+    if not isinstance(c.get("boot_calibration_own_rng", False), bool):
+        raise ValueError("boot_calibration_own_rng must be a boolean")
+    if not 0 <= c.get("low_noise_env_fraction", 0.0) <= 0.9 or not 0 <= c.get("low_noise_scale", 0.3) <= 1:
+        raise ValueError("low_noise_env_fraction must be 0..0.9 and low_noise_scale 0..1")
+    if c.get("arm_model") not in (None, "f_arm", "f_arm_cad"):
+        raise ValueError('arm_model must be "f_arm", "f_arm_cad" or absent')
+    arm_cases = ("A", "B", "low", "high")
+    if c.get("arm_case", "B") not in arm_cases:
+        raise ValueError(f"arm_case must be one of {arm_cases}")
+    if "arm_cases" in c and not (
+        isinstance(c["arm_cases"], list) and c["arm_cases"] and all(x in arm_cases for x in c["arm_cases"])
+    ):
+        raise ValueError(f"arm_cases must be a non-empty list of {arm_cases}")
+    if ("arm_case" in c or "arm_cases" in c) and c.get("arm_model") != "f_arm_cad":
+        raise ValueError('arm_case / arm_cases need arm_model "f_arm_cad"')
+    if "arm_mass_kg" in c and not (isinstance(c["arm_mass_kg"], (int, float)) and 0.01 <= c["arm_mass_kg"] <= 0.3):
+        raise ValueError("arm_mass_kg must be 0.01..0.3")
+    if not isinstance(c.get("fault_hold_action", False), bool):
+        raise ValueError("fault_hold_action must be a boolean")
+    if not isinstance(c.get("missing_extrapolate", False), bool):
+        raise ValueError("missing_extrapolate must be a boolean")
+    if c.get("terrain_variant_draw", "uneven") not in ("uneven", "all"):
+        raise ValueError('terrain_variant_draw must be "uneven" or "all"')
+    cf = c.get("contact_filter", 0)
+    if not isinstance(cf, int) or isinstance(cf, bool) or not (cf == 0 or (cf >= 3 and cf % 2)):
+        raise ValueError("contact_filter must be 0 (off) or an odd window >= 3")
     if not isinstance(c.get("gyro_boot_calibration", False), bool):
         raise ValueError("gyro_boot_calibration must be a boolean")
     if type(c.get("fault_recovery_steps", 0)) is not int or not 0 <= c.get("fault_recovery_steps", 0) <= 50:
@@ -305,7 +409,14 @@ def read_config(path):
         raise ValueError("parallel_evaluation must be an integer worker count (0 = sequential)")
     if not c["curriculum"] or not c["evaluation_seeds"]:
         raise ValueError("Missing curriculum/evaluation seeds")
-    for s in c["curriculum"]:
+    # Stages after the first restart belong to later run phases: validate_phases checks their
+    # profiles against that phase's own run config (which may add "extra_profiles").
+    later = phase_starts(c)[1:]
+    first_phase_end = later[0] if later else len(c["curriculum"])
+    for i, s in enumerate(c["curriculum"]):
+        known = PROFILES | set(c.get("extra_profiles", {})) if i < first_phase_end else None
+        if not isinstance(s.get("gyro_boot_calibration", False), bool):
+            raise ValueError(f"gyro_boot_calibration in {s['name']} must be a boolean")
         # Optional gate_speeds: the walking speeds whose std evaluation decides the stage
         # under gate_all_speeds (default: every non-zero trained speed). Other trained
         # speeds are still evaluated and recorded, only not required to pass.
@@ -319,7 +430,7 @@ def read_config(path):
             not s["speeds"]
             or not all(0 <= v <= 0.4 for v in s["speeds"])
             or not s["profiles"]
-            or not set(s["profiles"]) <= PROFILES
+            or (known is not None and not set(s["profiles"]) <= known)
             or not 0 <= s["cycle_probability"] <= 1
             or s["gate_mode"] not in ("std", "cycle")
             or not 0 < s["gate_speed"] <= 0.4
@@ -341,12 +452,16 @@ def read_config(path):
         "collision",
         "termination",
     }
-    if version >= 2:
-        keys |= {"stall", "balance", "single_support", "alternating_step", "flight"}
-    if version >= 6:
-        keys |= {"cadence", "symmetry"}
-    if version >= 8:
-        keys |= {"stance"}
+    keys |= {
+        "stall",
+        "balance",
+        "single_support",
+        "alternating_step",
+        "flight",
+        "cadence",
+        "symmetry",
+        "stance",
+    }
     if set(c["reward"]) != keys or any(
         not np.isfinite(x) or x < 0 for x in c["reward"].values()
     ):
@@ -358,6 +473,26 @@ def read_config(path):
         ):
             raise ValueError(f"Invalid reward override in {stage['name']}")
     return c
+
+
+def weights(learner):
+    """Detached CPU copies of the actor and critic weights."""
+    return dict(
+        actor={k: v.detach().cpu().clone() for k, v in learner.actor.state_dict().items()},
+        critic={k: v.detach().cpu().clone() for k, v in learner.critic.state_dict().items()},
+    )
+
+
+def mix(named, entries):
+    """Actor average of named weights with normalized weights, critic of the first entry
+    (tools/average_policies.py arithmetic)."""
+    total = sum(w for _, w in entries)
+    parts = [(named[ref], w / total) for ref, w in entries]
+    first = parts[0][0]
+    return dict(
+        actor={k: sum(p["actor"][k].float() * w for p, w in parts) for k in first["actor"]},
+        critic={k: v.clone() for k, v in first["critic"].items()},
+    )
 
 
 def save(path, payload):
@@ -381,6 +516,15 @@ def write_json(path, data):
     temporary = path.with_suffix(".tmp")
     temporary.write_text(json.dumps(data, indent=2, allow_nan=False) + "\n")
     temporary.replace(path)
+
+
+def video_arm(c):
+    """Arm drawn in videos: v14 CAD arm case name, legacy f_arm mass, or the plant proxy."""
+    if c.get("arm_model") == "f_arm_cad":
+        return c.get("arm_case", "B")
+    if c.get("arm_model") == "f_arm":
+        return float(c.get("arm_mass_kg", 0.045))
+    return None
 
 
 def publish_video(source, destination):
@@ -436,18 +580,27 @@ def train(args, target, c):
     if args.transitions % step_size or args.transitions <= 0:
         raise ValueError(f"--transitions must be a positive multiple of {step_size}")
     identity = fingerprint(target)
-    learner = PPO(c, args.device)
-    env = M3Env(target, c, c["seed"] + 2)
+    names = [s["name"] for s in c["curriculum"]]
+    # Starting stage decides the run phase (single-run lineage configs, see run_config).
+    if args.resume and latest.is_file():
+        stage = torch.load(latest, map_location="cpu", weights_only=False)["stage_index"]
+    elif args.stage is not None and args.stage in names:
+        stage = names.index(args.stage)
+    else:
+        stage = 0
+    c_run = run_config(c, stage)
+    learner = PPO(c_run, args.device)
+    env = M3Env(target, c_run, c_run["seed"] + 2)
     history = []
+    stage_start = 0  # transitions when the current stage began (for stage "transitions" budgets)
+    named_weights = {}  # stage end / start weights for init_mix and final_mix
     stage = 0
     streak = 0
     best = None
     stage_best = {}
     last_eval = None
     last_gate = None
-    version = c.get("reward_version", 1)
-    v2 = version >= 2
-    rank_policy = criteria_rank if version >= 3 else gait_rank if v2 else rank
+    rank_policy = criteria_rank
     gate_all = c.get("gate_all_speeds", False)
     if args.init and args.resume:
         raise ValueError("--init starts a new run; it cannot be combined with --resume")
@@ -475,11 +628,14 @@ def train(args, target, c):
         learner.generator.set_state(saved["generator"])
         history = saved["history"]
         stage = saved["stage_index"]
+        learner.stage_low_noise = c["curriculum"][stage].get("low_noise_env_fraction")
         streak = saved["stage_streak"]
         best = saved["best"]
         stage_best = saved["stage_best"]
         last_eval = saved["last_eval"]
         last_gate = saved.get("last_gate")
+        stage_start = saved.get("stage_start", 0)
+        named_weights = saved.get("named_weights", {})
         env.restore(saved["environment"])
     else:
         if out.exists():
@@ -501,16 +657,11 @@ def train(args, target, c):
                 )
             learner.actor.load_state_dict(source["actor"])
             learner.critic.load_state_dict(source["critic"])
-            if c.get("lead_cue", False) and not source["config"].get("lead_cue", False):
-                # Observation 7 was always zero in the source run, so its first-layer
-                # weights never trained: start the new lead-leg cue input from zero.
-                with torch.no_grad():
-                    learner.actor.net[0].weight[:, 7] = 0
-                    learner.critic.net[0].weight[:, 7] = 0
             initialization = f"finetune:{args.init.resolve()}"
         if args.stage is not None:
             stage = names.index(args.stage)
         env.set_stage(c["curriculum"][stage])
+        learner.stage_low_noise = c["curriculum"][stage].get("low_noise_env_fraction")
         env.reset()
         (out / "config.json").write_text(json.dumps(c, indent=2))
         (out / "contract.json").write_text(
@@ -521,7 +672,7 @@ def train(args, target, c):
                     "critic_observations": CRITIC_SIZE,
                     "actions": 13,
                     "action_scale_rad": c["action_scale_rad"],
-                    "reward_version": c.get("reward_version", 1),
+                    "reward_version": c["reward_version"],
                     "initialization": initialization,
                     "start_stage": names[stage],
                     "fingerprint": identity,
@@ -635,6 +786,8 @@ def train(args, target, c):
             optimizer=learner.optimizer.state_dict(),
             generator=learner.generator.get_state(),
             environment=env.snapshot(),
+            stage_start=stage_start,
+            named_weights=named_weights,
         )
 
     total_updates = args.transitions // step_size
@@ -689,6 +842,7 @@ def train(args, target, c):
         mininterval=0.5,
         disable=not interactive,
     )
+    finished = False
     try:
         for i in range(start, total_updates):
             now = time.perf_counter()
@@ -748,7 +902,11 @@ def train(args, target, c):
                     if isinstance(val, (float, int)):
                         writer.add_scalar("train/" + key, val, total)
             # Save before evaluation so rendering/evaluation failure cannot lose the training state.
-            final = total == args.transitions
+            budget = c["curriculum"][stage].get("transitions")
+            budget_done = budget is not None and total - stage_start >= budget
+            final = total == args.transitions or (
+                budget_done and stage + 1 == len(c["curriculum"])
+            )
             scheduled = update % c["evaluation_interval"] == 0
             if update % c["checkpoint_interval"] == 0 or scheduled or final:
                 save(latest, payload())
@@ -782,7 +940,7 @@ def train(args, target, c):
                 # to worker processes now; run_evaluation() then collects each result in
                 # the original order (anything not prefetched runs sequentially as before).
                 jobs = {}
-                workers = int(c.get("parallel_evaluation", 0))
+                workers = int(c_run.get("parallel_evaluation", 0))
                 if workers:
                     s_ = c["curriculum"][stage]
                     prof_ = (
@@ -796,17 +954,16 @@ def train(args, target, c):
                         and prof_ == ["nominal"]
                     )
                     specs = [(0.35, "std", ["nominal"], eval_root / "reference_035")]
-                    if (scheduled or v2) and not plain:
+                    if not plain:
                         specs.append(
                             (s_["gate_speed"], s_["gate_mode"], prof_, eval_root / "curriculum_gate")
                         )
-                    if (scheduled or v2) and v2:
-                        for sp in sorted(set(s_["speeds"]) - {0.0, 0.35}):
-                            if sp == s_["gate_speed"] and s_["gate_mode"] == "std" and prof_ == ["nominal"]:
-                                continue
-                            specs.append(
-                                (sp, "std", ["nominal"], eval_root / f"command_{round(sp*100):03d}")
-                            )
+                    for sp in sorted(set(s_["speeds"]) - {0.0, 0.35}):
+                        if sp == s_["gate_speed"] and s_["gate_mode"] == "std" and prof_ == ["nominal"]:
+                            continue
+                        specs.append(
+                            (sp, "std", ["nominal"], eval_root / f"command_{round(sp*100):03d}")
+                        )
                     pool = evaluation_pool(workers)
                     state = {
                         k: v.detach().cpu().clone()
@@ -814,8 +971,8 @@ def train(args, target, c):
                     }
                     for sp, mode_, pr, d in specs:
                         jobs[str(d)] = pool.submit(
-                            evaluation_job, str(target), c, state, sp, mode_, pr,
-                            c["evaluation_seeds"], str(d),
+                            evaluation_job, str(target), c_run, state, sp, mode_, pr,
+                            c_run["evaluation_seeds"], str(d),
                         )
 
                 def run_evaluation(speed, mode, profiles, directory):
@@ -823,8 +980,8 @@ def train(args, target, c):
                     if job is not None:
                         return job.result()
                     return evaluate(
-                        target, c, learner.actor, speed, mode, profiles,
-                        c["evaluation_seeds"], directory,
+                        target, c_run, learner.actor, speed, mode, profiles,
+                        c_run["evaluation_seeds"], directory,
                     )
 
                 main = run_evaluation(0.35, "std", ["nominal"], eval_root / "reference_035")
@@ -835,181 +992,184 @@ def train(args, target, c):
                     best = dict(rank=score, transitions=total, evaluation=last_eval)
                     save(checkpoints / "best.pt", payload())
                     export(learner.actor, checkpoints / "best_actor.jit")
-                if scheduled or v2:
-                    s = c["curriculum"][stage]
-                    profiles = (
-                        s["profiles"]
-                        if stage == len(c["curriculum"]) - 1
-                        else ["nominal"]
+                s = c["curriculum"][stage]
+                profiles = (
+                    s["profiles"]
+                    if stage == len(c["curriculum"]) - 1
+                    else ["nominal"]
+                )
+                gate = (
+                    main
+                    if s["gate_speed"] == 0.35
+                    and s["gate_mode"] == "std"
+                    and profiles == ["nominal"]
+                    else run_evaluation(
+                        s["gate_speed"],
+                        s["gate_mode"],
+                        profiles,
+                        eval_root / "curriculum_gate",
                     )
-                    gate = (
-                        main
-                        if s["gate_speed"] == 0.35
+                )
+                stage_name = s["name"]
+                command_results = []
+                gate_dir = eval_root / (
+                    "reference_035" if gate is main else "curriculum_gate"
+                )
+                last_gate = dict(
+                    stage=stage_name,
+                    speed=s["gate_speed"],
+                    mode=s["gate_mode"],
+                    passed=gate["passed"],
+                    trials=gate["trials"],
+                    transitions=total,
+                    mean_speed_m_s=float(
+                        np.mean([r["actual_m_s"] for r in gate["rows"]])
+                    ),
+                    mean_duration_s=float(
+                        np.mean([r["duration"] for r in gate["rows"]])
+                    ),
+                    mean_alternating_landings=float(
+                        np.mean([r["alternating_landings"] for r in gate["rows"]])
+                    ),
+                    path=str(gate_dir.relative_to(out)),
+                )
+                shutil.copy2(
+                    gate_dir / "metrics.csv",
+                    out / "evaluations/latest_gate_metrics.csv",
+                )
+                command_rows = []
+
+                def record_command(result, directory, role):
+                    rows = result["rows"]
+                    command_rows.append(
+                        dict(
+                            role=role,
+                            speed_m_s=result["speed"],
+                            mode=result["mode"],
+                            passed=result["passed"],
+                            trials=result["trials"],
+                            complete=sum(r["complete"] for r in rows),
+                            mean_speed_m_s=float(
+                                np.mean([r["actual_m_s"] for r in rows])
+                            ),
+                            mean_duration_s=float(
+                                np.mean([r["duration"] for r in rows])
+                            ),
+                            mean_landings=float(
+                                np.mean([r["landings"] for r in rows])
+                            ),
+                            mean_total_landings=float(
+                                np.mean([r["total_landings"] for r in rows])
+                            ),
+                            mean_alternating_landings=float(
+                                np.mean(
+                                    [r["alternating_landings"] for r in rows]
+                                )
+                            ),
+                            mean_double_support_pct=float(
+                                np.mean([r["double_support_pct"] for r in rows])
+                            ),
+                            evaluation=str(directory.relative_to(out)),
+                        )
+                    )
+
+                record_command(main, eval_root / "reference_035", "reference")
+                if gate is not main:
+                    record_command(gate, gate_dir, "curriculum_gate")
+                for speed in sorted(set(s["speeds"]) - {0.0, 0.35}):
+                    if (
+                        speed == s["gate_speed"]
                         and s["gate_mode"] == "std"
                         and profiles == ["nominal"]
-                        else run_evaluation(
-                            s["gate_speed"],
-                            s["gate_mode"],
-                            profiles,
-                            eval_root / "curriculum_gate",
-                        )
+                    ):
+                        continue
+                    directory = eval_root / f"command_{round(speed*100):03d}"
+                    result = run_evaluation(speed, "std", ["nominal"], directory)
+                    record_command(result, directory, "trained_command")
+                    command_results.append(result)
+                with (eval_root / "command_summary.csv").open(
+                    "w", newline=""
+                ) as f:
+                    command_writer = csv.DictWriter(
+                        f, fieldnames=list(command_rows[0])
                     )
-                    stage_name = s["name"]
-                    command_results = []
-                    gate_dir = eval_root / (
-                        "reference_035" if gate is main else "curriculum_gate"
+                    command_writer.writeheader()
+                    command_writer.writerows(command_rows)
+                shutil.copy2(
+                    eval_root / "command_summary.csv",
+                    out / "evaluations/latest_commands.csv",
+                )
+
+                # gate_all_speeds: every walking speed trained in this stage must pass too,
+                # so a faster stage cannot silently forget the slower commands.
+                gated = [gate]
+                if gate_all:
+                    required = set(s.get("gate_speeds", set(s["speeds"]) - {0.0}))
+                    if gate is not main and 0.35 in required:
+                        gated.append(main)
+                    gated += [r for r in command_results if r["speed"] in required]
+                rate = min(g["passed"] / g["trials"] for g in gated)
+                if scheduled:
+                    streak = streak + 1 if rate >= c["curriculum_pass_rate"] else 0
+                if len(gated) == 1:
+                    gate_rank = rank_policy(gate)
+                else:
+                    ranks = [rank_policy(g) for g in gated]
+                    gate_rank = (
+                        min(r[0] for r in ranks),
+                        *(float(np.mean([r[i] for r in ranks])) for i in range(1, len(ranks[0]))),
                     )
-                    last_gate = dict(
-                        stage=stage_name,
-                        speed=s["gate_speed"],
-                        mode=s["gate_mode"],
-                        passed=gate["passed"],
-                        trials=gate["trials"],
+                if gate_all:
+                    last_gate["all_speeds"] = {
+                        f'{g["speed"]:.2f}': f'{g["passed"]}/{g["trials"]}'
+                        for g in sorted(gated, key=lambda g: g["speed"])
+                    }
+                    last_gate["all_speeds_rate"] = rate
+                if (
+                    stage_name not in stage_best
+                    or tuple(stage_best[stage_name]["rank"]) < gate_rank
+                ):
+                    stage_best[stage_name] = dict(
+                        rank=gate_rank,
                         transitions=total,
-                        mean_speed_m_s=float(
-                            np.mean([r["actual_m_s"] for r in gate["rows"]])
-                        ),
-                        mean_duration_s=float(
-                            np.mean([r["duration"] for r in gate["rows"]])
-                        ),
-                        mean_alternating_landings=float(
-                            np.mean([r["alternating_landings"] for r in gate["rows"]])
-                        ),
-                        path=str(gate_dir.relative_to(out)),
+                        evaluation=last_eval,
+                        gate=last_gate.copy(),
                     )
-                    shutil.copy2(
-                        gate_dir / "metrics.csv",
-                        out / "evaluations/latest_gate_metrics.csv",
+                    save(stage_checkpoints / f"best_{stage_name}.pt", payload())
+                    export(
+                        learner.actor,
+                        stage_checkpoints / f"best_{stage_name}_actor.jit",
                     )
-                    if v2:
-                        command_rows = []
-
-                        def record_command(result, directory, role):
-                            rows = result["rows"]
-                            command_rows.append(
-                                dict(
-                                    role=role,
-                                    speed_m_s=result["speed"],
-                                    mode=result["mode"],
-                                    passed=result["passed"],
-                                    trials=result["trials"],
-                                    complete=sum(r["complete"] for r in rows),
-                                    mean_speed_m_s=float(
-                                        np.mean([r["actual_m_s"] for r in rows])
-                                    ),
-                                    mean_duration_s=float(
-                                        np.mean([r["duration"] for r in rows])
-                                    ),
-                                    mean_landings=float(
-                                        np.mean([r["landings"] for r in rows])
-                                    ),
-                                    mean_total_landings=float(
-                                        np.mean([r["total_landings"] for r in rows])
-                                    ),
-                                    mean_alternating_landings=float(
-                                        np.mean(
-                                            [r["alternating_landings"] for r in rows]
-                                        )
-                                    ),
-                                    mean_double_support_pct=float(
-                                        np.mean([r["double_support_pct"] for r in rows])
-                                    ),
-                                    evaluation=str(directory.relative_to(out)),
-                                )
-                            )
-
-                        record_command(main, eval_root / "reference_035", "reference")
-                        if gate is not main:
-                            record_command(gate, gate_dir, "curriculum_gate")
-                        for speed in sorted(set(s["speeds"]) - {0.0, 0.35}):
-                            if (
-                                speed == s["gate_speed"]
-                                and s["gate_mode"] == "std"
-                                and profiles == ["nominal"]
-                            ):
-                                continue
-                            directory = eval_root / f"command_{round(speed*100):03d}"
-                            result = run_evaluation(speed, "std", ["nominal"], directory)
-                            record_command(result, directory, "trained_command")
-                            command_results.append(result)
-                        with (eval_root / "command_summary.csv").open(
-                            "w", newline=""
-                        ) as f:
-                            command_writer = csv.DictWriter(
-                                f, fieldnames=list(command_rows[0])
-                            )
-                            command_writer.writeheader()
-                            command_writer.writerows(command_rows)
-                        shutil.copy2(
-                            eval_root / "command_summary.csv",
-                            out / "evaluations/latest_commands.csv",
-                        )
-
-                    # gate_all_speeds: every walking speed trained in this stage must pass too,
-                    # so a faster stage cannot silently forget the slower commands.
-                    gated = [gate]
-                    if gate_all:
-                        required = set(s.get("gate_speeds", set(s["speeds"]) - {0.0}))
-                        if gate is not main and 0.35 in required:
-                            gated.append(main)
-                        gated += [r for r in command_results if r["speed"] in required]
-                    rate = min(g["passed"] / g["trials"] for g in gated)
-                    if scheduled:
-                        streak = streak + 1 if rate >= c["curriculum_pass_rate"] else 0
-                    if len(gated) == 1:
-                        gate_rank = rank_policy(gate)
-                    else:
-                        ranks = [rank_policy(g) for g in gated]
-                        gate_rank = (
-                            min(r[0] for r in ranks),
-                            *(float(np.mean([r[i] for r in ranks])) for i in range(1, len(ranks[0]))),
-                        )
-                    if gate_all:
-                        last_gate["all_speeds"] = {
-                            f'{g["speed"]:.2f}': f'{g["passed"]}/{g["trials"]}'
-                            for g in sorted(gated, key=lambda g: g["speed"])
-                        }
-                        last_gate["all_speeds_rate"] = rate
-                    if (
-                        stage_name not in stage_best
-                        or tuple(stage_best[stage_name]["rank"]) < gate_rank
-                    ):
-                        stage_best[stage_name] = dict(
-                            rank=gate_rank,
-                            transitions=total,
-                            evaluation=last_eval,
-                            gate=last_gate.copy(),
-                        )
-                        save(stage_checkpoints / f"best_{stage_name}.pt", payload())
-                        export(
-                            learner.actor,
-                            stage_checkpoints / f"best_{stage_name}_actor.jit",
-                        )
-                    if writer:
-                        writer.add_scalar(
-                            "evaluation/curriculum_pass_rate", rate, total
-                        )
-                    if (
-                        c.get("stop_after_curriculum", False)
-                        and scheduled
-                        and streak >= c["curriculum"][stage].get("patience", c["curriculum_patience"])
-                        and stage + 1 == len(c["curriculum"])
-                    ):
-                        # The last stage passed: end here (best checkpoints are saved).
-                        # Continuing only spends compute and drifted policies in tests.
-                        final = True
-                        progress.write("Curriculum complete: stopping (stop_after_curriculum)")
-                    if (
-                        scheduled
-                        and streak >= c["curriculum"][stage].get("patience", c["curriculum_patience"])
-                        and stage + 1 < len(c["curriculum"])
-                    ):
-                        stage += 1
-                        streak = 0
-                        env.set_stage(c["curriculum"][stage])
-                        progress.write(
-                            f'Curriculum advanced to {c["curriculum"][stage]["name"]}'
-                        )
+                if writer:
+                    writer.add_scalar(
+                        "evaluation/curriculum_pass_rate", rate, total
+                    )
+                if (
+                    c.get("stop_after_curriculum", False)
+                    and budget is None
+                    and scheduled
+                    and streak >= c["curriculum"][stage].get("patience", c["curriculum_patience"])
+                    and stage + 1 == len(c["curriculum"])
+                ):
+                    # The last stage passed: end here (best checkpoints are saved).
+                    # Continuing only spends compute and drifted policies in tests.
+                    final = True
+                    progress.write("Curriculum complete: stopping (stop_after_curriculum)")
+                if (
+                    scheduled
+                    and budget is None
+                    and streak >= c["curriculum"][stage].get("patience", c["curriculum_patience"])
+                    and stage + 1 < len(c["curriculum"])
+                ):
+                    named_weights[c["curriculum"][stage]["name"]] = weights(learner)
+                    stage += 1
+                    streak = 0
+                    stage_start = total
+                    env.set_stage(c["curriculum"][stage])
+                    learner.stage_low_noise = c["curriculum"][stage].get("low_noise_env_fraction")
+                    progress.write(
+                        f'Curriculum advanced to {c["curriculum"][stage]["name"]}'
+                    )
                 if writer:
                     writer.add_scalar(
                         "evaluation/reference_pass_rate",
@@ -1043,24 +1203,23 @@ def train(args, target, c):
                     f"best at {best['transitions']:,} transitions"
                     + (" (new best)" if improved else "")
                 )
-                if scheduled or v2:
-                    progress.write(
-                        f"Curriculum gate | {last_gate['speed']:.2f} m/s | {gate['passed']}/{gate['trials']} passed | "
-                        f"speed {last_gate['mean_speed_m_s']:.3f} m/s | duration {last_gate['mean_duration_s']:.1f}s | "
-                        f"alternate {last_gate['mean_alternating_landings']:.1f} | stage {stage + 1}/{len(c['curriculum'])}"
-                        + (
-                            " | all speeds "
-                            + " ".join(f"{k}:{v}" for k, v in last_gate["all_speeds"].items())
-                            if "all_speeds" in last_gate
-                            else ""
-                        )
+                progress.write(
+                    f"Curriculum gate | {last_gate['speed']:.2f} m/s | {gate['passed']}/{gate['trials']} passed | "
+                    f"speed {last_gate['mean_speed_m_s']:.3f} m/s | duration {last_gate['mean_duration_s']:.1f}s | "
+                    f"alternate {last_gate['mean_alternating_landings']:.1f} | stage {stage + 1}/{len(c['curriculum'])}"
+                    + (
+                        " | all speeds "
+                        + " ".join(f"{k}:{v}" for k, v in last_gate["all_speeds"].items())
+                        if "all_speeds" in last_gate
+                        else ""
                     )
+                )
                 if final and not args.no_video:
                     # Videos of the selected policy only (no latest): every evaluated speed of
                     # the last stage's best checkpoint (best_<speed>.mp4, e.g. best_035.mp4)
                     # plus that stage's gate trials (gate_best.mp4).
                     progress.write("Rendering best policy videos per speed...")
-                    if v2 and last_gate and last_gate["stage"] in stage_best:
+                    if last_gate and last_gate["stage"] in stage_best:
                         chosen = stage_best[last_gate["stage"]]
                         best_eval = out / chosen["evaluation"]
                         sources = [(f"best_{d.name.split('_')[1]}", d) for d in sorted(
@@ -1072,18 +1231,60 @@ def train(args, target, c):
                         sources = [("best_035", best_dir)]
                     for label, directory in sources:
                         if not (directory / "M3_gait.mp4").exists():
-                            video(target, directory)
+                            video(target, directory, video_arm(c))
                         publish_video(
                             directory / "M3_gait.mp4", out / "videos" / f"{label}.mp4"
                         )
                     progress.write(f"Videos: {out / 'videos'}")
                 update_summary("completed" if final else "training", stats)
                 if final:
+                    finished = True
                     break
+            if budget_done and not final:
+                # Fixed stage budget reached: next stage. A "restart" stage opens a new run phase
+                # exactly like `train --init <these weights> --stage <it>` with its run config.
+                named_weights[c["curriculum"][stage]["name"]] = weights(learner)
+                stage += 1
+                streak = 0
+                stage_start = total
+                nxt = c["curriculum"][stage]
+                if nxt.get("restart"):
+                    start_weights = (
+                        mix(named_weights, nxt["init_mix"])
+                        if "init_mix" in nxt
+                        else named_weights[c["curriculum"][stage - 1]["name"]]
+                    )
+                    c_run = run_config(c, stage)
+                    learner = PPO(c_run, args.device)
+                    env = M3Env(target, c_run, c_run["seed"] + 2)
+                    learner.actor.load_state_dict(start_weights["actor"])
+                    learner.critic.load_state_dict(start_weights["critic"])
+                    named_weights[nxt["name"] + "@start"] = start_weights
+                env.set_stage(nxt)
+                learner.stage_low_noise = nxt.get("low_noise_env_fraction")
+                if nxt.get("restart"):
+                    env.reset()
+                save(latest, payload())
+                progress.write(
+                    f'Stage budget reached: {"restarted" if nxt.get("restart") else "advanced"} '
+                    f'into {nxt["name"]} at {total:,} transitions'
+                )
     finally:
         progress.close()
         if writer:
             writer.close()
+    if finished and c.get("final_mix"):
+        # Final policy = actor average of named stage weights (critic of the first entry),
+        # the same arithmetic as tools/average_policies.py.
+        named_weights[c["curriculum"][stage]["name"]] = weights(learner)
+        mixed = mix(named_weights, c["final_mix"])
+        final_payload = payload()
+        final_payload.update(actor=mixed["actor"], critic=mixed["critic"],
+                             averaged_from={k: w for k, w in c["final_mix"]})
+        save(checkpoints / "final.pt", final_payload)
+        learner.actor.load_state_dict(mixed["actor"])
+        export(learner.actor, checkpoints / "final_actor.jit")
+        print(f"Final policy (final_mix): {checkpoints / 'final.pt'}", flush=True)
 
 
 def benchmark(args, target, c):
@@ -1190,7 +1391,7 @@ def main():
                     "Specify --config with the actor's training configuration for standalone exports"
                 )
         else:
-            args.config = ROOT / "configs/m3_e2e_v2.json"
+            args.config = ROOT / "configs/m3_e2e_v13.json"
     c = read_config(args.config)
     torch.set_num_threads(1)
     if args.device == "cuda" and not torch.cuda.is_available():
@@ -1204,7 +1405,7 @@ def main():
         benchmark(args, target, c)
     elif args.operation == "eval":
         profiles = args.profiles.split(",")
-        if not set(profiles) <= PROFILES:
+        if not set(profiles) <= PROFILES | set(c.get("extra_profiles", {})):
             raise ValueError("Unsupported profile")
         actor = torch.jit.load(
             str(args.actor.resolve()), map_location=args.device
@@ -1222,7 +1423,7 @@ def main():
         )
         print(json.dumps({k: v for k, v in summary.items() if k != "rows"}), flush=True)
         if args.video:
-            video(target, out)
+            video(target, out, video_arm(c))
     else:
         env = M3Env(target, c, c["seed"])
         env.set_stage(c["curriculum"][0])

@@ -2,7 +2,26 @@
 
 > 기록 규칙은 [AGENTS.md](../AGENTS.md) 참고. "현재 상태"와 "다음 작업"은 항상 최신으로 덮어쓰고, "작업 로그"는 아래에 추가만 한다.
 
-## 현재 상태 (2026-12-23, Claude)
+## 현재 상태 (2026-12-26, Claude)
+
+- **추천 정책 교체(2026-12-26, 사용자 승인)**: `myeongyul_runs/m3_e2e_v15s2_rec/checkpoints/recommended.pt`(번들 `deploy_bundle_v14f/` 12/12 일치, 영상 `videos_recommended_v14f/` 14개 모두 8/8). 계보: `configs/m3_e2e_v15_full_seed2.json` 단일 실행 → 경로 보상 250k → 지연 12·14 ms 500k. 이전 정책 대비 넘어짐 25조건×16 1→0/400, 6조건×200 16→2/1200, 허용 범위 557→283(백래시 1.5°까지 0), 걸음 품질 9/9, 종합 184/184. 하드웨어 허용치는 `docs/HW_ENVELOPE.md` 맨 위 표(새 정책 기준). 이전 정책 `m3_e2e_v13e_avg`. **설정 하나로 처음부터 재현: `configs/m3_e2e_v16_full.json`**(`train --transitions 25000000`, 약 2시간 25분, `checkpoints/final.pt`가 추천 정책과 차이 0.0, 2026-12-26 확인).
+- **추천 정책을 학습 한 번으로 재현(2026-12-26)**: `configs/m3_e2e_v15_full.json` 하나로 `train --transitions 17500000`(약 2시간 반 이내)을 돌리면 `checkpoints/final.pt`가 추천 정책(`m3_e2e_v13e_avg` recommended)과 비트 단위로 같음(차이 0.0). 이전 10단계(처음부터 학습 1회 + 미세 조정 7회 + 가중치 평균 2회) 파이프라인을 단계 키 `transitions`·`restart`·`run`·`init_mix`와 최상위 `final_mix`로 한 설정에 담음(`docs/M3_E2E.md` v15 절). 단계별 재현 도구 `tools/m3_full_train.py`(`configs/m3_full_train_v13e.json`)도 각 단계 저장본과 차이 0으로 확인. seed만 바꾼 같은 레시피(`configs/m3_e2e_v15_full_seed2.json`) 확인 중.
+- **디딤발 판단 필터 채택(2026-12-25)**: 시스템 옵션 `contact_filter` 3(추정기 디딤발 판단 최근 3틱 중앙값, 기본 꺼짐). 추천 정책 재학습 없이 디딤발 오판 0.5·1·2 % 넘어짐 7·10·22 → 0·1·1/50, 정상 조건 25조건 16회 1/400(같음), 6조건 200회 16/1200(필터 없음 14, cycle_grass 16 vs 12는 유의하지 않음, gate 1184 vs 1183). 새 평가 기준 `configs/m3_e2e_v14f_eval.json`, 새 번들 `myeongyul_runs/m3_e2e_v13e_avg/deploy_bundle_v14f/`(check_deploy 12/12 비트 일치). 추천 정책 체크포인트는 그대로.
+- **하드웨어 허용 범위(2026-12-24)**: `docs/HW_ENVELOPE.md`(전장부·기계팀용). 추천 정책, 정지·재출발 0.35 m/s × 50회. 핵심: 관절 백래시 ≤1°(1.25°에서 30/50 넘어짐), 관절 영점 ≤0.5°(1°에서 7/50), IMU 장착 ≤1°(2°에서 3/50), 지연 ≤10 ms(18 ms 10/50), 손실 무작위 ≤1 %·연속 ≤2개, 12 V 공급(힘 80 %도 넘어짐 0), 옆 밀기 4 N·0.1 s 안전/5 N 10/50. 소프트웨어 약점: 추정기 디딤발 판단이 틱당 0.5 %만 뒤집혀도 7/50 넘어짐.
+- **v14s 처음부터 재현 결과(2026-12-24)**: 명령 하나로 8.75M에 전 curriculum 통과(재현 가능한 파이프라인 확인). 그러나 잔디가 크게 약함: 6조건 200회 넘어짐 126/1200(추천 14) — 잔디 정지·재출발 68, 잔디 직진 52, 약한 구동 6, 단차·0.40·인사 동작 0. 25조건 16회(지형 61~63)는 7/400(추천 1). 인사 동작은 학습 없이도 200/200. → 추천 정책 유지. 추천 정책과의 격차는 잔디 지형 변형 미세 조정·가중치 평균 단계에서 생긴 것.
+- **v14s 처음부터 재현 학습 준비(2026-12-24)**: `configs/m3_e2e_v14s.json` = `m3_e2e_v14.json`에서 robust 학습 프로필의 `arm_gestures`만 뺌(인사 동작은 평가로만 확인). 목적: 설정 하나·명령 하나로 처음부터 추천 정책 수준(200회 6조건 14/1200)이 나오는지. 사용자 실행, run `myeongyul_runs/m3_e2e_v14s_e2e`.
+- **v14 원인 분리(2026-12-24)**: 잔디 정지·재출발 약화는 인사 동작 학습(`arm_gestures`) > CAD 팔 무작위 순. 패킷 누락 예측만 넣은 미세 조정도 6조건 200회에서 31/1200(평균 21, 추천 14)·약한 구동 약화로 탈락 → **추천 정책 유지**.
+- **v14 결과(2026-12-24)**: 추천 정책(`m3_e2e_v13e_avg` recommended)은 CAD 팔 B·low·high 모두 25조건 × 16회 넘어짐 0~1/400, 200회 6조건 14/1200 → **추천 정책 유지**. v14 미세 조정 후보(avg50_500k)는 잔디 정지·재출발 48/200로 탈락.
+- **v14 시작(2026-12-24)**: 기계팀 CAD 팔(`arm_model: "f_arm_cad"`, 질량 B 29.5 g 기본, 학습은 16.9~38.1 g 무작위)과 지금까지의 개선(패킷 누락 예측을 학습에도, 고장 중 명령 유지, 지형 변형, 학습 외 지형 선택, 설계 인사 동작 학습)을 묶은 구성 `configs/m3_e2e_v14_ft.json`(미세 조정)·`configs/m3_e2e_v14.json`(처음부터)·`configs/m3_e2e_v14_eval.json`(평가 기준). 기존 설정 결과는 비트 단위 동일. 소매-허벅지 접촉 없음(최소 35.8 mm).
+
+- **처음부터 학습 파이프라인 정리(2026-12-24)**: seed 73521 실패 원인 = 첫 단계부터 부팅 자이로 보정. 단계 키 `gyro_boot_calibration`으로 walk_020·025만 끄고(`configs/m3_e2e_v13_stagegyro.json`), robust는 저노이즈 0.3(`configs/m3_e2e_v13_stagegyro_lownoise.json`)으로 seed 73521이 약 7M에 전 curriculum 통과. 결과 정책은 200회×5조건 넘어짐 7(추천 11)이나 gate 886(추천 989) → 추천 정책 유지.
+
+- **패킷 손실 재출발 문제 해결(2026-12-24)**: 원인 = 정지 마지막 걸음 착지 순간의 패킷 1개 손실 → 엇갈린 정지 자세 → 재출발 넘어짐. 시스템 옵션 `missing_extrapolate`(누락 틱 관절각 q + dq·0.02 예측)로 정지·재출발 200회 넘어짐 0.2 % 3→0, 1 % 5→1, 2 % 11→2. 평가 기준 설정은 `configs/m3_e2e_v13f_eval.json`, 실기 번들은 `deploy_bundle_v13f/`. 처음부터 학습 시 seed 자동 교체 `tools/m3_seed_retry.py`.
+
+- **추천 정책은 그대로 `m3_e2e_v13e_avg` recommended**(학습 외 지형 61~63 × 23조건 × 16회 넘어짐 2/368). 2026-12-24 처음부터 학습 줄기(v13t seed2 → v13w robust 3M 추가)는 74~82/368로 대체 불가.
+
+- **새 추천 정책(2026-12-23 저녁): `myeongyul_runs/m3_e2e_v13e_avg/checkpoints/recommended.pt`**(+`recommended_actor.jit`, 영상 `videos_recommended/`) = 이전 추천 정책(v12k avg30) 0.6 + 잔디 지형 변형 미세 조정 v13c 500k 0.4 actor 가중치 평균. 기준 설정 `configs/m3_e2e_v13e_terrain_hold_ft.json`(= v13c + `fault_hold_action`). 종합 평가 184/184(`report_rec60_hold/report.md`), 23개 조건 × 16회(학습에 없던 잔디 지형 12) 넘어짐 1/368(패킷 손실 1). 조건당 200회 비교(같은 시드, 잔디 지형 12, 두 정책 모두 `fault_hold_action`): cycle_grass 넘어짐 36 → 8, std_grass 7 → 1, std_040 gate 198 → 200, cycle_weak_drive 200 → 200, cycle_drop 2 → 5(차이 유의하지 않음, 재출발 첫걸음 다리 접촉). 남은 약점: 패킷 손실 중 재출발 첫걸음 다리 접촉, 0.20 m/s 걸음 시간 좌우 차이 8.1 %(경계선, 0.20은 판정 제외 속도).
+- **새 시스템 옵션 `fault_hold_action`**(기본 꺼짐, `simulator/m3_env.py`): 추정기 FAULT(고장 복구 켬) 동안 기본 자세(행동 0) 대신 직전 명령 유지. 1 % 패킷 손실 넘어짐이 FAULT 0.1 s 동안 기본 자세로 당겨지는 데서 생김 → 이전 추천 정책 7/200 → 2/200, 새 정책 14 → 7(60:40은 5). **실기 펌웨어도 같은 동작이 필요.**
 
 - **end-to-end 파이프라인 완성: `configs/m3_e2e_v12.json` 하나로 처음부터 9.75M transitions에 전 curriculum 통과 후 자동 종료**(`myeongyul_runs/m3_e2e_v12_e2e`). 단계 통과: walk_020 2.25M, walk_025 3.75M, walk_030 4.25M, walk_035 5.25M, walk_0375 5.75M, walk_040 6.25M, stop_restart 8.0M, robust 9.75M(96·92/112). 학습은 결정적(같은 seed·설정이면 평가 결과까지 동일). seed 2(v11h 설정)도 10.0M에 전 단계 통과.
   ```bash
@@ -19,6 +38,9 @@
 - **고장 복구 옵션 `fault_recovery_steps`**(config, 기본 0 = 꺼짐, `simulator/m3_env.py`): 추정기 FAULT(패킷 2회 연속 손실 시 영구)를 패킷이 지정 스텝 연속 정상 수신되면 해제하고, 그 2배 넘게 지속될 때만 종료. 추천 정책 drop 6/8 → 8/8(5스텝 = 0.1 s), nominal 영향 없음. **실기 적용은 안전 설계 결정이라 사용자 승인 필요.**
 - **환경 준비**: 노면 프로필 wood(μ 0.55)·marble(μ 0.40)·grass(μ 0.60, solref 0.03, 요철 ±5 mm), 팔 동작 프로필 arms(정책과 분리된 팔 컨트롤러가 0~1.6 rad로 위아래). 실기 실험 문서 `docs/FIELD_TEST.md`.
 - **도구**: `tools/gait_quality.py`(이상 보행 판정), `tools/m3_report.py`(정책 종합 평가, 병렬).
+- **잔디 지형 과적합 발견(2026-12-23)**: 기존 잔디는 고정 높이맵 하나(시드 20261222)라 학습·평가가 같은 지형, 같은 재출발 지점(y −2.27/−4.45/−6.65 m)이었음. 학습에 없던 지형(변형 12)에서 추천 정책은 **잔디 정지·재출발 36/200 넘어짐(18 %), 잔디 직진 7/200(3.5 %)**(`myeongyul_runs/m3_e2e_v12k_avg/reliability_v13_grass_unseen12/reliability.md`). 원래 지형에서는 15/200, 1/200. 대응으로 `terrain_variants`(학습 때 에피소드마다 높이맵 변형 선택)와 잔디 비중을 높인 미세 조정 구성 `configs/m3_e2e_v13b_grass_ft.json` 준비(사용자가 실행).
+- **대규모 신뢰도 평가(2026-12-23, 0.35 m/s, 조건당 200회, v13 기준 설정, `myeongyul_runs/m3_e2e_v12k_avg/reliability_v13_200/reliability.md`)**: 기본 바닥·나무·대리석의 직진과 정지·재출발 6개 조건 1200회에서 넘어짐 0(조건당 상한 1.5 %, 합산 상한 0.25 %). **잔디 정지·재출발은 200회 중 15회 넘어짐(7.5 %, 95 % 구간 4.3~12.1 %)**. 그중 13회는 재출발 1.1~2.5 s 뒤 첫걸음 구간(재출발 600회 중 13회, 2.2 %)이고, 1회는 감속 중, 1회는 잔디 직진 9.9 s(200회 중 1회). 처음 출발(0~10 s)에서는 넘어진 적이 없음. 넘어질 때 추정기 상태가 미끄러짐 의심(status 4)까지 올라감. 8회 평가(8/8)로는 보이지 않던 약점.
+- **reward 코드 정리 완료(2026-12-23)**: `simulator/reward.py`는 `reward_version` 10 하나(+ `reward_options`)만 남김. v1~v9 분기, `lead_cue`, `speed_judge: ema`는 제거. 정리 전후 v10~v13 config에서 보상·관측·학습 로그·평가 결과가 비트 단위로 같음. 기존 run은 fingerprint가 바뀌어 `--resume` 불가(`--init`으로 이어 학습). `reward_version` 1~9 config와 v10g는 정리 전 코드(`myeongyul_runs/code_snapshot_before_reward_cleanup/`)로만 실행됨. `--config`를 생략하면 기본값은 `configs/m3_e2e_v13.json`.
 - **알려진 한계**: 자이로 바이어스 heading 드리프트(상태 추정기가 내부적으로 바이어스를 보정하므로 바깥에서 보정하면 이중 보정이 됨 → 추정기 수정 또는 절대 방향 센서 필요). 패킷 손실 시 추정기 fault 종료(복구 옵션 있음). robust 통과 후 계속 학습하면 결정적 재출발이 흔들림(seed 2, patience 3 시험에서 확인 → 자동 종료와 best 체크포인트로 대응). 노면 μ·무르기는 추정값(실기 보정 필요). 이어 학습 계보(v10e~v11g)에서는 비대칭·정지 발끝 안쪽 회전이 누적됐으나 처음부터 학습하면 생기지 않음.
 
 ## 확정된 결정 (사용자)
@@ -32,9 +54,13 @@
 
 ## 다음 작업
 
-1. 실기 시험: 추천 정책(`m3_e2e_v12k_avg` recommended)으로 `docs/FIELD_TEST.md` 절차. 실기 펌웨어에도 고장 후 재개(0.1 s)와 부팅 자이로 보정(정책 시작 전 2 s)을 넣어야 함.
-2. 시뮬 개선 후보: 가정 밖 거친 노면 여유(μ 0.25 충격 경계선, 요철 8 mm 정지·재출발 6/8), 평가 회차 확대로 정책 선택 안정화.
-3. 정리: reward 코드 v2~v12 분기 정리 후 v13 설정으로 scratch 재현.
+(2026-12-26 Claude 갱신)
+1. (완료 2026-12-26) 추천 정책 v15s2로 교체, 번들·영상·문서 갱신. 전장부·기계팀에 바뀐 허용치(`docs/HW_ENVELOPE.md` 맨 위 표) 전달 필요.
+2. (완료 2026-12-26) 새 추천 정책 계보를 단일 설정으로 접기: `configs/m3_e2e_v16_full.json` → final.pt = 추천 정책(차이 0.0).
+3. seed 의존성: 같은 레시피에서 seed 2는 출발 시 10 cm 옆으로 밀림(경로 보상으로 해결). 레시피 자체에 경로 3.0·지연 프로필을 넣으면 seed에 덜 민감해지는지 확인 필요.
+4. 실기 시험(하드웨어 준비되면, `docs/FIELD_TEST.md`).
+5. 잔디 정지·재출발(새 정책은 200회 중 1회로 크게 줄었음), 미세 조정 후 약한 구동 회귀 감시, 하드웨어 민감 항목(지연·디딤발 오판·밀기 6 N 이상), 자이로 방향 드리프트.
+6. 미커밋 변경 정리(커밋은 사용자 요청 시).
 
 ## Run 요약
 
@@ -775,3 +801,396 @@ v3 ft의 0.35 m/s std gate(walk_035 단계, 기준 속도 0.33~0.37):
 - 가정 밖 거친 노면 여유 개선 시도: 이전 미세 조정은 모두 고장 복구 없이 학습해 잔디 재출발 오경보에서 에피소드가 끝났음. `configs/m3_e2e_v13_robust_ft.json`(시스템 옵션 켬)으로 avg30에서 robust 1.5M(`myeongyul_runs/m3_e2e_v13_ft`, snapshot 저장).
 - v13 미세 조정(시스템 옵션 켜고 학습): gate 0.25M 97, 0.5M 114, 0.75M 132/144. 0.75M은 0.40 std 0/8, 0.20 비대칭 표시라 추천 정책보다 못함. 사용자 요청으로 0.875M에서 중단하고 마무리. **추천 정책은 `m3_e2e_v12k_avg` recommended 유지**(v13 기준 구성에서 종합 184/184, 걸음 판정 9개 OK).
 
+### 2026-12-23 · Claude (reward 코드 정리)
+- 사용자 요청: 보상 코드의 버전별 분기 정리.
+- 백업: `myeongyul_runs/code_snapshot_before_reward_cleanup/`(tools, rl, simulator, configs).
+- `simulator/reward.py`(365줄 → 259줄): `reward_terms_v1`과 v2~v9 분기를 지우고 v10 경로만 남김. 속도 판정(`_speed`), 착지·cadence(`_gait_events`), 자세 비용(`_stance_cost`), 좌우 대칭(`_symmetry_cost`), 균형(`_balance_cost`)으로 나눔. 환경 상태를 바꾸는 순서는 그대로 둠. 옵션 목록은 파일 맨 위 docstring에 적음.
+  - 모든 v10+ config가 `speed_judge: smoothed`, `overshoot_after_ramp: true`였으므로 이 동작을 고정하고, 두 키는 그 값일 때만 허용(다른 값이면 오류).
+  - `lead_cue`(v10g, 효과 없음) 제거. actor 관측 7번은 항상 0으로 유지(입력 53개, 기존 체크포인트 호환).
+- `simulator/m3_env.py`: `reward_version` 분기, `stride_forward`(EMA 판정용), lead cue 상태 3개 제거. `reward_weights`/`reward_options`를 생성자에서 초기화.
+- `tools/m3_e2e.py`: `reward_version` 10만 허용(1~9는 snapshot 안내 오류), `gait_cadence_hz`는 더 이상 요구하지 않음, 보상 항목 22개 고정, 학습 루프의 항상 참이던 `v2` 분기 제거, 순위는 `criteria_rank`만 사용, `--config` 기본값 `configs/m3_e2e_v2.json` → `configs/m3_e2e_v13.json`.
+- 검증(전부 비트 단위 동일):
+  - 고정 정책 rollout(추천 정책 + 노이즈 0.15, 24 env × 1500 스텝, 정리 전/후 코드): v13 walk_020, v13 stop_restart, v13_robust_ft robust, v12_eval_system robust, v11 stop_restart(`step_symmetry: true`), v10h stop_restart. 보상 항목 22개, 총보상, 관측 모두 동일.
+  - 학습 smoke: `configs/m3_e2e_v13_smoke.json` walk_020 400 transitions(정리 전 smoke와 비교), robust 단계 400 transitions(정리 전/후 코드 동시 실행). training.jsonl, 평가 CSV 18개, summary.json 동일.
+  - config 검증: v10~v13 config 51개 통과. v1~v9 config와 v10g(27개 중 `m3_ppo*` 2개는 원래부터 m3_e2e용이 아님)는 거부됨.
+- 문서: README(보상 절, 버전 관리 규칙: 이제 reward 변경은 기본값이 기존 동작인 옵션으로 추가), `docs/M3_E2E.md`(현재 구성 v13, 명령 예시, 이력 안내), AGENTS.md 갱신.
+
+- 추천 정책 영상에 나무 바닥 추가: `myeongyul_runs/m3_e2e_v12k_avg/videos_recommended/std_wood.mp4`(20 s), `cycle_wood.mp4`(36 s). 다른 영상과 같이 `report_avg30`의 평가 궤적(`std_wood`, `cycle_wood`, 각 8/8 통과)을 `rl.evaluation.video`로 렌더링함.
+
+### 2026-12-23 · Claude (영상 개선, 대규모 신뢰도 평가, 팔 자료 조사)
+- 영상: `rl/evaluation.py`에 `video_model()` 추가(원본 백업 `myeongyul_runs/code_snapshot_before_video_colors/`). 영상 전용 모델 복사본에서만 배경을 밝은 하늘색 그라데이션으로, 바닥을 60 m × 60 m 체크무늬(한 칸 0.25 m)로 바꾸고, 평가 프로필에 따라 바닥 색을 구분함(기본 회청색, wood 갈색, marble 흰 대리석색, grass 녹색, grass_rough 진한 녹색, slippery 하늘색). 화면 위에 바닥 이름 표시. 물리 모델은 바꾸지 않음. `rl/*.py`가 바뀌었으므로 기존 run은 `--resume` 불가.
+- 추천 정책 영상 11개(`myeongyul_runs/m3_e2e_v12k_avg/videos_recommended/`) 재생성. 출처를 `report_avg30`(시스템 옵션 끔)에서 **`report_avg30_system`(v13 기준, 옵션 켬)**으로 바꿈. 이전 `cycle_grass` 영상에는 추정기 오경보로 21 s에 끝난 시도가 들어 있었음.
+- 대규모 신뢰도 평가 도구 `tools/m3_reliability.py` 추가(fingerprint 대상 아님): 조건마다 시드 shard를 병렬 실행하고 완주·넘어짐(기울기 ≥ 30°)·추정기 고장 종료·기타 종료, gate 통과, 넘어짐률의 단측 95 % Clopper-Pearson 상한, gate 미달 항목을 집계. 통과한 시도의 trace는 지움.
+  ```bash
+  python -B tools/m3_reliability.py --work myeongyul_runs/m3_e2e_v12k_avg --config configs/m3_e2e_v13_robust_ft.json \
+    --actor myeongyul_runs/m3_e2e_v12k_avg/checkpoints/recommended_actor.jit \
+    --output myeongyul_runs/m3_e2e_v12k_avg/reliability_v13_200 --trials 200 --jobs 8
+  ```
+- 팔 자료 조사(Google Drive 공유 폴더, 읽기만 함): `02_Integrated_Guide.pdf` Part 03(17~19쪽), 구동계 표(11쪽). 확인한 사양: 어깨 Pitch 1축/팔(정책과 별도 규칙으로 제어), 축 부호 −X/−X, 어깨축 높이 329 mm·간격 164 mm(M3 모델과 일치), 모터 XC330-T181-T(23 g, 스톨 0.76 N·m, 무부하 104 rpm, 11.1 V), F 팔 길이(차렷 수직 125 mm, 직선 141.44 mm, 회전반경 128.55 mm), 소켓 27° 굽힘 고정, 소매 48.4 × 70.7 mm, 설계 자세 0°·23°·56°. 시뮬과의 차이는 아래 "다음 작업" 참고.
+- 대규모 신뢰도 평가 결과(514 s): std/cycle × 기본·wood·marble 1200회 넘어짐 0, std_grass 1/200(9.9 s), **cycle_grass 15/200**(13회가 재출발 1.1~2.5 s 뒤, 1회 감속 중, 처음 출발에서는 0회). 추정기 고장 종료는 0(고장 복구 옵션 덕분). 8회 평가에서는 cycle_grass 8/8이었음.
+
+### 2026-12-23 · Claude (잔디 지형 변형, 잔디 재출발 미세 조정 준비)
+- 실패 분석(`reliability_v13_200/cycle_grass`): 15회 중 13회가 재출발 1.1~2.5 s 뒤. 넘어진 위치가 재출발 지점 3곳(y −2.27, −4.45, −6.65 m)에 몰림(결정적 정책 + 고정 지형). 학습 에피소드는 20 s라 2·3번째 재출발 지점의 지형에서는 재출발을 학습한 적이 없음. 정지 자세는 모든 바닥에서 앞으로 약 8° 기울어 있음(평지 넘어짐 0이라 원인으로 보지 않음, 기록만).
+- 백업: `myeongyul_runs/code_snapshot_before_v13b/`.
+- `simulator/m3_env.py`: config `terrain_variants`(기본 1 = 기존 지형 하나, 결과 비트 단위 동일 확인)와 `evaluation_terrain_variant`(기본 0). 변형 k는 시드 20261222+k로 만든 높이맵(잔디·거친 잔디). 학습 reset마다 변형을 무작위 선택, 평가는 지정 변형만 사용. `surface_key`에 변형 번호 추가.
+- `tools/m3_e2e.py`: 두 키 검증(1..16, 0..63). `tools/m3_reliability.py`: `--terrain-variant`, 체크포인트(.pt) 입력 지원(actor를 jit으로 내보내 평가, 추천 정책 .pt와 .jit 결과 동일 확인).
+- 검증: v13_robust_ft robust 단계 rollout(24 env × 1500 스텝) 변경 전후 비트 단위 동일. v13b 설정에서 잔디 변형 8개가 서로 다른 높이맵이고 reset마다 고르게 선택됨. 평가 env는 지정 변형만 만듦. smoke 학습(`configs/m3_e2e_v13b_grass_ft_smoke.json`, --init 추천 정책, robust 400 transitions) 정상.
+- 기준선(추천 정책, 학습에 없던 지형 변형 12, 각 200회): std_grass 넘어짐 7, cycle_grass 넘어짐 36(`myeongyul_runs/m3_e2e_v12k_avg/reliability_v13_grass_unseen12/`).
+- 구성 `configs/m3_e2e_v13b_grass_ft.json` = v13_robust_ft + `terrain_variants` 8 + robust 프로필에 grass 3개 추가(21개 중 grass 5, grass_rough 2) + cycle 비율 0.5→0.6 + seed 73611. 참고: v12i(잔디 비중 2배)는 잔디는 강해졌지만 0.40과 걸음 대칭이 흔들렸으므로 스냅샷을 대규모 평가로 골라야 함.
+  ```bash
+  # 1) 미세 조정 학습(2M, 250k마다 snapshots/ 저장)
+  python -B tools/m3_e2e.py --work "$PWD/myeongyul_runs/m3_e2e_v13b_grass_ft" --config configs/m3_e2e_v13b_grass_ft.json \
+    train --init myeongyul_runs/m3_e2e_v12k_avg/checkpoints/recommended.pt --stage robust --transitions 2000000
+  # 2) 스냅샷마다 대규모 평가(학습에 없던 잔디 지형 12, 조건당 100회)
+  for s in myeongyul_runs/m3_e2e_v13b_grass_ft/M3_E2E/snapshots/transitions_*.pt; do
+    python -B tools/m3_reliability.py --work myeongyul_runs/m3_e2e_v13b_grass_ft --config configs/m3_e2e_v13b_grass_ft.json \
+      --actor "$s" --output "myeongyul_runs/m3_e2e_v13b_grass_ft/rel_$(basename "$s" .pt)" --trials 100 --jobs 8 \
+      --checks std_035,std_040,cycle_035,std_grass,cycle_grass --terrain-variant 12
+  done
+  ```
+- `m3_e2e_v13b_grass_ft` 실행 결과(사용자 실행, 935k에서 사용자 중단): 학습 중 gate 250k 135/168(잔디 40/40, 거친 잔디 14/16, 0.40 0/8 포화 25 %), 500k 25/168, 750k 8/168. 0.35 직진 관절 포화가 17.6 → 19.8 → 21.9 %로 계속 늘어 gate가 무너짐(넘어짐은 거의 없음). 잔디 비중 확대가 기본 걸음을 관절을 세게 쓰는 쪽으로 옮김(v12i와 같은 양상).
+- 250k 스냅샷 대규모 평가(조건당 200회, 잔디는 학습에 없던 지형 12, `myeongyul_runs/m3_e2e_v13b_grass_ft/rel_250k_unseen12/reliability.md`): **cycle_grass 넘어짐 15/200(7.5 %, 추천 정책 36/200 → Fisher p = 0.002로 유의하게 감소)**, std_grass 6/200(추천 7/200, 차이 없음), std_035·cycle_035 200/200, **std_040 넘어짐 0이지만 gate 0/200(관절 포화 약 25 %, 추천 정책 16.4 %)**. 잔디 재출발은 좋아졌지만 0.40 m/s 포화가 기준(20 %)을 넘어 추천 정책으로 바로 쓰기 어려움.
+- 결정(사용자): B안 = 지형 변형만 넣은 미세 조정. 목표는 "모든 상황에서 전반적으로 문제 없이 수행". 구성 `configs/m3_e2e_v13c_terrain_ft.json` = v13_robust_ft + `terrain_variants` 8 + seed 73711(프로필 비중, cycle 비율, 보상은 추천 정책을 만든 v13 robust 미세 조정과 동일).
+- `tools/m3_reliability.py --checks report`: 종합 평가와 같은 23개 조건을 한 번에 지정.
+  ```bash
+  # v13c 미세 조정(2M, 250k마다 snapshots/)
+  python -B tools/m3_e2e.py --work "$PWD/myeongyul_runs/m3_e2e_v13c_terrain_ft" --config configs/m3_e2e_v13c_terrain_ft.json \
+    train --init myeongyul_runs/m3_e2e_v12k_avg/checkpoints/recommended.pt --stage robust --transitions 2000000
+  # 스냅샷 1단계 선별(23개 조건 x 16회, 잔디는 학습에 없던 지형 12)
+  python -B tools/m3_reliability.py --work myeongyul_runs/m3_e2e_v13c_terrain_ft --config configs/m3_e2e_v13c_terrain_ft.json \
+    --actor myeongyul_runs/m3_e2e_v13c_terrain_ft/M3_E2E/snapshots/transitions_000250000.pt \
+    --output myeongyul_runs/m3_e2e_v13c_terrain_ft/screen_250k --checks report --trials 16 --jobs 8 --terrain-variant 12
+  ```
+- v13c 학습 중 gate(잔디는 원래 지형 16회): 250k 138/144(0.40 8/8, 포화 0.35 12.7 %·0.40 17.0 %), 500k 142(0.40 5/8), 750k 120, 1.0M 126, 1.25M 124, 1.5M 134(0.40 0/8, 포화 22.3 %). 0.40 포화가 후반에 다시 늘어나는 경향.
+- 23개 조건 선별(조건당 16회, 잔디는 학습에 없던 지형 12): 추천 정책 넘어짐 4/368(모두 cycle_grass, 12/16 완주), **v13c 250k 넘어짐 0/368**(cycle_grass 16/16, gate 미달은 std_040 충격 3회와 cycle_weak_drive 구간 포화 3회뿐). 결과: `myeongyul_runs/m3_e2e_v12k_avg/screen_recommended_unseen12/`, `myeongyul_runs/m3_e2e_v13c_terrain_ft/screen_250k/`.
+- 사용자 지시: 다음 개선 단계에서 팔 동작 구현을 함께 진행(계획은 "다음 작업" 0-1).
+- 사용자 지시: 팔 구현은 보류. v13c 분석 후 관절 포화 개선(포화 비용 상향, 관절별 가중)을 다음 작업으로 진행. 0.40 m/s 포화 관절: 추천 정책 허리 yaw 16.4 %·왼 고관절 pitch 16.3 %·왼 고관절 roll 16.0 %, v13c 1.75M 허리 yaw 23.7 %·왼 고관절 roll 19.6 %.
+- v13c 스냅샷 23개 조건 선별(조건당 16회, 학습에 없던 잔디 지형 12) 넘어짐: 250k 0, 500k 0, 750k 1, 1.0M 7, 1.25M 4, 1.5M 1, 1.75M 5, 2.0M 2. 후반으로 갈수록 0.40 포화·약한 구동이 무너짐(1.0M 이후 cycle_weak_drive 0/16).
+- 200회 정밀 확인(잔디는 지형 12; 추천 정책 기준선 포함):
+
+  | 조건 | 추천 정책 | v13c 250k | v13c 500k |
+  |---|---|---|---|
+  | std_grass 넘어짐 | 7/200 | 6/200 | **0/200** |
+  | cycle_grass 넘어짐 | 36/200 | **3/200** | 7/200 |
+  | std_035, cycle_035, cycle_low_voltage | 200/200 | 200/200 | 200/200 |
+  | std_040 gate | **198/200** | 180/200(충격 20) | 161/200(충격 39) |
+  | cycle_weak_drive gate | **200/200** | 168/200(구간 포화) | 193/200 |
+
+  잔디는 크게 좋아졌지만 0.40 착지 충격과 약한 구동 여유가 줄어 어느 스냅샷도 모든 조건에서 추천 정책 이상은 아님 → 추천 정책 유지. 결과: `myeongyul_runs/m3_e2e_v13c_terrain_ft/rel_{250k,500k}_unseen12/`, `myeongyul_runs/m3_e2e_v12k_avg/reliability_v13_040_weak/`.
+- 관절 포화 개선 구현(백업 `myeongyul_runs/code_snapshot_before_v13d/`): reward 옵션 `saturation_joint_weights`(관절 13개 배율, 기본 꺼짐). 포화 배열 열 순서가 행동 순서(0 = 허리 yaw)와 같음을 관절별 단독 명령으로 확인. rollout 검증: 옵션 끄면 변경 전과 비트 단위 동일, 켜면 포화 항목만 바뀜(허리 2·고관절 roll 1.5에서 포화 비용 합 1.21배), 나머지 21개 항목 동일.
+  ```bash
+  # A: 관절별 포화 가중
+  python -B tools/m3_e2e.py --work "$PWD/myeongyul_runs/m3_e2e_v13d_satjoint_ft" --config configs/m3_e2e_v13d_satjoint_ft.json \
+    train --init myeongyul_runs/m3_e2e_v13c_terrain_ft/M3_E2E/snapshots/transitions_000500000.pt --stage robust --transitions 1500000
+  # B: 포화 비용 전체 상향
+  python -B tools/m3_e2e.py --work "$PWD/myeongyul_runs/m3_e2e_v13d_sat22_ft" --config configs/m3_e2e_v13d_sat22_ft.json \
+    train --init myeongyul_runs/m3_e2e_v13c_terrain_ft/M3_E2E/snapshots/transitions_000500000.pt --stage robust --transitions 1500000
+  ```
+
+- `m3_e2e_v13d_satjoint_ft`(A: 관절별 포화 가중, v13c 500k에서 1.5M, 사용자 실행) 결과: 0.40 허리 yaw 포화는 2.4~5.6 %로 크게 줄었지만(v13c 1.75M 23.7 %) 학습 중 gate 250k 134 → 1.5M 101/144, 약한 구동은 모든 평가에서 0/8(왼 무릎·왼 발목 pitch 구간 포화 17~24 %로 부담 이동), 학습 지형 잔디도 1.0M 이후 8~10/16. 23개 조건 선별(학습에 없던 잔디 지형 12): 250k 넘어짐 10/368(std_grass 7, cycle_grass 3, weak_drive 0/16), 500k 11/368(std_grass 4, cycle_grass 7, weak_drive 0/16). 출발점 v13c 500k(넘어짐 0/368)보다 나쁨. 해석: 정책이 고르지 않은 지형에서 허리 회전으로 균형을 잡는데, 허리를 막자 그 수단이 사라지고 다리로 부담이 몰림. **A안 폐기.** 다음 후보는 B안(`configs/m3_e2e_v13d_sat22_ft.json`, 포화 비용 전체 15 → 22).
+
+### 2026-12-23 · Claude (전권 진행: 포화 B안, 가중치 평균, 고장 중 명령 유지 → 새 추천 정책)
+- B안(`m3_e2e_v13d_sat22_ft`, 포화 비용 22, v13c 500k에서 1.5M, Claude 실행): gate 134 → 125 → 124 → 128 → 102 → 23/144, 1.5M은 평균 20 s 만에 넘어짐. 250k 선별(직전 명령 유지 옵션 켬): 약한 구동 0/16, 패킷 손실 넘어짐 2/16 → 탈락. A안·B안 모두 포화 비용만으로는 해결되지 않음.
+- 가중치 평균(이전 추천 정책 : v13c 500k): 23개 조건 × 16회 넘어짐 70:30 1, 50:50 0, 30:70 0(약한 구동 9/16). 50:50 200회: 잔디 직진 2, 정지·재출발 4로 좋았지만 패킷 손실 정지·재출발 14/200 넘어짐(이전 정책 7/200).
+- 패킷 손실 넘어짐 분석: 대부분 넘어지기 0.2~0.6 s 전에 추정기 FAULT 5스텝(0.1 s)이 있었고, 그동안 행동이 0(기본 자세)으로 바뀜. → `fault_hold_action` 옵션 추가(백업 `myeongyul_runs/code_snapshot_before_fault_hold/`, 끄면 rollout 비트 단위 동일). 이전 정책 7 → 2, 50:50 14 → 7. 남은 경우는 재출발 0.9 s 뒤 다리 자기 접촉(FAULT 없음).
+- 60:40·70:30 200회(옵션 켬): 60:40 drop 5, cycle_grass 8, std_grass 1, weak 200/200, std_040 200/200 / 70:30 drop 7, cycle_grass 7, std_grass 6. → **60:40 채택.** 종합 평가 184/184, 23개 조건 선별 넘어짐 1/368, 걸음 판정 0.20 m/s만 경계선.
+- 산출물: `myeongyul_runs/m3_e2e_v13e_avg/`(rec{30,50,60,70}_*.pt, checkpoints/recommended.pt·_actor.jit, videos_recommended/ 11개, report_rec60_hold/, screen_*, rel_*), 구성 `configs/m3_e2e_v13e_terrain_hold_ft.json`.
+  ```bash
+  # 새 추천 정책 종합 평가
+  python -B tools/m3_report.py --work myeongyul_runs/m3_e2e_v13c_terrain_ft --config configs/m3_e2e_v13e_terrain_hold_ft.json \
+    --actor myeongyul_runs/m3_e2e_v13e_avg/checkpoints/recommended_actor.jit --output myeongyul_runs/m3_e2e_v13e_avg/report_rec60_hold --jobs 6
+  ```
+
+- 확인 실험 `m3_e2e_v13f_hold_ft`(새 추천 정책에서 `configs/m3_e2e_v13e_terrain_hold_ft.json`로 500k): gate 250k 128/144, 500k 104/144, **0.40 m/s 두 시점 모두 0/8**(새 추천 정책은 200회 중 200 통과). 짧은 미세 조정도 곧바로 0.40 여유를 깎음 → 채택하지 않음, **추천 정책은 `m3_e2e_v13e_avg` 60:40 유지.** 결론: 지금 구조에서 robust 미세 조정은 잔디·외란 쪽 이득과 0.40 포화 여유를 맞바꾸는 경향이 반복되므로, 다음 개선은 미세 조정 반복보다 (1) 학습 중 0.40·약한 구동 비중이나 gate를 강화한 처음부터 학습(v13 e2e + 지형 변형 + 고장 중 명령 유지), (2) 허리 모터 등 하드웨어 여유 검토가 우선.
+- 0.20 m/s 걸음 대칭 확인: 65:35 평균(`myeongyul_runs/m3_e2e_v13e_avg/rec65_terrain35.pt`)도 0.20 판정 asym(걸음 시간·보폭 차이 7.6/7.4 %, 60:40은 8.1/6.9 %), 0.25는 둘 다 OK. 비율 조정으로는 바뀌지 않아 **60:40 유지로 마무리.** 0.20 대칭과 패킷 손실 중 재출발 접촉(5/200)은 다음 처음부터 학습 단계의 과제로 남김.
+- 처음부터 학습 시작(Claude, goal 진행): `configs/m3_e2e_v13g_e2e.json` = v13 e2e + `terrain_variants` 8 + `fault_hold_action` + `save_evaluation_checkpoints`(seed 73521 유지). robust 통과 시 자동 종료.
+  ```bash
+  python -B tools/m3_e2e.py --work "$PWD/myeongyul_runs/m3_e2e_v13g_e2e" --config configs/m3_e2e_v13g_e2e.json train --transitions 14000000
+  ```
+- 처음부터 학습 1차(`myeongyul_runs/m3_e2e_v13g_e2e_failed_rng`, 7.4M에서 Claude 중단): walk_020에서 걷기를 찾지 못함(에피소드 약 1 s, gate 0/8 지속; 같은 seed의 v12 e2e는 1M부터 걷기 시작). 무작위 행동 rollout은 v12·v13·v13g 모두 같은 양상이라 환경 버그는 아님. 원인: `terrain_variants` > 1이면 잔디가 없는 단계에서도 reset마다 지형 번호를 뽑아 난수 흐름이 바뀌었고, 처음부터 학습의 걷기 발견은 이런 차이에 민감함. **수정**(백업 `myeongyul_runs/code_snapshot_before_variant_rng/`): 고르지 않은 바닥 행에서만 지형 번호를 뽑음 → walk_020에서 v13과 v13g rollout 비트 단위 동일. (v13c·v13d·v13f run의 난수 흐름과는 달라짐, 정리 전 코드는 백업에 있음.) 2차를 같은 명령으로 재시작.
+- 처음부터 학습 2차(`myeongyul_runs/m3_e2e_v13g_e2e_failed_2nd`, 2.1M에서 Claude 중단): 난수 수정 뒤에도 2M까지 에피소드 0.93 s, walk_020 gate 0/8(v12 e2e는 1.5M에 4.7 s, 2M에 20 s). walk_020에서 v13g와 v13은 비트 단위로 같으므로 **v13 설정(= v12 + `fault_recovery_steps` + `gyro_boot_calibration`) 자체가 seed 73521로 처음부터 걷기를 찾지 못한다**는 뜻. 부팅 보정이 reset마다 난수를 추가로 뽑아 학습 경로를 바꾸는 것이 가장 유력한 원인(시스템 옵션은 v12 e2e 이후 미세 조정·평가에서만 검증됨). **처음부터 학습 파이프라인으로 확인된 설정은 아직 v12뿐.** 추천 정책은 `m3_e2e_v13e_avg` 60:40 유지로 goal 마무리.
+
+- 부팅 보정 난수 분리(백업 `myeongyul_runs/code_snapshot_before_bootcal_rng/`): config `boot_calibration_own_rng`(기본 false = 기존 run 불변)가 켜지면 부팅 보정 잡음을 전용 생성기(seed + 7000003)에서 뽑음. walk_020 300스텝 뒤 주 난수 상태가 v12와 같음(v13g는 다름) 확인. 구성 `configs/m3_e2e_v13h_e2e.json`(= v13g + 이 옵션, seed 73521), `configs/m3_e2e_v13h_e2e_seed2.json`(seed 20261223). 두 seed를 동시에 처음부터 학습해 걷기 발견(2M 전후 에피소드 길이)부터 확인.
+  ```bash
+  python -B tools/m3_e2e.py --work "$PWD/myeongyul_runs/m3_e2e_v13h_e2e" --config configs/m3_e2e_v13h_e2e.json train --transitions 14000000
+  ```
+- v13h 처음부터 학습: seed 73521은 1.5M까지 에피소드 약 1 s로 걷기를 못 찾아 중단(`myeongyul_runs/m3_e2e_v13h_e2e_failed_seed73521`; 주 난수는 v12와 같아도 실패 → 부팅 보정된 자이로 관측·고장 복구 자체가 이 seed의 초반 경로를 바꿈). **seed 20261223(`myeongyul_runs/m3_e2e_v13h_e2e_seed2`)은 1.5M 2.9 s → 2.25M 11.8 s → 약 2.5M에 walk_020 통과**: 시스템 옵션 + 지형 변형 + 고장 중 명령 유지를 켠 처음부터 학습이 작동함을 확인(seed에 민감). 계속 학습 중.
+- v13h seed2 처음부터 학습 결과(`myeongyul_runs/m3_e2e_v13h_e2e_seed2`, 12.5M에서 Claude 중단): walk_020 2.5M, walk_025, walk_030 5.5M, walk_035, walk_0375 6.5M, walk_040 7.8M, stop_restart 10.25M 통과 → **시스템 옵션 + 지형 변형 + 고장 중 명령 유지 설정의 처음부터 학습 파이프라인이 끝까지 작동함을 확인**(v12보다 단계별로 느리고 seed에 민감). robust gate는 31·17·11·82·26·103·15/112로 불안정, 2회 연속 통과 못함. best_robust(12.25M, 103/112) 23개 조건 선별: 넘어짐 15/368(cycle 여러 외란에서 1~3회, std_grass 3) → 추천 정책(60:40, 1/368)보다 나빠 **채택 안 함.**
+- goal 마무리: 추천 정책은 `myeongyul_runs/m3_e2e_v13e_avg/checkpoints/recommended.pt` 유지. 다음 과제: robust 단계 불안정(처음부터 학습 시 robust 평가가 크게 출렁임 → robust 학습률 감소나 patience·best 선택 기준 강화), 0.20 m/s 대칭, 패킷 손실 재출발 접촉.
+- 저학습률 미세 조정 `m3_e2e_v13i_lowlr_ft`(`configs/m3_e2e_v13i_lowlr_ft.json` = v13e + 학습률 5e-5·max 1e-4, 125k마다 평가, 추천 정책에서 750k): gate 130·128·124·116·128·128/144, 0.40은 125k부터 0/8(포화 21.5 %, 충격 1.82), 750k에서 8/8(포화 19.3 %). 750k 200회: std_040 198, cycle_drop 넘어짐 11, cycle_grass 1, std_grass 3, **cycle_weak_drive 2/200**(구간 포화). → 채택 안 함. **결론: 현재 보상 구조에서는 robust 미세 조정이 학습률과 상관없이 관절 포화 여유를 먼저 깎음.** 다음 개선은 포화를 학습 중 제약(예: 포화가 기준에 가까우면 큰 벌점, 약한 구동·저전압 프로필 비중 상향, 스냅샷 선택에 포화 포함)으로 다루거나 하드웨어 여유를 늘리는 구조적 변경이 필요.
+- 포화 제약 옵션 `saturation_barrier`(백업 `myeongyul_runs/code_snapshot_before_sat_barrier/`): 관절별 포화 이동평균(τ 2 s)이 기준을 넘으면 ((ema − 기준)/0.10)² 합을 포화 항목에 추가. 끄면 비트 단위 동일, 켜면 포화 항목만 바뀜. `m3_e2e_v13j_barrier_ft`(기준 0.18, 추천 정책에서 750k): 0.40 포화 21.7 → 31.5 %로 오히려 증가, gate 85 → 0/144, 약한 구동 계속 0/8 → **실패.**
+- 가설: 가중치 평균 정책이나 바뀐 보상으로 시작하는 미세 조정은 critic이 맞지 않아 첫 정책 기울기가 잘못됨(v13f·v13i·v13j 모두 첫 평가부터 0.40 붕괴). → `critic_warmup_updates`(백업 `myeongyul_runs/code_snapshot_before_critic_warmup/`, `rl/m3_ppo.py`): 처음 N번 업데이트는 critic만 학습, 그동안 학습률 유지. 끄면 학습 로그 비트 단위 동일(v13 smoke). 시험: `configs/m3_e2e_v13k_warmup_ft.json`(= v13e + 예열 20 업데이트, 125k마다 평가), 추천 정책에서 750k.
+- critic 예열 결과(`m3_e2e_v13k_warmup_ft`): gate 117·132·123·125·115·118/144, 0.40은 250k 6/8·375k 7/8 외 0/8, 약한 구동 125k 3/8 이후 0/8, 잔디(학습 지형) 375k 이후 16/16. 0.40 포화가 예열 직후(actor 업데이트 5번) 이미 23.3 %. 추천 정책은 같은 평가에서 0.40 포화 15.2 %, 약한 구동 11.0 %로 여유가 있으므로, **robust 단계 보상의 최적점 자체가 gate가 허용하는 포화보다 높은 쪽에 있다**(critic 불일치만의 문제가 아님). 포화 비용 상향(B)·관절별 가중(A)·barrier도 모두 실패 → 다음은 robust 보상 항목 중 포화를 키우는 요인(충격·tracking·roll·외란 프로필 구성) 분석과 gate 지표를 직접 반영하는 보상 설계가 필요. 추천 정책은 60:40 유지.
+- 원인 분석: 같은 robust rollout(확률적 행동)에서 보상 항목 비교 — 포화가 큰 정책(v13k 125k)이 추천 정책보다 학습 보상 총합이 낮음(0.40: −0.089 vs −0.072, 전 속도: −0.032 vs −0.014)이고 넘어짐도 많음. **보상이 포화 큰 걸음을 선호하는 것이 아니라, PPO 업데이트가 보상이 더 낮은 쪽으로 정책을 옮김**(앞의 "보상 최적점" 가설 기각). mirror loss·학습 중 포화 통계는 미세 조정 간 차이 없음. 첫 업데이트 KL은 0.06~0.13(목표 0.01)이었지만 저학습률 run(첫 KL 0.019)도 같은 붕괴 → 첫 스텝 크기도 주원인 아님.
+- 가중치 평균이 포화를 낮추는 정규화 효과(평균 15.2 % < 원본 16.4 %)에 착안한 스냅샷 평균(SWA, v13k 375k~750k 평균) 시험: 단독은 약한 구동 0/100·0.40 0/100, 추천 정책과 50:50도 약한 구동 4/100 → 실패.
+- **이번 goal 정리**: 추천 정책 `m3_e2e_v13e_avg` 60:40 유지. 이 정책 위에서 미세 조정으로 강건성을 더 올리는 시도(일반, 잔디 강조, 포화 가중·상향·barrier, 저학습률, critic 예열, SWA)는 모두 0.40 m/s·약한 구동의 결정적 포화 여유를 지키지 못함. 결정적 평가(평균 행동)와 확률적 학습 rollout의 차이가 핵심일 가능성이 큼(학습은 확률적 행동의 보상을 올리지만 평균 행동의 포화 여유는 관리하지 않음) → 다음 과제: 평균 행동 rollout을 학습 신호나 체크포인트 선택에 직접 넣는 방법(예: 평가 기반 early stopping을 포화 기준으로, 결정적 rollout 비율 추가), 행동 std 하한 조정.
+- **행동 노이즈 가설 확인**: `m3_e2e_v13l_lowstd_ft`(`configs/m3_e2e_v13l_lowstd_ft.json` = v13k + `min_action_std` 0.02·`max_action_std` 0.04, 추천 정책의 std 약 0.077을 0.04로 묶음, 500k): gate 133·137·137·**141**/144, 0.40 m/s 모든 시점 8/8(포화 16.6~17.8 %), 약한 구동 500k 8/8. **처음으로 미세 조정이 결정적 포화 여유를 지킴** → 학습 노이즈와 결정적 평가의 차이가 미세 조정 붕괴의 주원인. 다만 500k 200회(학습에 없던 잔디 지형 12): std_040 200, weak 198, drop 넘어짐 4, cycle_grass 11, **std_grass 13**(추천 정책 1) → 잔디 일반화가 나빠져 채택 안 함. 추천 정책과 50:50: weak·0.40 200/200, drop 6, cycle_grass 4, std_grass 9 → 혼재라 채택 안 함.
+- 다음 과제(갱신): 저노이즈(`max_action_std` 0.04) 미세 조정을 기본 방법으로 삼고 잔디 일반화를 함께 지키기(지형 변형 수 늘리기, 학습에 없던 지형으로 스냅샷 선택). 추천 정책은 `m3_e2e_v13e_avg` 60:40 유지.
+- 저노이즈 재검증: 지형 변형 16(`m3_e2e_v13m_lowstd_terrain16_ft`) → 약한 구동 전 구간 0/8, 0.40 포화 22 %대로 실패. 시드만 바꾼 v13l(`m3_e2e_v13l_lowstd_ft_seed2`)은 학습 중 gate 134 → 139/144, 0.40 모든 시점 8/8로 v13l과 비슷했지만, **500k 200회(학습에 없던 잔디 지형 12): std_grass 넘어짐 46, cycle_grass 29, weak gate 113/200(넘어짐 11), drop 17** → 매우 나쁨. **정정: "저노이즈가 미세 조정 붕괴를 막는다"는 앞의 결론은 학습 중 gate(조건당 8회, 학습 지형)에서만 맞았고 대규모·학습에 없던 지형 평가로는 확인되지 않음.** 학습 중 gate는 미세 조정 선택에 쓸 수 없을 만큼 대규모 평가와 어긋남.
+- 최종(이번 goal): 추천 정책 `m3_e2e_v13e_avg` 60:40 유지. 이 세션에서 확인된 것: (1) 지형 변형 + 가중치 평균으로 잔디 일반화 크게 개선, (2) 고장 중 명령 유지로 패킷 손실 넘어짐 감소, (3) 시스템 옵션을 켠 처음부터 학습이 stop_restart까지 작동(seed 의존), (4) 추천 정책 위 미세 조정은 여러 방법 모두 대규모 평가에서 추천 정책을 넘지 못함, (5) 학습 중 8회 gate는 신뢰도가 낮아 스냅샷 선택은 반드시 대규모 평가로 해야 함.
+- 스냅샷 선택 신뢰도 개선(설정만): `configs/m3_e2e_v13n_select_ft.json` = v13e + 학습 중 평가 잔디를 학습에 없던 지형(`evaluation_terrain_variant` 12) + 평가 seed 8개(조건당 16회). smoke(--init 추천 정책, robust 200 transitions) 정상. 앞으로 미세 조정은 이 설정을 기준으로 하고, 최종 선택은 `tools/m3_reliability.py` 200회로.
+- 0.20 m/s 비대칭 재측정(추천 정책, seed 16개 × 2 = 32회): gate 32/32 통과, 시행별 걸음 시간 좌우 차이 6.1~8.0 %(평균 6.9 %, 8 % 초과 0회). 걸음 판정 표의 요약값 7.4/7.4 %도 기준 아래이나 판정 도구가 일부 시행 기준으로 asym 표시를 냄 → 8회 평가의 8.1 %는 표본 변동, 실질 문제 아님으로 정리.
+- 처음부터 학습 시드 의존성(`configs/m3_e2e_v13h_e2e_seed3.json`, seed 31415, 2.75M까지): 에피소드 1.5M 2.1 s → 1.75M 6.9 s → 2.0M 16.1 s → 2.25M 20 s로 **걷기 발견**(2.75M에 walk_020 gate는 아직 미통과, seed2는 2.5M 통과). 시스템 옵션을 켠 설정에서 걷기 발견은 3개 seed 중 2개(seed 73521만 실패). 남은 과제: robust 단계 안정화, 패킷 손실 재출발(5/200).
+- 패킷 손실 재출발 시험: 패킷이 빠진 스텝에서도 추정기 예측 상태로 계산한 정책 출력을 쓰는 옵션(`missing_use_policy`) → 추천 정책 cycle_drop 넘어짐 5/200으로 변화 없음(delay·cycle_035 200/200). 효과 없어 코드는 되돌림(백업 `myeongyul_runs/code_snapshot_before_missing_policy/`). 남은 넘어짐(재출발 0.9 s 뒤 다리 자기 접촉)은 정책 학습 쪽 과제.
+
+### 2026-12-23 · Claude (goal: 과제 1번부터 순서대로)
+- **1. 실기 배포 준비**: `deploy/m3_runtime.py`(numpy 정책 + 상태 추정기 + 명령 램프 + 부팅 자이로 보정 + 고장 복구·고장 중 명령 유지 + 패킷 누락 시 명령 유지, torch·MuJoCo 불필요), `tools/export_deploy.py`(번들 생성), `tools/check_deploy.py`(폐루프 비교). 번들: `myeongyul_runs/m3_e2e_v13e_avg/deploy_bundle/`. 검증: 런타임에 torch 정책을 넣으면 시뮬레이션 제어기와 행동·추정 상태 비트 단위 동일(정지·재출발 drop·grass·nominal, 직진 nominal, 각 2 seed, 결과 8/8 일치). numpy 정책은 torch와 3e-7 이내. 실기 절차는 `docs/FIELD_TEST.md` 6절. 실기 시험 자체는 로봇이 필요해 미실시.
+
+- **2. 패킷 손실 재출발**: `configs/m3_e2e_v13o_drop_ft.json`(v13n + robust 프로필에 drop 3개 추가, cycle 0.6, 500k). 학습 중 drop 64/64였지만 125k 단독은 200회 drop 넘어짐 10(악화). 추천 정책과 50:50 평균(`myeongyul_runs/m3_e2e_v13e_avg/rec50_drop250k.pt`): drop 3/200(추천 5), weak·0.40 200/200, 잔디는 지형별 편차가 커서 지형 12·13·14 합산(각 600회) 비교: 잔디 직진 14 vs 추천 3, 잔디 정지·재출발 13 vs 25, 잔디 합 27 vs 28 → 추천 정책과 사실상 동등. 75:25는 drop 4, std_grass 11(지형 12). 결론: 패킷 손실 넘어짐 5 → 3은 유의하지 않아 추천 정책 유지. **지형 하나로 비교하면 결론이 뒤집힘**(추천 정책 cycle_grass: 지형 12 8, 13 16, 14 1).
+- **3. 평가 신뢰도**: `evaluation_terrain_variants`(목록, 평가 env가 seed % 길이로 지형 선택; 백업 `myeongyul_runs/code_snapshot_before_eval_variants/`), `tools/m3_reliability.py --terrain-variant 12,13,14`. `configs/m3_e2e_v13n_select_ft.json`에 [12,13,14] 반영. 검증: 정책 6개를 학습에 안 쓴 지형 61·62·63에서 5개 핵심 조건 × 16회로 평가 → 통과 합계 순위 rec50drop 79, rec60 78, v13c500 76, drop125 75, v13c250 72, lowstd2 72. 200회 평가의 상·하위와 일치(넘어짐 수는 16회로 0~4라 순위 구분 불가). **선택 기준 = 여러 학습 외 지형에서 핵심 조건 통과 합계**(최종은 200회 × 여러 지형).
+- **4. 관절 포화 여유·하드웨어**: config `extra_profiles`(임의 외란 프로필, 백업 `myeongyul_runs/code_snapshot_before_extra_profiles/`; `tools/m3_e2e.py eval`도 허용) + `configs/m3_e2e_v13e_margin_sweep.json`. 추천 정책, 0.35 m/s, 각 100회(`myeongyul_runs/m3_e2e_v13e_avg/margin_sweep*`):
+  | 조건 | 정지·재출발 | 직진 |
+  |---|---|---|
+  | 모터 힘 90 %(weak_drive) | 200/200 | – |
+  | 85 % | 통과 0, 넘어짐 0(구간 포화) | – |
+  | 80 % | 넘어짐 75 | 통과 0, 넘어짐 0(포화) |
+  | 75 %, 70 % | 넘어짐 100 | 70 %: 넘어짐 100 |
+  | 전압 10.0 V / 9.5 V | 99 / 0(포화, 넘어짐 0) | – |
+  | **12 V 공급** | 100/100 | – |
+  | 12 V + 힘 85 % | **100/100** | – |
+  | 12 V + 힘 80 % | 통과 30, **넘어짐 0** | 99/100 |
+  포화가 큰 관절(힘 85 %): 왼 무릎(XM430) 15.4 %, 좌우 고관절 roll(XC430) 13 %, 허리 yaw(XL430) 12.6 %. **결론: 시뮬레이션 기준 모터 힘 여유는 약 15 %. 모터 전원을 12 V로 안정화하면(예산안의 12 V DC-DC) 힘 80 %까지 넘어짐 0.** 하드웨어 권고: 모터 전원 12 V 유지(배터리 전압 강하 영향 차단), 실기 서보 토크가 사양의 85 % 이상인지 확인, 무릎·고관절 roll 발열 감시.
+- **5. 미세 조정 표준 절차**(오늘 실험에서 가장 안정적이었던 방식): ① 현재 추천 정책에서 robust 미세 조정(`configs/m3_e2e_v13n_select_ft.json` 기반, 250k~500k만) → ② `tools/average_policies.py --out X.pt recommended.pt:0.5~0.7 snapshot.pt:0.5~0.3`(추천 정책 60:40을 비트 단위로 재현 확인) → ③ `tools/m3_reliability.py --terrain-variant 61,62,63`로 핵심 조건 × 16회 통과 합계로 후보 선별 → ④ 상위 후보를 조건당 200회 × 지형 12·13·14로 확인, 모든 조건에서 현재 이상일 때만 교체. 미세 조정 단독 스냅샷은 대규모 평가에서 한 번도 추천 정책을 넘지 못했음.
+- **6. 팔 구현(임시값)**: `simulator/m3_env.py`에 config `arm_model: "f_arm"`(+`arm_mass_kg`, 기본 0.045 = D314 팔 임시값; 백업 `myeongyul_runs/code_snapshot_before_arm_model/`): 팔 프록시를 F 팔(어깨축→장갑 끝 141 mm, 차렷 수직 125 mm, 손 안쪽 30 mm·앞 59 mm, 반지름 24 mm 캡슐)로 교체, 질량·관성(막대 근사) 반영, 어깨 토크를 XC330-T181-T 토크-속도 한계(스톨 0.76 N·m, 무부하 10.9 rad/s)로 제한. 프로필 `arm_gestures`(설계 자세 0°·23°·56°를 0.5~2.5 s마다 선택, 2 rad/s). 끄면 rollout 비트 단위 동일. 영상(`rl/evaluation.video(..., arm_mass=)`)에도 설계 팔 표시: `myeongyul_runs/m3_e2e_v13e_avg/videos_farm/cycle_arm_gestures_farm.mp4`. 평가(`configs/m3_e2e_v13e_farm_eval.json`, 추천 정책, 각 100회, 잔디는 지형 12·13·14): std_035·cycle_035·std_arm_gestures·cycle_arm_gestures·cycle_arms 100/100, std_040 99(충격 1), cycle_grass 97(넘어짐 3) → **설계 팔(+42 g)에서도 재학습 없이 걸음.** 남은 것: 실제 팔 질량·CAD(기계팀), 소매-허벅지 충돌은 아직 계산 안 함(팔 충돌 비트는 기존 프록시와 같음).
+- **7. robust 단계 불안정**: `configs/m3_e2e_v13p_robust_stable.json`(= v13h seed2 + max_lr 1e-4 + critic 예열 20 + 평가 지형 12·13·14 + 평가 seed 8개), seed2의 best_stop_restart에서 robust 2.5M. gate 165·54·44·97·61·102·115·155·16·195/224 → 평가를 조건당 16회로 늘려도 출렁임. 2.25M(16/224) 분석: 넘어짐 206회가 모두 2·3·4번째 재출발 1~2 s 뒤(처음 출발은 0) → **원인은 결정적 재출발이 업데이트마다 되고/안 되고 뒤집히는 것**(평가 잡음이 아님). 후반 스냅샷 평균(SWA 1.75~2.5M): 23개 조건 × 16회(지형 61~63) 넘어짐 88/368(악화), 마지막 2.5M: 17/368(통과 350/368), 추천 정책은 1/368. → 대응: robust 단계는 매 평가 스냅샷을 대규모 평가로 골라야 함(`save_evaluation_checkpoints` + `tools/m3_reliability.py`). 재출발 자체를 안정화하는 학습 장치는 미해결.
+- **8. 처음부터 학습 시드 의존성**: 시스템 옵션 설정(`configs/m3_e2e_v13h_e2e_seed*.json`)에서 seed 4개 중 3개가 걷기 발견(seed2 2.5M에 walk_020 통과, seed4 27182: 1.5M 4.5 s → 1.75M 20 s, 2.75M에 walk_025, seed3 31415: 2.25M에 20 s), seed 73521만 실패. **운영 규칙: 2M까지 에피소드 길이가 2 s 미만이면 seed를 바꿔 다시 시작**(걷기를 찾은 seed는 모두 1.75~2.25M 사이에 20 s에 도달).
+- goal(과제 1~8번 순서대로) 정리: 1 배포 번들·런타임(비트 단위 검증), 2 패킷 손실 강조 평균(5 → 3, 유의하지 않아 추천 정책 유지), 3 여러 지형 평가·선택 기준 검증, 4 모터 힘 여유 15 %·12 V 공급 시 80 %까지 넘어짐 0, 5 미세 조정 표준 절차·평균 도구, 6 설계 팔(임시 45 g)·인사 동작 구현(재학습 없이 100/100), 7 robust 불안정 원인 = 결정적 재출발 뒤집힘(대규모 평가로 스냅샷 선택), 8 seed 3/4 걷기 발견·재시작 규칙. 추천 정책은 `m3_e2e_v13e_avg` 60:40 유지.
+- **7 보강 — 재출발 안정화 학습 장치**: `rl/m3_ppo.py` config `low_noise_env_fraction`/`low_noise_scale`(기본 꺼짐, 끄면 학습 로그 비트 단위 동일; 백업 `myeongyul_runs/code_snapshot_before_low_noise_envs/`): 앞쪽 f 비율의 환경은 탐색 노이즈를 s배로 줄여 결정적 행동에 가까운 rollout을 학습에 섞음. `configs/m3_e2e_v13q_lownoise_envs.json`(= v13p + f 0.3, s 0.3), seed2 best_stop_restart에서 robust: gate 159·145·185·91·187·198/224로 **출렁임이 크게 줄고(최저 16 → 91) 1.5M에 2회 연속 통과로 자동 종료**(v13p는 2.5M까지 미통과), 0.40 모든 평가 16/16. 단 best_robust의 23개 조건 × 16회(지형 61~63): 통과 344/368, 넘어짐 22(지연·backlash 등) vs 추천 정책 366/368, 넘어짐 2 → 추천 정책 유지. 처음부터 학습 파이프라인의 robust 단계에는 이 옵션을 쓰는 것을 권장.
+- **2 보강 — 패킷 손실 재출발 원인 분석**(Fable 5.2 분석 시도는 사용 크레딧 필요로 중단, 직접 분석): 실패 trace 10건 모두 2·3번째 재출발(20·30 s) 0.74~0.84 s 뒤 다리 자기 접촉, 그때 오른 고관절 roll 0.30~0.35 rad(17~20°); 7건은 재출발 뒤 패킷 누락이 아예 없음 → 재출발 직후 누락이 원인이 아님. 60 seed × 2(120회) 재측정: 넘어진 3회의 재출발 직전(20 s) 방향 추정 오차 평균 1.12° vs 성공 117회 0.41°, 옆 위치 오차·누적 누락 수는 차이 없음 → 앞선 누락으로 쌓인 방향 추정 오차를 재출발 첫걸음에서 바로잡으려는 큰 고관절 동작이 유력(표본 3회라 약한 근거). 후보 대책: 정지 중 방향 기준 재설정, 재출발 첫걸음 동안 방향 오차 반영 완화(학습 필요).
+- 저노이즈 환경 섞기를 추천 정책 미세 조정에 적용(`configs/m3_e2e_v13r_lownoise_ft.json` = v13o drop 강조 + f 0.3·s 0.3, 500k): gate 255·251·190·120/336, 0.40 m/s 모든 평가 0/16 → 채택 안 함. 이 옵션은 처음부터 학습의 robust 단계 안정화(v13q)에는 효과가 있었지만, 가중치 평균 정책의 미세 조정에는 도움이 되지 않음(평균 정책의 결정적 포화 여유가 첫 업데이트부터 깎이는 문제는 그대로).
+- goal(과제 1~8번 순서대로) 최종: 로봇 실기 시험(1번)은 실제 로봇이 있어야 해 시뮬레이션 쪽 준비(배포 번들·비트 단위 검증)까지만 가능. 2번 원인 분석·5 → 3(유의하지 않음), 7번 robust 단계는 저노이즈 환경 섞기로 안정화(처음부터 학습), 8번은 seed 3/4 발견 + 재시작 규칙. 추천 정책은 `m3_e2e_v13e_avg` 60:40 유지.
+- 2번 대책 시험 — 재출발 순간 추정기 방향 기준을 현재 추정 방향으로 재설정(`restart_heading_reset`): 추천 정책 cycle_drop 넘어짐 6/200(이전 5/200), cycle_035·cycle_bias 200/200, cycle_grass(지형 12·13·14) 넘어짐 9 → 효과 없어 코드 되돌림(백업 `myeongyul_runs/code_snapshot_before_heading_reset/`). 방향 추정 오차 가설은 지지되지 않음. 지금까지 시험한 대책(누락 시 정책 출력 사용, 방향 재설정, drop 강조 미세 조정 + 평균 5 → 3)은 모두 유의한 개선 없음 → 패킷 손실(1 %) 중 정지·재출발 넘어짐률은 약 1.5~3 %로 남은 한계. 실기에서는 통신 손실률 자체를 낮추는 것(전장: 버스 구성·케이블·baud rate)이 가장 확실한 대책.
+- 7·8번 추가 진행: 저노이즈 환경 섞기를 처음부터 켠 처음부터 학습 2개 동시 실행(`configs/m3_e2e_v13s_e2e_seed2.json` seed 20261223, `configs/m3_e2e_v13s_e2e_seed73521.json` seed 73521; = v13h + low_noise 0.3/0.3 + 평가 지형 12·13·14 + 평가 seed 8 + 스냅샷 저장). 목적: (7) robust까지 통과한 처음부터 정책의 품질을 표준 선택 절차로 추천 정책과 비교, (8) 걷기를 못 찾던 seed 73521이 이 설정에서 찾는지.
+  ```bash
+  python -B tools/m3_e2e.py --work "$PWD/myeongyul_runs/m3_e2e_v13s_e2e_seed2" --config configs/m3_e2e_v13s_e2e_seed2.json train --transitions 16000000 --no-video
+  ```
+- **정정**: 저노이즈 환경 섞기를 처음부터 켠 처음부터 학습(`m3_e2e_v13s_e2e_seed2`, `_seed73521`, 3M에서 중단, `*_failed_stand`)은 둘 다 **제자리 서기로 수렴**(속도 0, 교대 착지 0; 에피소드 20 s는 넘어지지 않았을 뿐). 앞서 "seed 73521이 걷기를 찾았다"는 보고는 틀림. 탐색 노이즈가 걷기 발견에 필요(v10e와 같은 현상). → 단계별 설정 지원: curriculum 단계 키 `low_noise_env_fraction`(학습 루프가 단계 전환·재개 시 적용; 백업 `myeongyul_runs/code_snapshot_before_stage_low_noise/`). robust 단계에만 켠 `configs/m3_e2e_v13t_e2e_seed2.json`(seed 20261223), `_seed4.json`(seed 27182)으로 처음부터 학습 재시작(걷기 단계 학습 경로는 v13h와 동일).
+- 처음부터 학습(robust 단계에만 저노이즈 환경 섞기) 결과: **seed2(`m3_e2e_v13t_e2e_seed2`)는 걸음 단계 ~7.6M, stop_restart, robust를 180·192/224로 2회 연속 통과해 10.75M에 자동 종료**(v13h는 robust에서 15~103으로 출렁이며 미통과). 그러나 best_robust 23개 조건 × 16회(지형 61~63): 통과 317/368, 넘어짐 50(지연·backlash·저전압 등 정지·재출발) → 추천 정책(366/368, 넘어짐 2)에 크게 못 미쳐 채택 안 함. seed 27182(`_seed4`)는 stop_restart에서 6.1M → 12.4M 동안 0/16·16/16·0/16 뒤집힘으로 미통과해 중단(정지·재출발 단계에도 같은 재출발 불안정 → 이 단계에도 저노이즈 환경 섞기 적용이 다음 후보).
+- 결론: 처음부터 학습 파이프라인은 이제 전 단계를 안정적으로 통과할 수 있으나(seed2), 결과 정책의 강건성은 추천 정책(긴 미세 조정 계보 + 대규모 평가 선택 + 가중치 평균)에 미치지 못함. 추천 정책 `m3_e2e_v13e_avg` 60:40 유지.
+- 8번 대책 시험 — 초기 행동 std 0.2 → 0.3(seed 73521, 2.75M, `myeongyul_runs/m3_e2e_v13u_e2e_seed73521_std03`): 0.20 m/s 속도는 0.13까지 올랐지만 교대 착지 0회(앞으로 쏠리는 이동이지 걸음이 아님), walk_020 미통과 → 효과 없어 코드 되돌림(백업 `myeongyul_runs/code_snapshot_before_initial_std/`). seed 73521은 시도한 설정(기본, 난수 분리, 저노이즈, 초기 std 0.3) 모두에서 걷기를 찾지 못함 → seed 재시작 규칙 유지.
+- 7번 계속: 처음부터 학습 seed2 best_robust(10.75M)에서 robust 단계를 저노이즈 환경 섞기(0.3/0.3)로 3M 더 학습(`configs/m3_e2e_v13w_robust_cont.json`, 자동 종료 끔, 평가마다 스냅샷 저장). 스냅샷을 학습 외 지형 61~63 × 16회로 골라 추천 정책(366/368)과 비교 예정.
+
+### 2026-12-24 Claude — v13w (scratch seed2 robust 추가 3M) 종료
+- 학습 중 gate(robust, 224회): 250k 148, 500k 50, 750k 149, 1M 146, 1.25M 63, 1.5M 38, 1.75M 37, 2M 52, 2.25M 71, 2.5M 118, 2.75M 116, 3M 86. 시작점 best_robust(180·192)보다 낮고 흔들림 큼 → 저노이즈 환경 섞기로도 장기 robust 학습은 개선 안 됨.
+- 상위 3개(250k·750k·1M) 학습 외 지형 61~63 × 23조건 × 16회 선별 진행:
+  `python -B tools/m3_reliability.py --work myeongyul_runs/m3_e2e_v13c_terrain_ft --config configs/m3_e2e_v13e_terrain_hold_ft.json --actor myeongyul_runs/m3_e2e_v13w_robust_cont/M3_E2E/snapshots/transitions_<t>.pt --output myeongyul_runs/m3_e2e_v13w_robust_cont/screen_t61-63_<t> --checks report --trials 16 --terrain-variant 61,62,63`
+- 학습 외 지형 61~63 선별 결과(23조건 × 16회, 넘어짐/368): 250k 82, 750k 74, 1M 79. 시작점 v13t seed2 best_robust 50, 추천 정책 2. 넘어짐은 모두 정지·재출발(cycle) 조건(backlash·low_voltage·weak_drive·drop·arms 순), 직진 std는 거의 전부 통과. 결론: 저노이즈 환경 섞기는 robust gate 통과는 돕지만 장기 추가 학습은 재출발 강건성을 오히려 떨어뜨림 → 추천 정책 유지, 이 줄기 추가 학습 중단. 결과 폴더 `myeongyul_runs/m3_e2e_v13w_robust_cont/screen_t61-63_<t>/`.
+
+### 2026-12-24 Claude — v13x: stop_restart 단계에도 저노이즈 환경 섞기(seed4)
+- 가설: v13t seed4가 stop_restart에서 6.75M 동안 0/16 ↔ 16/16로 흔들리며 통과 못 한 것도 robust와 같은 결정적 재출발 뒤집힘. config `configs/m3_e2e_v13x_sr_lownoise_seed4.json` = v13t seed4 + stop_restart 단계 `low_noise_env_fraction` 0.3.
+  `nohup python -B tools/m3_e2e.py --work "$PWD/myeongyul_runs/m3_e2e_v13x_sr_lownoise_seed4" --config configs/m3_e2e_v13x_sr_lownoise_seed4.json train --init myeongyul_runs/m3_e2e_v13t_e2e_seed4/M3_E2E/checkpoints/curriculum/best_walk_040.pt --stage stop_restart --transitions 8000000 --no-video &`
+- v13x 결과(8M, 진급 없음): stop_restart gate가 원래 seed4(0/16 대부분)와 달리 4M 이후 대부분 14~16/16(4.0M·4.25M·5.25M·5.75M·6.0M·7.5M 16/16) → **stop_restart 결정적 재출발 흔들림도 저노이즈 환경 섞기로 해결됨.** 새 병목은 all-speeds 중 0.40: 포화는 13~15 %로 낮아졌지만 속도 0.371~0.377(하한 0.38) 미달로 0/16. 6.5M 이후 다시 포화 22 %대.
+- 후속 v13y: stop_restart 속도 슬롯에 0.40 하나 추가(0.40 비중 2/8 → 3/9), v13x 5.25M 스냅샷(재출발 16/16, 0.40 포화 13.5 %, 속도 0.377)에서 시작.
+  `nohup python -B tools/m3_e2e.py --work "$PWD/myeongyul_runs/m3_e2e_v13y_sr_fast_seed4" --config configs/m3_e2e_v13y_sr_fast_seed4.json train --init myeongyul_runs/m3_e2e_v13x_sr_lownoise_seed4/M3_E2E/snapshots/transitions_005250000.pt --stage stop_restart --transitions 4000000 --no-video &`
+- v13y 결과(약 1.75M에서 중단): 0.40 속도 0.375~0.378로 변화 없음(0.40 슬롯 추가 효과 없음), 재출발 gate도 16 → 5 → 1/16로 다시 흔들림. 중단.
+- **결론(7·8번)**: 저노이즈 환경 섞기는 stop_restart·robust 두 단계 모두에서 결정적 재출발 뒤집힘을 줄이는 데 효과가 있음(seed4 stop_restart 6.75M 미통과 → 4M부터 대부분 14~16/16). 하지만 seed4 줄기는 0.40 속도 미달(0.371~0.378 < 0.38)이 새 병목으로 남고, 처음부터 학습한 정책의 최종 품질(v13t seed2 50/368, v13w 74~82/368)은 추천 정책(2/368)에 크게 못 미침. 처음부터 학습 줄기의 추가 조정은 비용 대비 효과가 낮아 중단하고, 추천 정책 계보 유지. 향후 처음부터 재학습할 때 권장 설정: stop_restart·robust 단계 `low_noise_env_fraction` 0.3(`configs/m3_e2e_v13x_sr_lownoise_seed4.json` 형식).
+
+### 2026-12-24 Claude — 8번: seed 자동 교체 도구 `tools/m3_seed_retry.py`
+- 근거: 1M transitions 시점 `goal_020_alternating_landings`(최근 100k 평균)가 실패 run 3개(v13g 2nd, v13h seed73521, v13s seed73521)는 0, 성공 run 6개(v13h seed2/3/4 228/231/211, v12 208, v13t seed2/4)는 200 이상으로 완전히 갈림. 지금까지는 2M 넘어서까지 기다려 판단했음.
+- 도구: seed 목록을 차례로 시도, seed별 config 사본(`<work>_seed<seed>.config.json`)으로 `tools/m3_e2e.py train` 실행, 1M에서 교대 착지 50 미만이면 프로세스 그룹 종료 후 `<work>_seed<seed>_failed_nowalk`로 이름 바꾸고 다음 seed. 통과하면 끝까지 학습. fingerprint 대상 아님.
+  `python -B tools/m3_seed_retry.py --work myeongyul_runs/m3_e2e_vX_e2e --config configs/m3_e2e_v13.json --seeds 73521,20261223,31415,27182 -- --transitions 20000000 --no-video`
+- 검증: 과거 9개 run 로그에 판정 함수 적용(위 값과 일치). 실제 실행 시험(check 20k, 기준 1e9로 강제 실패): seed 73521 → 중단·이름 변경 → seed 11 → 중단·이름 변경 → "no seed discovered walking", 종료 코드 1, 남은 프로세스 없음.
+- 8번 정리: seed 73521 자체는 v13 설정에서 걷기를 못 찾지만(여러 설정 시도), 실패를 1M에서 자동 감지·교체하므로 처음부터 학습 파이프라인이 seed에 막히지 않음.
+
+### 2026-12-24 Claude — 2번: 패킷 손실 재출발 넘어짐 원인 확정 + 대책 `missing_extrapolate`
+- 손실률 스윕(추천 정책, cycle 0.35, 200회, `configs/m3_e2e_v13e_drop_sweep.json` extra_profiles): 0 % 0/200(`drop_sweep_base`), 0.2 % 3, 0.5 % 2, 1 % 5(이전), 2 % 11(`myeongyul_runs/m3_e2e_v13e_avg/drop_sweep/`). 손실률에 비례하지 않음 → "실기 손실률 낮추기"만으로는 부족(이전 권고 정정).
+- 넘어짐 16건 전부: 치명적 재출발 직전 정지 구간에 손실 패킷이 있고, 대부분 감속 시작 후 0.72~0.78 s(트레이스 838~841, 1338~1341, 338~340 스텝). 같은 시드 0 %/0.2 % 관측 비교(70071): 손실 1회 뒤 정지 자세가 앞뒤로 엇갈림(고관절 pitch −0.054/+0.067, 발목 pitch +0.071/−0.054 rad), 몸통 실제 yaw −0.17 rad로 멈춤 → 다음 재출발 1.1 s 뒤 넘어짐.
+- 강제 단일 손실 시험(손실 0 % 기본에서 한 스텝만 손실, 스크립트 scratchpad `force_loss.py`): 838 또는 839 스텝 한 번 손실이면 5개 시드 중 4개 넘어짐(원래 넘어진 적 없는 70001·70010 포함). 600~900의 다른 스텝은 전부 무사. 손실 패킷의 관절각을 직전 속도로 한 스텝 예측(q + dq·0.02)하면 4/4 무사.
+- 구현: 시스템 옵션 `missing_extrapolate`(기본 꺼짐, `simulator/m3_env.py`, 검증 `tools/m3_e2e.py`). 백업 `myeongyul_runs/code_snapshot_before_missing_extrapolate/`. fingerprint 바뀜(기존 run resume 불가).
+- 대규모 확인 진행: `python -B tools/m3_reliability.py --work myeongyul_runs/m3_e2e_v13c_terrain_ft --config configs/m3_e2e_v13e_drop_sweep_extrap.json --actor myeongyul_runs/m3_e2e_v13e_avg/checkpoints/recommended_actor.jit --output myeongyul_runs/m3_e2e_v13e_avg/drop_sweep_extrap --checks cycle_drop_002,cycle_drop_005,cycle_drop,cycle_drop_020 --trials 200`
+- 결과(200회, 같은 시드·설정, 넘어짐 꺼짐 → 켬): 0.2 % 3 → **0**, 0.5 % 2 → **0**, 1 % 5(같은 설정 재측정 `drop_sweep_010_base` 5) → **1**, 2 % 11 → **2**. 합계 21 → 3(`myeongyul_runs/m3_e2e_v13e_avg/drop_sweep_extrap/`). 손실 없는 조건은 옵션 켬/끔 metrics.csv가 바이트 단위로 같음(cycle_035·std_035·cycle_grass 각 32회, `extrap_nominal_check(_base)`).
+- 새 평가 기준 설정 `configs/m3_e2e_v13f_eval.json`(= v13e_terrain_hold_ft + `missing_extrapolate`). 배포: `deploy/m3_runtime.py`가 `deploy.json`의 `missing_extrapolate`로 같은 예측 수행, `tools/export_deploy.py`가 플래그 기록. 새 번들 `myeongyul_runs/m3_e2e_v13e_avg/deploy_bundle_v13f/`, `check_deploy --torch-policy` cycle:drop·cycle:nominal 각 4시드 8/8 비트 일치(대조: 이전 번들은 1.28 s에 갈라짐 → 검사가 이 처리에 민감함). `docs/FIELD_TEST.md` 6절 갱신(펌웨어는 누락 틱에 마지막 q, dq + missing=True 전달).
+  `python -B tools/export_deploy.py --work myeongyul_runs/m3_e2e_v13c_terrain_ft --config configs/m3_e2e_v13f_eval.json --checkpoint myeongyul_runs/m3_e2e_v13e_avg/checkpoints/recommended.pt --out myeongyul_runs/m3_e2e_v13e_avg/deploy_bundle_v13f`
+  `python -B tools/check_deploy.py --work myeongyul_runs/m3_e2e_v13c_terrain_ft --config configs/m3_e2e_v13f_eval.json --checkpoint myeongyul_runs/m3_e2e_v13e_avg/checkpoints/recommended.pt --bundle myeongyul_runs/m3_e2e_v13e_avg/deploy_bundle_v13f --cases cycle:drop,cycle:nominal --seeds 4 --torch-policy`
+
+### 2026-12-24 Claude — 8번: seed 73521 실패 원인 = 부팅 자이로 보정
+- 1M 발견 시험(`tools/m3_seed_retry.py`, seed 73521, 0.20 교대 착지): v12 + 지형 변형 + 자이로 보정 0 / v12 + 고장 복구·유지 208 / v12 + 자이로 보정만 **0** / v12 + 지형 변형만 208(v12 원본 208). → 처음부터 자이로 보정을 켜면 이 seed는 걷기를 발견하지 못함. 추천 정책 계보도 자이로 보정 없이 학습하고 평가에서만 켰음(184/184).
+- 구현: 학습 단계 키 `gyro_boot_calibration`(단계별로 켜고 끔, 평가는 config 값; `simulator/m3_env.py` set_stage, 검증 `tools/m3_e2e.py`). 백업 `myeongyul_runs/code_snapshot_before_stage_gyro_cal/`. fingerprint 바뀜.
+- 새 처음부터 학습 구성 `configs/m3_e2e_v13_stagegyro.json` = v13 + `boot_calibration_own_rng` + walk_020·walk_025 단계만 자이로 보정 끔. seed 73521로 전 curriculum 확인 중:
+  `nohup python -B tools/m3_seed_retry.py --work myeongyul_runs/m3_e2e_v13_stagegyro --config configs/m3_e2e_v13_stagegyro.json --seeds 73521 -- --transitions 20000000 --no-video &`
+  (work = `myeongyul_runs/m3_e2e_v13_stagegyro_seed73521`)
+- v13_stagegyro seed 73521 결과: 1M 교대 착지 208(발견), 단계 진급 walk_025 2.5M, walk_030 3.75M(여기서 자이로 보정 켜짐, gate 8/8 유지), walk_035 4.5M, walk_0375 5.0M, walk_040 5.5M, stop_restart 6.0M, robust 진입 ~6.5M. **seed 73521이 v13 계열 설정에서 처음으로 전 단계 진입(8번 해결)**. robust gate는 98 → 46 → 66 → 36 → 18/112로 흔들리며 하락(저노이즈 없는 robust의 알려진 불안정) → 9.1M에서 중단.
+- 이어서 robust만 저노이즈 0.3으로: `configs/m3_e2e_v13_stagegyro_lownoise.json`(= stagegyro + stop_restart·robust `low_noise_env_fraction` 0.3)
+  `nohup python -B tools/m3_e2e.py --work "$PWD/myeongyul_runs/m3_e2e_v13_stagegyro_robust_ln" --config configs/m3_e2e_v13_stagegyro_lownoise.json train --init myeongyul_runs/m3_e2e_v13_stagegyro_seed73521/M3_E2E/checkpoints/curriculum/best_stop_restart.pt --stage robust --transitions 6000000 --no-video &`
+- `tools/m3_seed_retry.py`: 래퍼가 SIGTERM/SIGINT를 받으면 학습 프로세스 그룹도 종료하도록 수정(이전엔 래퍼만 죽고 학습이 남았음). 시험: 래퍼 kill 후 남은 프로세스 0.
+- v13_stagegyro_robust_ln: robust 500k에서 gate 106·102/112 → 자동 종료(`myeongyul_runs/m3_e2e_v13_stagegyro_robust_ln/M3_E2E/checkpoints/curriculum/best_robust.pt`). **seed 73521 처음부터 학습 전 curriculum 통과(총 약 6.5M + 0.5M)**.
+- 학습 외 지형 61~63 × 23조건 × 16회, 평가 설정 `configs/m3_e2e_v13f_eval.json`: 이 정책 **넘어짐 0/368**, gate 355/368(cycle_grass 8/16 횡이탈, cycle_weak_drive 14 충격 등). 추천 정책 같은 설정 넘어짐 1/368(cycle_grass), gate 367/368. 이전 처음부터 학습 정책(v13t seed2 50, v13w 74~82)보다 크게 좋음 → 7번에 진전. 조건당 200회(지형 12~14) 비교 진행: `rel200_v13f`.
+- 조건당 200회 비교(지형 12~14, `configs/m3_e2e_v13f_eval.json`, 넘어짐 / gate): 처음부터 학습 seed 73521 정책 vs 추천 정책 — cycle_grass 3 / 129 vs 9 / 191, std_grass 2 / 180 vs 1 / 199, cycle_drop 0 / 199 vs 1 / 199, std_040 1 / 198 vs 0 / 200, cycle_weak_drive 1 / 180 vs 0 / 200. 합계 넘어짐 7 vs 11, gate 886 vs 989(`rel200_v13f`). → 넘어짐은 비슷하거나 적지만(잔디 정지·재출발은 더 좋음) 잔디 횡이탈(lateral 68)·약한 구동 충격(18)으로 gate가 낮음. 추천 정책 유지. 7번: 처음부터 학습한 정책이 넘어짐 기준으로 추천 정책 수준에 도달(이전 처음부터 학습 정책은 학습 외 지형 50~82/368).
+- **처음부터 학습 권장 구성(갱신)**: `configs/m3_e2e_v13_stagegyro_lownoise.json`(v13 + walk_020·025 자이로 보정 끔 + stop_restart·robust 저노이즈 0.3) + `tools/m3_seed_retry.py`.
+
+### 2026-12-24 Claude — 1번 준비: 연속 패킷 손실 요구 사양, 계산량
+- 연속 손실 묶음 시험(scratchpad `burst_loss.py`, 추천 정책, v13f 설정, 손실 0 % 기본에 36 s 정지·재출발마다 길이 L 묶음 6번, 60회): 넘어짐 L=1 1/60(예측 끔 0/60), L=3 10/60(끔 17), L=5 51/60(끔 54), L=8 60/60(끔 60). 묶음 동안 정책이 다틱 예측 관절각으로 계속 행동(고장 시 유지 대신)해도 L=3 13, L=5 46, L=8 58 → 개선 없음.
+- 결론: 2개(40 ms) 넘는 연속 손실은 현재 정책·제어기로 감당 못 함 → 실기 통신 요구 사양으로 `docs/FIELD_TEST.md` 6절에 추가(연속 손실 길이 분포를 먼저 측정). 실제로 잦으면 연속 손실을 넣은 학습이 다음 후보.
+- 계산량: 번들 numpy 정책 틱당 약 19만 MAC, Mac에서 47 µs(20 ms 주기 대비 충분).
+
+### 2026-12-24 Claude — 연속 손실(burst) 대응 미세 조정 v13g
+- 센서 모델 옵션 추가: 프로필 키 `drop_burst`(틱당 묶음 시작 확률), `drop_burst_len`(최장 길이, 2..len 균등), 기본 꺼짐; 사용하는 행이 없으면 난수 소비 없음 → 기존 설정 비트 일치 확인(cycle_drop shard_000 metrics 동일). 학습 단계 profiles에 `extra_profiles` 이름 허용. 백업 `myeongyul_runs/code_snapshot_before_drop_burst/`.
+- 평가 프로필 `burst5` = drop 0.5 % + drop_burst 0.004(36 s에 약 7번) + 최장 5(`configs/m3_e2e_v13f_burst_eval.json`). 추천 정책 64회: cycle_burst5 넘어짐 32·추정기 종료 7(통과 25/64), std_burst5 넘어짐 28·종료 5(31/64) (`myeongyul_runs/m3_e2e_v13e_avg/burst5_base`).
+- 미세 조정(robust 프로필에 burst5 ×2 추가, seed 76011): `nohup python -B tools/m3_e2e.py --work "$PWD/myeongyul_runs/m3_e2e_v13g_burst_ft" --config configs/m3_e2e_v13g_burst_ft.json train --init myeongyul_runs/m3_e2e_v13e_avg/checkpoints/recommended.pt --stage robust --transitions 1000000 --no-video &`
+- 결과(burst5, 64회, 넘어짐 cycle / std): 추천 정책 32 / 28, v13g 500k 36 / 32, 1M 29 / 23, 추천과 50:50 평균 500k 27 / 26, 1M 31 / 31 → 의미 있는 개선 없음. 연속 손실 동안은 고장 상태로 직전 명령을 유지해 정책이 반응할 기회가 없어서 학습으로 풀리지 않음(묶음 동안 정책이 예측 상태로 행동하게 한 무학습 시험도 개선 없음). **결론: 연속 손실 2개(40 ms) 이하는 실기 통신 요구 사양으로 확정**(`docs/FIELD_TEST.md` 6절). 추천 정책 유지. 연속 손실이 실측으로 잦다면 추정기 예측으로 행동을 이어가는 제어기 + 그 상태로 학습하는 큰 작업이 필요.
+
+### 2026-12-24 Claude — 1번 준비: 실기 로그 점검 도구 `tools/field_log_check.py`
+- 실기 펌웨어 Packet 로그(.npz)를 받아 손실률, 연속 손실 길이 분포, 2틱 초과 연속 손실(요구 사양 위반) 수, 번들 추정기·고장 규칙 재생 상태 분포, 안전 정지, 기록 상태와 재생 상태 일치를 보고(numpy/scipy만 사용, 로봇에서도 실행 가능).
+- 검증: 시뮬레이션에서 만든 로그(scratchpad `make_field_log.py`, 36 s 정지·재출발): drop 1 % → 손실 15, 최장 1, PASS, 상태 일치 1800/1800. burst5 → 최장 5, 2틱 초과 7회, 고장 59틱, CHECK, 상태 일치 1800/1800.
+
+### 2026-12-24 Claude — 새 번들 설정(v13f)으로 추천 정책 영상 재생성
+- 종합 평가 `myeongyul_runs/m3_e2e_v13e_avg/report_v13f/`(config `configs/m3_e2e_v13f_eval.json`) **184/184**.
+- 영상 12개 `myeongyul_runs/m3_e2e_v13e_avg/videos_recommended_v13f/`: 기존 11개(std_020·030·035·040, cycle_035, std/cycle_wood, std_marble, std/cycle_grass, cycle_arms) + 패킷 손실 정지·재출발 `cycle_drop`. 이전 영상 `videos_recommended/`는 그대로 둠. 정책 가중치는 같고 바뀐 건 패킷 누락 처리뿐이라 손실 없는 영상은 이전과 거의 같음.
+  `python -B tools/m3_report.py --work myeongyul_runs/m3_e2e_v13c_terrain_ft --config configs/m3_e2e_v13f_eval.json --actor myeongyul_runs/m3_e2e_v13e_avg/checkpoints/recommended_actor.jit --output myeongyul_runs/m3_e2e_v13e_avg/report_v13f --jobs 4` 후 각 항목을 `rl.evaluation.video`로 렌더링.
+
+### 2026-12-24 (Claude) — 기계팀 F 팔 자료 확인 (Drive `Myeongyul_V1_67cm_F_Arm_Handoff`, 읽기만 함)
+- 자료: 팔 한쪽 질량·COM·관성 4경우(A M3 기준 23.97 g, B 완성 추정 29.49 g, 하한 16.89 g, 상한 38.05 g; COM은 어깨 좌표 (44.4, −6.6, −44.5) mm로 경우 간 1 mm 이내), MuJoCo 예제 `Sim/f_arm_67cm.xml`(fullinertia), 팔·소매·장갑 STL(어깨 좌표, mm), 가동 범위 접촉 계산, 의상 질량, 2,918 vs 2,903 g 차이.
+- 우리 코드와 비교: 기본 플랜트 `Models/M3.xml`의 팔 inertial은 A와 같음(질량·COM·관성 일치) → 지금까지 학습·평가의 팔 동역학은 기계팀 기준값. 팔 관절 범위 −15~100°도 일치. 총질량 2.903233 kg도 M3와 일치.
+- 다른 점: config `arm_model: "f_arm"`(임시)은 45 g, COM이 어깨 안쪽 15 mm·앞 30 mm·아래 62 mm(축에서 69 mm), 막대 근사 관성 → 최대 중력 토크 약 0.030 N·m, 축 관성 약 2.9e-4 kg·m²로 자료(B 0.0129 N·m, 1.20e-4)보다 2~3배 큼(보수적). 기하도 자료와 다름(자료는 COM이 혼 바깥면에서 바깥쪽 44 mm). 이 임시 설정으로도 추천 정책이 재학습 없이 걸었으므로 상한(38 g)까지는 이미 여유 있음.
+- 할 일 후보: `f_arm`을 자료 B(fullinertia)와 STL 기반 형상으로 교체, 하한~상한 민감도 평가, 소매-허벅지 충돌 확인. 주의: CAD에 어깨 멈춤턱 없음(−15/100°는 소프트웨어 한계), 52° 이상 어깨 봉제부 천 당김은 실물 확인 필요(`arm_gestures`의 56° 포함), 87° 이상은 천천히.
+
+### 2026-12-24 (Claude) — v14: 기계팀 CAD 팔 반영 + 개선 묶음
+- 코드(백업 `myeongyul_runs/code_snapshot_before_v14_arm/`): `simulator/m3_env.py`에 `arm_model: "f_arm_cad"`(+`arm_case` A/B/low/high, 학습 `arm_cases` 무작위화, 모델 = 노면 × 팔 경우, 팔 경우 추첨은 별도 난수), `apply_arm_cad`(자료 질량·COM·전체 관성 → 주축 분해, 소매+장갑 캡슐), 경우별 팔 중력 보상. `tools/m3_e2e.py` 설정 검증·영상 팔(`video_arm`), `rl/evaluation.py` 영상에 CAD 팔. `tools/m3_reliability.py --help` 오류(`%`) 수정.
+- 검증: 경우 A의 팔 질량·COM·관성이 플랜트 기본 팔과 일치(왼팔 |dI| 5e-12, 오른팔은 거울상이라 COM 0.014 mm 차). 전신 질량 A 2.903227 / B 2.914266 / low 2.889067 / high 2.931400 kg. 기존 설정(v13f_eval, v13e_farm_eval)은 변경 전후 robust 단계 학습 env rollout 400스텝 해시가 같음(비트 단위 동일). 학습 env(노면 21 × 팔 4 = 모델 84)에서 팔 경우가 고르게 뽑힘. 스모크(`v14_ft`, --init 추천 정책, robust 10k) 정상, 약 5,000 tr/s.
+- 소매-허벅지(추천 정책, 0.35 m/s, 16 env × 20 s): B arms·B arm_gestures·high arms·B 기본 모두 팔 접촉 0, 소매-다리 최소 간격 35.8 mm, 소매-몸통 6.0 mm(기계팀 계산 팔-몸판 6.3 mm와 비슷). 팔 최대 각도 arms 98~100°, arm_gestures 61°.
+- 설정: `configs/m3_e2e_v14_eval.json`(+`_armlow`, `_armhigh`), `configs/m3_e2e_v14_ft.json`(seed 74811), `configs/m3_e2e_v14.json`(처음부터, seed 73521). 내용은 `docs/M3_E2E.md` v14 절.
+- 평가 진행: 추천 정책 × CAD 팔 B/low/high × 25조건(보고서 23 + `std/cycle_arm_gestures`) × 16회, 학습 외 지형 61~63: `bash /private/tmp/claude-501/s/481090959724/scratchpad/v14_screen.sh`(결과 `myeongyul_runs/m3_e2e_v13e_avg/screen_v14_arm{B,low,high}_t61-63/`).
+- 학습 명령(사용자 실행):
+  ```bash
+  # 1) 미세 조정(표준 절차 ①, 500k)
+  python -B tools/m3_e2e.py --work "$PWD/myeongyul_runs/m3_e2e_v14_ft" --config configs/m3_e2e_v14_ft.json train --init myeongyul_runs/m3_e2e_v13e_avg/checkpoints/recommended.pt --stage robust --transitions 500000 --no-video
+  # 2) (선택) 처음부터
+  python -B tools/m3_seed_retry.py --work myeongyul_runs/m3_e2e_v14_scratch --config configs/m3_e2e_v14.json --seeds 73521,20261223,4 -- --transitions 20000000 --no-video
+  ```
+- v14 평가 결과(추천 정책 × CAD 팔, 25조건 × 16회, 학습 외 지형 61~63, 넘어짐/400): **B 1, low 0, high 1**(넘어짐은 모두 cycle_grass, gate 미달도 그 1건뿐). 설계 인사 동작 std/cycle 16/16. 이전 플랜트 팔 기준(23조건 v13f) 1/368과 같은 수준 → 추천 정책은 CAD 팔 질량 범위 전체에서 재학습 없이 걸음. v14 미세 조정 후보의 비교 기준은 이 결과.
+- v14 미세 조정 완료(`myeongyul_runs/m3_e2e_v14_ft`, 사용자 실행, 500k): 학습 중 gate(학습 외 지형 12~14, 304회) 250k 250, 500k 246. 250k 약점 weak_drive 0/16·grass 20/32·grass_rough 16/32·marble 11/16·slippery 11/16, 500k는 weak_drive 15/16로 개선되었으나 grass_rough 2/32·slippery 0/16.
+- 표준 절차 ②: 평균 후보 `myeongyul_runs/m3_e2e_v14_avg/candidates/avg{60,50}_{250,500}k.pt`(추천 정책 : 스냅샷 = 0.6:0.4, 0.5:0.5).
+  `python -B tools/average_policies.py --out myeongyul_runs/m3_e2e_v14_avg/candidates/avg60_500k.pt myeongyul_runs/m3_e2e_v13e_avg/checkpoints/recommended.pt:0.6 myeongyul_runs/m3_e2e_v14_ft/M3_E2E/snapshots/transitions_000500000.pt:0.4`
+- 표준 절차 ③ 진행: 후보 6개(평균 4 + 스냅샷 단독 2) × 25조건 × 16회, 학습 외 지형 61~63, CAD 팔 B(`bash /private/tmp/claude-501/s/481090959724/scratchpad/v14_cand_screen.sh`, 결과 `myeongyul_runs/m3_e2e_v14_avg/screen_<후보>_t61-63/`). 비교 기준: 추천 정책 넘어짐 1/400.
+- 표준 절차 ③ 결과(25조건 × 16회, 지형 61~63, CAD 팔 B; 넘어짐/400, gate 미달): 추천 정책 1(cycle_grass 1) / **avg50_500k 1(cycle_grass 1, 동률)** / avg60_250k 1(+weak_drive gate 14 미달) / avg50_250k 2(+weak_drive 14) / avg60_500k 3 / ft250k 3(weak_drive 16, marble 4) / ft500k 7(cycle_grass 7). 스냅샷 단독은 이번에도 평균보다 나쁨.
+- 표준 절차 ④ 진행: 추천 정책 vs avg50_500k, 6조건(cycle_grass, std_grass, cycle_drop, std_040, cycle_weak_drive, cycle_arm_gestures) × 200회, 지형 12·13·14, CAD 팔 B(`bash /private/tmp/claude-501/s/481090959724/scratchpad/v14_confirm.sh`, 결과 `myeongyul_runs/m3_e2e_v14_avg/confirm200_<정책>_t12-14/`).
+- 표준 절차 ④ 결과(6조건 × 200회, 지형 12·13·14, CAD 팔 B; 넘어짐, gate): 추천 정책 cycle_grass 12·188 / std_grass 2·197 / cycle_drop 0·200 / std_040 0·200 / cycle_weak_drive 0·198 / cycle_arm_gestures 0·200(합 넘어짐 14/1200). avg50_500k cycle_grass **48**·151 / std_grass 0·200 / cycle_drop 1·199 / std_040 0·196(충격 4) / cycle_weak_drive 0·200 / cycle_arm_gestures 0·200(합 49/1200). → **추천 정책 유지**(잔디 정지·재출발이 크게 나빠짐). 추천 정책의 cycle_grass는 이전 플랜트 팔 v13f 9/200 → CAD 팔 B 12/200(유의하지 않음).
+- 교훈: 지형 61~63 × 16회 선별에서는 avg50_500k cycle_grass 1/16였으나 지형 12~14 × 200회에서는 48/200 → 잔디 정지·재출발은 지형에 따라 차이가 커서 16회 선별로는 못 거름. 선별 단계에 cycle_grass를 여러 지형 × 많은 회차로 따로 넣어야 함. v14 미세 조정(팔 질량 무작위화 + arm_gestures + 학습 중 누락 예측)은 잔디 재출발을 약하게 만듦(원인 미분리).
+
+### 2026-12-24 (Claude) — 잔디 재출발 약화 원인 분리 실험 시작
+- 요인 하나씩: `configs/m3_e2e_v14a_ctrl_ft.json`(= v13n_select_ft, seed 74811만 v14_ft와 같게), `v14b_arm_ft`(+CAD 팔 무작위), `v14c_gest_ft`(+robust `arm_gestures`), `v14d_extrap_ft`(+`missing_extrapolate`). v14_ft = 대조군 + 세 요인(설정 비교로 확인).
+- 각각 추천 정책에서 robust 500k 미세 조정 → 500k 스냅샷 단독·추천 정책과 50:50 평균을 cycle_grass × 200회(지형 12·13·14, CAD 팔 B)로 평가. v14_ft 500k 단독도 같은 평가.
+  `bash /private/tmp/claude-501/s/481090959724/scratchpad/v14_ablation.sh`(결과 `myeongyul_runs/m3_e2e_v14_ablation/`, 학습 run `myeongyul_runs/m3_e2e_v14{a_ctrl,b_arm,c_gest,d_extrap}_ft/`).
+- run 폴더 정리 준비: 102개 run(37 GB)을 유지 13 / 실패·미채택 39(15.7 GB) / 대체됨 45(16.8 GB)로 분류하고 실패 이유를 `docs/RUNS_ARCHIVE.md`에 기록. 삭제는 사용자 확인 후 진행(실패: 작은 기록만 `myeongyul_runs/_archive_records/`로 옮기고 삭제, 대체됨: trace·스냅샷만 삭제 약 14.5 GB).
+- run 폴더 정리 실행(사용자 승인): 실패·미채택 39개 삭제(작은 기록은 `myeongyul_runs/_archive_records/<run>/`), 대체된 45개는 평가 trace(`*.npz`)·`snapshots/` 삭제. `myeongyul_runs/` 37 GB → 7.9 GB. 유지 13개·코드 백업·진행 중 v14 실험은 그대로. 목록과 실패 이유는 `docs/RUNS_ARCHIVE.md`. `docs/M3_E2E.md` 예시 명령의 삭제된 run 경로는 `<run>`으로 바꿈.
+- 원인 분리 중간 결과(2026-12-24 17:14, cycle_grass 200회, 지형 12~14, CAD 팔 B, 넘어짐/기준 통과; 추천 정책 12/188): 대조군 500k 39/158·평균 17/182, +CAD 팔 무작위 55/144·평균 34/166, +arm_gestures 66/133·평균 64/135, 세 요인 모두 82/117·평균(이전) 48/151. arm_gestures가 가장 크게 약하게 하고 평균으로도 회복 안 됨, CAD 팔 무작위가 그다음. 대조군 평균 17은 추천 정책 12와 200회로는 큰 차이 아님. d_extrap 학습 중.
+- 원인 분리 완료(17:33): +`missing_extrapolate` 500k **14/179**, 평균 19/180(대조군 39/158·평균 17/182). 최종 순위(넘어짐 증가 원인): arm_gestures(66/64) > CAD 팔 무작위(55/34) > 대조군 미세 조정 자체(39/17), missing_extrapolate는 학습에 넣으면 좋아짐(평가 설정 v14_eval에 이 옵션이 켜져 있어 대조군은 학습·평가 불일치였음). 결과 `myeongyul_runs/m3_e2e_v14_ablation/`.
+- d_extrap 6조건 200회 확인 시작(사용자 요청): `m3_e2e_v14d_extrap_ft` 500k 단독과 추천 정책 50:50 평균, 설정 `configs/m3_e2e_v14_eval.json`(CAD 팔 B), 지형 12~14. 추천 정책 비교값은 이전 `myeongyul_runs/m3_e2e_v14_avg/confirm200_recommended_t12-14`(같은 설정·지형, 14/1200) 재사용.
+  `bash /private/tmp/claude-501/s/481090959724/scratchpad/v14d_confirm.sh`(결과 `myeongyul_runs/m3_e2e_v14_ablation/confirm200_d_extrap_*`).
+- d_extrap 6조건 200회 결과(넘어짐/gate, 추천 정책 → 500k 단독 → 평균50): cycle_grass 12/188 → 14/179 → 19/180, std_grass 2/197 → 5/195 → 1/199, cycle_drop 0/200 → 1/199 → 1/199, std_040 0/200 → 0/185(포화 13) → 0/182(충격 18), cycle_weak_drive 0/198 → **11/0** → 0/65(구간 진행 방향·포화), cycle_arm_gestures 모두 0/200. 합계 14 → 31 → 21/1200. 결론: 추천 정책 유지, 추천 정책 기반 robust 미세 조정 줄기 중단.
+- v14s 설정 생성: `configs/m3_e2e_v14s.json`(v14와의 차이는 robust `profiles`에서 `arm_gestures` 제거 하나, diff로 확인). `inspect` 통과(CAD 팔 low 모델 질량 2.889 kg, actor 53, critic 95). 학습 명령(사용자 실행):
+  `nohup /opt/anaconda3/envs/myeongyul/bin/python -B tools/m3_seed_retry.py --work myeongyul_runs/m3_e2e_v14s_e2e --config configs/m3_e2e_v14s.json --seeds 73521,20261223,31415,27182 -- --transitions 20000000 --no-video > myeongyul_runs/m3_e2e_v14s_e2e.log 2>&1 &`
+  완료 후 비교: 25조건 × 16회(지형 61~63, `configs/m3_e2e_v14_eval.json`) → 6조건 × 200회(지형 12~14), 기준은 추천 정책 `myeongyul_runs/m3_e2e_v14_avg/confirm200_recommended_t12-14`(14/1200).
+- v14s 처음부터 학습 시작(사용자 실행, 위 명령): 실제 학습 폴더는 `myeongyul_runs/m3_e2e_v14s_e2e_seed73521`(seed 자동 교체 도구가 seed 접미사를 붙임), 125k에서 walk_020 진행 중.
+- v14s 진행(seed 73521, 1M 걷기 확인 통과): 단계 통과 walk_020 2.5M, walk_025 3.75M, walk_030 4.5M, walk_035 5.1M, walk_0375 6.0M, walk_040 6.59M(0.25~0.40 모두 8/8, 0.40 속도 0.388). v12 e2e(2.25/3.75/4.25/5.25/5.75/6.25M)와 비슷. stop_restart 진행 중.
+- **v14s 처음부터 학습 완료**: seed 73521 한 번에, **명령 하나로 8.75M에 전 curriculum 통과 후 자동 종료**(stop_restart 8.32M, robust gate 92~100/112). 정책 `myeongyul_runs/m3_e2e_v14s_e2e_seed73521/M3_E2E/checkpoints/curriculum/best_robust.pt`. 비교 평가 시작(25조건 × 16회 지형 61~63 → 6조건 × 200회 지형 12~14, `configs/m3_e2e_v14_eval.json`):
+  `bash /private/tmp/claude-501/s/481090959724/scratchpad/v14s_eval.sh`(결과 같은 run 폴더 `screen_v14_armB_t61-63/`, `confirm200_t12-14/`).
+- v14s 평가 결과(best_robust 8.5M, CAD 팔 B): 25조건 × 16회(지형 61~63) 넘어짐 7/400(cycle_grass 4, std_grass 1, cycle_backlash 1, cycle_marble 1; cycle_marble gate 4/16 충격 10), 추천 정책 1/400. 6조건 × 200회(지형 12~14) 넘어짐/gate: cycle_grass 68/127, std_grass 52/141, cycle_drop 0/200, std_040 0/200, cycle_weak_drive 6/193, cycle_arm_gestures 0/200, 합계 126/1200(추천 14/1200). 결론: 처음부터 학습만으로는 잔디 강건성이 추천 정책에 크게 못 미침, 추천 정책 유지.
+- v14s 잔디 마무리 미세 조정 준비: 원인 = v14s robust는 `grass_rough`·`slippery`를 학습한 적이 없고 잔디 비중이 추천 계보(v13c)의 절반. `configs/m3_e2e_v14s_terrain_ft.json` = v14s + robust 프로필 `grass_rough, slippery, grass, grass_rough` 추가 + seed 74813 + 평가 seed 8개 + `save_evaluation_checkpoints` + `stop_after_curriculum` false(diff로 확인, reward는 v14s 그대로). `inspect` 통과. 학습 명령(사용자 실행):
+  `/opt/anaconda3/envs/myeongyul/bin/python -B tools/m3_e2e.py --work "$PWD/myeongyul_runs/m3_e2e_v14s_terrain_ft" --config configs/m3_e2e_v14s_terrain_ft.json train --init myeongyul_runs/m3_e2e_v14s_e2e_seed73521/M3_E2E/checkpoints/curriculum/best_robust.pt --stage robust --transitions 1000000 --no-video`
+  완료 후: 250k~1M snapshot × v14s와 50:50·40:60(v14s 0.6) 평균 → 25조건 × 16회(지형 61~63) 선별 → 상위 후보 6조건 × 200회(지형 12~14). 비교 기준 추천 정책 1/400, 14/1200.
+- v14s 잔디 마무리 미세 조정 시작(사용자 실행, 위 명령, `myeongyul_runs/m3_e2e_v14s_terrain_ft`): robust 단계 30k 진행 확인.
+- v14s 잔디 마무리 250k 학습 중 gate 43/288(nominal cycle 2/16, grass 2/32, grass_rough 0/32, slippery 0/16)로 붕괴. 직접 확인(16회, CAD 팔 B, 기본 지형): 시작 정책 cycle_035 16/16·cycle_grass 14/16 → 250k 4/16·0/16. 걷기(0.35 std 16/16)는 유지되나 정지·재출발이 무너짐. 500k gate 확인 중.
+- v14s 잔디 마무리 500k gate 63/288(nominal 9/16, grass 4/32, grass_rough·slippery 0, low_voltage·weak_drive 0)로 회복 미미 → 중단 권고. 원인 추정: 추천 계보는 v12h에서 grass_rough·slippery를 1개씩(roll_weight 5) 넣은 뒤 v12i에서 2배로 단계적으로 늘렸음. v14s는 처음 보는 두 바닥을 한 번에 2배 비중(16개 중 5개)으로 넣어 충격이 큼.
+- v14s 잔디 마무리 1차(`m3_e2e_v14s_terrain_ft`) 500k 후 중단(사용자). 단계적 구성 `configs/m3_e2e_v14s_terrain2_ft.json` = v14s + 단계 `robust_rough1`(robust 프로필 + grass_rough, slippery) → `robust_rough2`(+ grass_rough, slippery, grass, grass_rough; v13c와 같은 구성), 두 단계 robust reward_options `roll_weight` 5·`wide_threshold` 0.102·`roll_steady`(추천 계보 v12h~v13c와 같음), seed 74817, 평가 seed 8개, snapshot 저장, 자동 종료 끔. `inspect` 통과. 학습 명령(사용자 실행):
+  `/opt/anaconda3/envs/myeongyul/bin/python -B tools/m3_e2e.py --work "$PWD/myeongyul_runs/m3_e2e_v14s_terrain2_ft" --config configs/m3_e2e_v14s_terrain2_ft.json train --init myeongyul_runs/m3_e2e_v14s_e2e_seed73521/M3_E2E/checkpoints/curriculum/best_robust.pt --stage robust_rough1 --transitions 2000000 --no-video`
+  선별: `bash /private/tmp/claude-501/s/481090959724/scratchpad/v14st2_select.sh`(STEPS 환경변수로 snapshot 지정, v14s와 50:50·60:40 평균 → 25조건 × 16회).
+
+- v14s 단계적 잔디 마무리 시작(사용자 실행, `myeongyul_runs/m3_e2e_v14s_terrain2_ft`): robust_rough1 75k 진행 확인.
+- v14s 단계적 잔디 마무리(`m3_e2e_v14s_terrain2_ft`)도 붕괴: robust_rough1 gate(마지막 단계가 아니면 nominal cycle만 평가함, `tools/m3_e2e.py` 886행) 250k 4/16, 500k 4/16, 750k 0/16. 비중이 작아도(거친 잔디·미끄러운 바닥 각 1) 정지·재출발이 무너짐 → 바닥 비중이 원인이 아니라, 알려진 한계 "robust 통과 후 계속 학습하면 결정적 재출발이 흔들림"과 같은 현상으로 판단.
+  v14s와 50:50 평균(16회, CAD 팔 B, 기본 지형; cycle_035 / cycle_grass 통과): 1차 250k 15/7, 단계적 250k 15/5, 500k 15/3. 시작 정책 v14s 16/14. 평균으로 기본 바닥 재출발은 회복되지만 잔디 재출발은 시작 정책보다 나빠짐(잔디를 더 학습했는데 잔디 재출발이 악화) → v14s 계보 미세 조정 중단 권고.
+- 단계적 마무리 학습 중단(사용자 요청, Claude가 중단). **허용 범위 조사 시작**: `configs/m3_e2e_v14_envelope.json` = v14_eval(CAD 팔 B, 시스템 옵션 4개) + `extra_profiles` 34개(지연 10~20 ms, IMU 바이어스 0.3~1.0 dps, IMU 장착 기울기 1~4°, 관절 영점 0.5~2°, 백래시 1~2°, 평바닥 마찰 0.50~0.25, 옆 밀기 4~8 N, 무작위 손실 3·5 %, 연속 손실 최대 3·4·6개, 모터 힘 85·80 %, 전압 10.0 V, 12 V+힘 80 %, 접촉 센서 오검출 10·20 %). 추천 정책, 정지·재출발 0.35 m/s, 조건당 50회, 평바닥.
+  `bash /private/tmp/claude-501/s/481090959724/scratchpad/envelope.sh`(결과 `myeongyul_runs/m3_e2e_v13e_avg/envelope_v14_t50/`).
+- 허용 범위 조사 결과(추천 정책, `configs/m3_e2e_v14_envelope.json`, cycle 0.35 × 50회, 평바닥; 넘어짐/gate; 기준 cycle_035 0/50): 지연 10 ms 0/50, 12 ms 0/47, 16 ms 1/0(충격), 18 ms 10/0(20 ms는 센서 모델 한계 19 ms 초과로 제외) · 자이로 바이어스 0.3·0.6·1.0 dps 1·1·8 · IMU 장착 1·2·4° 0·3·22 · 관절 영점 0.5·1·2° 0·7·27 · 백래시 1·1.25·1.5·2° 2·30·49·50 · μ 0.50·0.40·0.30 0, 0.25 0(gate 22, 충격) · 옆 밀기 4·5·6·8 N(0.1 s) 0·10·21·50 · 무작위 손실 3·5 % 3·5(+추정기 고장 6) · 연속 손실 2~3·2~4·2~6개(틱당 시작 0.2 %) 3·8·15 · 힘 85 % 0(gate 0, 포화), 80 % 43, 10.0 V 0(gate 38), 12 V+힘 80 % 0(gate 8) · 디딤발 판단 뒤집힘(`contact_flip`, 추정기 내부 판단이며 하드웨어 센서 아님) 0.5·1·2·5·10·20 % 7·10·22·49·50·50. 결과 `myeongyul_runs/m3_e2e_v13e_avg/envelope_v14_t50/`, `envelope_v14_t50_refine/`. 정리 문서 `docs/HW_ENVELOPE.md`.
+- **디딤발 판단 오류 개선 미세 조정 시작(사용자 요청, Claude 실행)**: `configs/m3_e2e_v14e_contact_ft.json` = `v14d_extrap_ft`(원인 분리에서 가장 나았던 구성) + robust 프로필에 `contact_005`·`contact_01`·`contact_02`(`extra_profiles`, 추정기 디딤발 판단 틱당 0.5·1·2 % 뒤집힘) + seed 74821(diff로 확인, reward 변경 없음). 추천 정책에서 robust 500k → 250k·500k 단독, 추천 정책과 50:50·60:40 평균 → 25조건 + 디딤발 3조건 × 16회(지형 61~63, `configs/m3_e2e_v14_envelope.json`). 기준: 추천 정책 디딤발 0.5·1·2 % 50회 중 넘어짐 7·10·22.
+  `bash /private/tmp/claude-501/s/481090959724/scratchpad/v14e_pipeline.sh`(학습 `myeongyul_runs/m3_e2e_v14e_contact_ft`, 결과 `myeongyul_runs/m3_e2e_v14e_contact_avg/`).
+- v14e 학습 완료(500k). 학습 중 gate(지형 12~14, 336회): 250k 277, 500k 296. 디딤발 0.5·1·2 %: 250k 15·15·9/16, 500k 16·16·8/16(추천 정책 50회 gate 43·39·21/50). 약점: weak_drive 0/16(두 시점, 이전 미세 조정들과 같은 패턴), grass_rough 18/32, slippery 14/16. 후보 선별 진행 중.
+- **v14e 결과: 디딤발 판단 오류 개선 효과 없음 → 추천 정책 유지.** 선별(25조건 + 디딤발 3조건 × 16회, 지형 61~63, CAD 팔 B) 넘어짐 합계/448: avg50_250k 21, avg50_500k 17, avg60_250k 18, avg60_500k 17, ft250k 16, ft500k 24(대부분 디딤발 조건); 모든 후보 cycle_weak_drive gate 0~2/16, std_040 gate 저하. 디딤발 3조건 16회 넘어짐(0.5/1/2 %): 추천 6/4/9, 후보 2~4/2~6/9~12. 50회 확인(envelope 같은 seed): 추천 7/10/22 → ft250k 4/7/26, avg60_500k 5/7/19(유의하지 않음). 학습 중 gate의 16/16은 seed 운. 플랜트 팔(학습 설정)로도 1 % 50회 추천 12 vs ft500k 10 → 팔 차이 아님.
+  해석: 틱마다 무작위로 뒤집히는 디딤발 판단은 추정기 내부 상태(속도·위치)를 오염시키고 정책은 관측만으로 이를 구분하지 못해 학습으로 견디기 어려움. 대책 후보는 추정기 쪽 디딤발 판단 시간 필터(히스테리시스 등) — 추정기 원본은 `research/`(수정 금지)이므로 `simulator/`·`deploy/` 쪽 래퍼로 구현하고 실기 런타임도 같게 해야 함(사용자 결정 필요).
+- **시스템 옵션 `contact_filter` 추가(사용자 승인, 기본 0 = 꺼짐)**: 추정기 디딤발 판단(`mix`)을 최근 N틱(홀수 ≥ 3) 중앙값으로 필터. 추정기 원본(`research/`, 수정 금지)은 그대로 두고 `simulator/contact_filter.py`의 하위 클래스(원본 update 복사 + 필터 블록)로 구현. `simulator/m3_env.py`(옵션·상태 필드 `mix_hist`), `tools/m3_e2e.py`(검증), `deploy/m3_runtime.py`(deploy.json `contact_filter`), `tools/export_deploy.py`(키 기록 + 번들 `estimator/contact_filter.py` 복사). 백업 `myeongyul_runs/code_snapshot_before_contact_filter/`.
+  검증(`/private/tmp/claude-501/s/481090959724/cf_check.py`, 학습 환경 400스텝 rollout 해시): 꺼짐 = 백업 코드(v14_eval ce0eaef1…, v14e_contact_ft f462e409… 동일), 필터를 항등으로 바꾸면 원본 추정기와 동일(f462e409…, 디딤발 뒤집힘 포함) → 복사가 정확함. 켜면 달라짐(bf58d6f9…).
+  평가 시작(재학습 없음, 추천 정책 + `contact_filter` 3): 디딤발 0.5·1·2·5 % × 50회와 기준 cycle_035(`configs/m3_e2e_v14_envelope_cf3.json`), 25조건 × 16회 지형 61~63(`configs/m3_e2e_v14_eval_cf3.json`). `bash /private/tmp/claude-501/s/481090959724/scratchpad/cf_eval.sh`.
+- **`contact_filter` 3 결과(추천 정책, 재학습 없음)**: 디딤발 뒤집힘 50회 넘어짐 0.5 % 7 → **0**, 1 % 10 → **1**, 2 % 22 → **1**, 5 % 49 → 26(기준 cycle_035 0/50 유지). 25조건 × 16회(지형 61~63) 넘어짐 **1/400**(cycle_grass 1, 필터 없을 때와 같음). 결과 `myeongyul_runs/m3_e2e_v13e_avg/envelope_cf3_contact/`, `screen_v14_cf3_t61-63/`. 6조건 × 200회 확인 시작(`bash /private/tmp/claude-501/s/481090959724/scratchpad/cf_confirm.sh`, 비교 기준 필터 없음 14/1200).
+- `contact_filter` 3 6조건 × 200회(지형 12~14, CAD 팔 B; 넘어짐/gate, 필터 없음 → 켬): cycle_grass 12/188 → 16/184, std_grass 2/197 → 0/200, cycle_drop 0/200 → 0/200, std_040 0/200 → 0/200, cycle_weak_drive 0/198 → 0/200, cycle_arm_gestures 0/200 → 0/200. 합계 14 → 16/1200(동등). 결과 `myeongyul_runs/m3_e2e_v13e_avg/confirm200_cf3_t12-14/`. → 채택.
+- 채택 작업: `configs/m3_e2e_v14f_eval.json`(= v14_eval + `contact_filter` 3, `v14_eval_cf3`과 같음). 번들:
+  `python -B tools/export_deploy.py --work myeongyul_runs/m3_e2e_v13c_terrain_ft --config configs/m3_e2e_v14f_eval.json --checkpoint myeongyul_runs/m3_e2e_v13e_avg/checkpoints/recommended.pt --out myeongyul_runs/m3_e2e_v13e_avg/deploy_bundle_v14f`
+  `python -B tools/check_deploy.py --work myeongyul_runs/m3_e2e_v13c_terrain_ft --config configs/m3_e2e_v14_envelope_cf3.json --checkpoint myeongyul_runs/m3_e2e_v13e_avg/checkpoints/recommended.pt --bundle myeongyul_runs/m3_e2e_v13e_avg/deploy_bundle_v14f --cases cycle:nominal,cycle:drop,cycle:env_contact01 --seeds 4 --torch-policy` → 12/12 일치(행동·추정기 차이 0). 대조: 필터 없는 v13f 번들은 env_contact01에서 0.12 s에 갈라짐(1/2 결과 불일치) → 검사가 필터에 민감함.
+  문서: `docs/FIELD_TEST.md` 6절(번들 v14f, 필터 설명), `docs/HW_ENVELOPE.md` 10절(필터 결과)·점검 목록, `AGENTS.md`.
+- 추천 정책 영상 14개(v14f 설정 = `deploy_bundle_v14f`와 같은 제어기, CAD 팔 B) `myeongyul_runs/m3_e2e_v13e_avg/videos_recommended_v14f/`: std_020·030·035·040, cycle_035, std/cycle_wood, std_marble, std/cycle_grass, cycle_arms, cycle_drop + 새로 cycle_arm_gestures, cycle_contact01(디딤발 오판 1 %, `configs/m3_e2e_v14_envelope_cf3.json`). 영상마다 평가 8회 중 통과 8회(contact01만 7/8, 영상에 나오는 앞 2회는 통과). 각 항목 `tools/m3_e2e.py eval --video`(스크립트 `/private/tmp/claude-501/s/481090959724/scratchpad/videos_v14f.sh`). 이전 영상 `videos_recommended_v13f/`는 그대로.
+- **추천 정책 계보 재현 도구(2026-12-25, 사용자 요청)**: 추천 정책은 v11h 처음부터 9.5M → v11k roll1 1.0M → v12e 2.75M → v12g 1.0M → v12h 1.5M → v12i 0.75M → v12j 0.5M → 평균 v12h:v12j 0.7:0.3(v12k) → v13c 0.5M → 평균 v12k:v13c 0.6:0.4(각 run `contract.json`의 initialization으로 확인). `tools/m3_full_train.py`(계획 파일대로 학습·평균을 순서대로 실행, 끝난 단계는 건너뛰고 중단된 학습은 이어 감, 단계별 저장 체크포인트와 actor·critic 비트 비교, `pipeline.json`/`pipeline.md`) + 계획 `configs/m3_full_train_v13e.json`.
+  사전 검증: 평균 두 단계는 저장된 v12k·v13e와 차이 0. v13c 500k를 현재 코드로 재생하면 첫 업데이트부터 다름(최대 차이 0.012) → 코드 스냅샷으로 첫 3업데이트 보상 비교(`/private/tmp/claude-501/s/481090959724/probe.sh`): v13d 직전 코드 같음, `before_variant_rng` 같음, `before_bootcal_rng` 다름 → 원인은 12-23 19:12 변경(잔디 지형 변형 추첨을 요철 노면 행만 하도록 바꿔 v13c처럼 `terrain_variants`를 쓰는 run의 난수 흐름이 바뀜).
+  대응(백업 `myeongyul_runs/code_snapshot_before_full_train/`): config `terrain_variant_draw`("uneven" 기본 = 현재 동작, "all" = 첫 구현), `configs/m3_e2e_v13c_terrain_ft_replay.json`(= v13c + "all"), 계획의 p8이 이를 사용. 현재 코드 + replay 설정으로 v13c 첫 3업데이트 같음. 기본 동작 불변: v14f_eval·v13c·v14s 학습 환경 400스텝 해시가 백업 코드와 같음. 다른 단계 현재 코드 첫 3업데이트 비교: v11h(처음부터)·v12e·v12g·v12h·v12i 모두 같음(v11k roll1·v12j는 원래 시작 파일이 없어 전체 실행에서 확인).
+  전체 재현 실행 시작: `/opt/anaconda3/envs/myeongyul/bin/python -B tools/m3_full_train.py --plan configs/m3_full_train_v13e.json --root myeongyul_runs/m3_full_v13e`
+- **2단계(진짜 학습 한 번) 구현 진행(사용자 목표, 밤사이)**: `tools/m3_e2e.py`(백업 `myeongyul_runs/code_snapshot_before_single_run/`)에 단일 실행 계보 기능 추가, 모두 기본 꺼짐:
+  stage `"transitions"`(그 단계 고정 학습량, 채우면 gate와 무관하게 다음 단계), stage `"restart": true`(+`"run"`: 최상위 설정 덮어쓰기) = 그 단계에서 `train --init <직전 가중치> --stage <단계>`를 새로 시작한 것과 같게(새 optimizer·seed·env, 실행 설정 = 기본 설정 + run, 커리큘럼 = 그 phase 단계들), stage `"init_mix"`(앞 단계 끝 가중치들의 actor 평균으로 시작, critic은 첫 항목), 최상위 `"final_mix"`(끝에 `checkpoints/final.pt`·`final_actor.jit`). 체크포인트에 `stage_start`·`named_weights` 저장(이어 학습 가능). `read_config` → `validate_config` + `validate_phases`(phase 실행 설정마다 검증).
+  기존 설정 불변 확인: v13c replay·v11h 처음부터 첫 3업데이트 보상이 원래 run과 같음.
+  단일 설정 `configs/m3_e2e_v15_full.json`(생성 스크립트 `/private/tmp/claude-501/s/481090959724/scratchpad/single/make_lineage.py`): v11h 커리큘럼(robust에 1.5M 예산 → 9.5M에서 종료) + p2~p8 단계(각 phase 설정의 robust 단계 + 예산 + restart + run 차이) + p8 `init_mix` [[p5,0.7],[p7,0.3]] + `final_mix` [[p8@start,0.6],[p8,0.4]]. phase별 실행 설정이 원래 phase 설정과 최상위·단계 모두 같음(검증 출력 diff 없음). 작은 예산(p5~p8, 50k/50k/25k/25k) 등가 시험 진행 중.
+- 등가 시험 통과: 단일 실행(p5~p8 작은 예산, restart·init_mix·final_mix)의 final.pt = 따로 실행 4번 + `average_policies` 2번의 결과(actor·critic 차이 0), p8 끝 가중치도 차이 0.
+- 계보 재현 중간 결과(`myeongyul_runs/m3_full_v13e/pipeline.md`): p2_v11k_roll1 = 저장된 v11k roll1 best_robust와 차이 0 → p1 처음부터 9.5M도 원래와 같음.
+- **단일 실행 전체 학습 시작**(재현과 동시 실행, 결과는 속도와 무관):
+  `/opt/anaconda3/envs/myeongyul/bin/python -B tools/m3_e2e.py --work myeongyul_runs/m3_e2e_v15_full --config configs/m3_e2e_v15_full.json train --transitions 17500000 --no-video`
+  기대: `checkpoints/final.pt` = 추천 정책 `m3_e2e_v13e_avg/checkpoints/recommended.pt`(차이 0).
+- **단일 실행 전체 학습 완료(2026-12-26 03:37, 약 2시간 17분, 재현 실행과 동시)**: `myeongyul_runs/m3_e2e_v15_full/M3_E2E/checkpoints/final.pt`가 추천 정책 `myeongyul_runs/m3_e2e_v13e_avg/checkpoints/recommended.pt`와 **actor·critic 최대 차이 0.0(비트 단위 동일)**. 단계 진행: 걸음 단계 gate 통과 → robust 8.0M → 예산으로 9.5M p2, 10.5M p3, 13.25M p4, 14.25M p5, 15.75M p6, 16.5M p7, 17.0M p8 → 17.5M 종료 후 final_mix. 마지막 평가 gate 142/144(0.40 5/8, 이는 p8 끝 가중치이며 final은 평균).
+  → **추천 정책을 설정 하나·명령 하나로 처음부터 재현 가능**: `/opt/anaconda3/envs/myeongyul/bin/python -B tools/m3_e2e.py --work <새 폴더> --config configs/m3_e2e_v15_full.json train --transitions 17500000 --no-video` → `checkpoints/final.pt`, `final_actor.jit`.
+- seed 의존성 확인 실행 시작(같은 레시피, seed만 변경: 최상위 20261223 — v11h에서 걷기 찾은 seed —, p8 20261413): `configs/m3_e2e_v15_full_seed2.json`
+  `/opt/anaconda3/envs/myeongyul/bin/python -B tools/m3_e2e.py --work myeongyul_runs/m3_e2e_v15_full_seed2 --config configs/m3_e2e_v15_full_seed2.json train --transitions 25000000 --no-video`
+  목적: 비트 재현과 별개로 레시피 자체가 seed가 달라도 추천 정책 수준을 내는지. 끝나면 final.pt를 추천 정책과 같은 화면(지형 61~63 25조건×16회, 지형 12~14 6조건×200회, `configs/m3_e2e_v14f_eval.json`)으로 비교.
+- **계보 재현 도구 전체 완료(2026-12-26 04:0x)**: `myeongyul_runs/m3_full_v13e/pipeline.md` — p2·p3·p4·p5·p7·a1(v12k 평균)·p8·a2(v13e 평균) 모두 저장본과 최대 차이 0(p1·p6은 저장본 없음, 다음 단계 일치로 간접 확인). `myeongyul_runs/m3_full_v13e/final.pt` = 추천 정책. 단일 실행(`m3_e2e_v15_full`)과 단계별 도구 두 방식 모두 추천 정책을 비트 단위로 재현.
+- **seed 2 레시피 확인 학습 완료(2026-12-26 05:5x, 약 2시간)**: 걸음 단계 gate 통과 → stop_restart → robust → 예산 재시작 10.0M p2 … 17.5M p8 → 18.0M 종료 후 final_mix(`myeongyul_runs/m3_e2e_v15_full_seed2/M3_E2E/checkpoints/final.pt`). 학습 중 평가(p8 끝 가중치): gate 0/144 — **넘어짐 0, 모든 탈락이 최대 횡이탈 > 10 cm**(중앙값 13.9 cm, 진행 방향 |course| 중앙값 0.1°, 포화·기울기·충격 모두 통과). 횡이탈은 p6(16.0M, 0/8, 중앙값 11.2 cm)부터 기준을 넘기 시작했고 p2~p5 구간은 0.35 m/s 5~8/8(중앙값 6~7.5 cm). 원래 seed는 같은 지점 142/144.
+  final.pt 신뢰도 화면 진행 중(추천 정책과 같은 조건: `configs/m3_e2e_v14_eval_cf3.json`, 지형 61~63 25조건×16회 / 지형 12~14 6조건×200회):
+  `python -B tools/m3_reliability.py --work myeongyul_runs/m3_e2e_v13c_terrain_ft --config configs/m3_e2e_v14_eval_cf3.json --actor myeongyul_runs/m3_e2e_v15_full_seed2/M3_E2E/checkpoints/final.pt --output myeongyul_runs/m3_e2e_v15_full_seed2/screen_cf3_t61-63 --checks report --trials 16 --terrain-variant 61,62,63`
+  `python -B tools/m3_reliability.py --work myeongyul_runs/m3_e2e_v13c_terrain_ft --config configs/m3_e2e_v14_eval_cf3.json --actor myeongyul_runs/m3_e2e_v15_full_seed2/M3_E2E/checkpoints/final.pt --output myeongyul_runs/m3_e2e_v15_full_seed2/confirm200_cf3_t12-14 --checks std_040,std_grass,cycle_grass,cycle_weak_drive,cycle_drop,cycle_arm_gestures --trials 200 --terrain-variant 12,13,14`
+- **seed 2 final.pt 신뢰도 화면 결과**: 지형 61~63 23조건×16회 = **넘어짐 0/368**(추천 1/400), 지형 12~14 6조건×200회 = **넘어짐 0/1200**(추천 16/1200, 잔디 정지·재출발 16 → 0). 그러나 **gate 통과 0 — 모든 시행이 최대 횡이탈 > 10 cm 하나로 탈락**.
+  궤적 분석(pose x = 횡방향): 출발 가속 구간 처음 4 s에 한쪽(-x)으로 약 9~11 cm 밀린 뒤 거의 나란히 직진(4 s 이후 이탈 변화 10 s당 0.7 cm 이하, 흔들림 1.3 cm). 원래 seed(p8 끝)는 끝 이탈 1.5 cm, 최대 4.7 cm. 10.0M(p2 시작)의 seed 2는 끝 3.7 cm → 후반 미세 조정 단계에서 출발 편향이 생김.
+  → 레시피는 seed가 달라도 넘어짐 면에서는 추천 이상, 출발 직진성에서 seed 의존. 넘어짐 0이 매력적이어서 경로 보상 강화 미세 조정 시도: `configs/m3_e2e_v15s2_path_ft.json`(= v13c 설정 + reward `path` 1.0 → 3.0)
+  `/opt/anaconda3/envs/myeongyul/bin/python -B tools/m3_e2e.py --work myeongyul_runs/m3_e2e_v15s2_path_ft --config configs/m3_e2e_v15s2_path_ft.json train --transitions 500000 --no-video --init myeongyul_runs/m3_e2e_v15_full_seed2/M3_E2E/checkpoints/final.pt --stage robust`
+- 경로 보상 미세 조정 학습 중 평가: 250k gate 140/144(횡이탈 > 10 cm 0, 중앙값 3.5 cm), **500k gate 144/144**(0.25·0.30·0.35·0.40 모두 8/8, 넘어짐 0, 횡이탈 중앙값 4.5 cm). 500k·250k 스냅샷 신뢰도 화면 진행 중(같은 두 명령, `--actor myeongyul_runs/m3_e2e_v15s2_path_ft/M3_E2E/snapshots/transitions_000<t>.pt`, 출력 `myeongyul_runs/m3_e2e_v15s2_path_ft/screen_cf3_t61-63_<t>`, `confirm200_cf3_t12-14_<t>`).
+- **경로 보상 미세 조정 신뢰도 화면 결과**(`configs/m3_e2e_v14_eval_cf3.json`; 추천 정책 같은 화면: 지형 61~63 넘어짐 1/400·통과 399/400, 지형 12~14 넘어짐 16/1200·통과 1184/1200):
+  - **250k**: 지형 61~63 23조건×16회 넘어짐 0/368·통과 **368/368**, 지형 12~14 6조건×200회 넘어짐 **0/1200**·통과 **1200/1200**(잔디 정지·재출발 200/200).
+  - 500k: 넘어짐 0/368·0/1200이지만 0.40 m/s 포화 초과(16회 중 2, 200회 중 37) → 250k가 후보.
+  추가 확인 진행: 종합 평가 `tools/m3_report.py`(v13f·v14f 설정, 출력 `myeongyul_runs/m3_e2e_v15s2_path_ft/report_v13f_250k`, `report_v14f_250k`), 인사 동작 2조건×16회.
+- **경로 보상 미세 조정 250k 추가 확인**(`myeongyul_runs/m3_e2e_v15s2_path_ft/M3_E2E/snapshots/transitions_000250000.pt`, jit `myeongyul_runs/m3_e2e_v15s2_path_ft/actor_250k.jit`): 인사 동작 2조건×16회 32/32 → 지형 61~63 **25조건×16회 넘어짐 0/400·통과 400/400**(추천 1/400·399/400). 종합 평가 v14f 설정 **184/184**, v13f 설정 183/184(잔디 정지·재출발 1회 기준 미달, 넘어짐 아님). **걸음 품질 9개 모두 OK**(추천은 0.20 m/s 걸음 시간 좌우 차이 8.1 %로 8/9; 후보는 0.20 m/s 4.7/3.1 %). 발끝 각도 +2~6°(추천 +5~9°), 발 간격 10.6~11.6 cm(추천 10.0~10.7), 발 높이 좌우 고름(1.59/1.66 vs 1.34/1.21).
+  주의: `tools/m3_report.py`는 `.pt`가 아니라 jit actor만 받음(m3_reliability 출력 폴더의 `actor.jit` 사용).
+  하드웨어 허용 범위 비교 진행(추천과 같은 `configs/m3_e2e_v14_envelope.json`, 42조건×50회, 출력 `myeongyul_runs/m3_e2e_v15s2_path_ft/envelope_v14_t50_250k`).
+- **후보(v15s2 경로 250k) 하드웨어 허용 범위 비교**(`configs/m3_e2e_v14_envelope.json` 42조건×50회, `myeongyul_runs/m3_e2e_v15s2_path_ft/envelope_v14_t50_250k`): 전체 넘어짐 추천 557 → 후보 401, 기준 통과 1197 → 1425.
+  - 크게 좋아짐: **백래시** 1.0° 2→0, 1.25° 30→0, 1.5° 49→0, 2.0° 50→0(2°에서도 넘어지지 않음, 속도 기준만 41회 미달) — 현재 가장 빡빡한 하드웨어 요구였던 항목. 영점 1° 7→1, 2° 27→14. IMU 장착 2° 3→0, 4° 22→10. 자이로 바이어스 1°/s 8→3. 밀기 5 N 10→0, 6 N 21→13, 8 N 50→35. 패킷 손실 3 % 3→0, 5 % 5→0, 연속 2~4개 8→1. 힘 80 % 43→11, 마찰 0.25 통과 22→50.
+  - **나빠짐: 지연** 12 ms 0/50 동일, 14 ms 0→15/50(필터 설정, `/private/tmp/claude-501/s/481090959724/scratchpad/envelope_cf3_delay14.json`), 16 ms 1→38~42, 18 ms 10→50. 디딤발 오판은 필터 없이 1 % 10→16·2 % 22→35로 나빠지나 **필터(cf3) 켜면 동일**(0.5·1·2 % 0·1·2 vs 0·1·1).
+  - 학습 지연 프로필이 8 ms 하나뿐 → 12·14 ms 프로필을 robust 학습에 추가한 미세 조정 시작: `configs/m3_e2e_v15s2_delay_ft.json`(= v15s2_path_ft + extra_profiles delay12·delay14 + robust profiles에 추가)
+  `/opt/anaconda3/envs/myeongyul/bin/python -B tools/m3_e2e.py --work myeongyul_runs/m3_e2e_v15s2_delay_ft --config configs/m3_e2e_v15s2_delay_ft.json train --transitions 500000 --no-video --init myeongyul_runs/m3_e2e_v15s2_path_ft/M3_E2E/snapshots/transitions_000250000.pt --stage robust`
+- 지연 확장 미세 조정 결과(학습 중 gate 250k 160/160, 500k 158/160). 지연·백래시 화면(필터 설정 + delay14, 조건당 50회, 넘어짐/통과):
+  - 250k: 12 ms 0/50, 14 ms 0/50, 16 ms 43/0, 백래시 1.5° 0/50, 영점 1° 0/32.
+  - **500k: 12 ms 0/50, 14 ms 0/50(추천 0/0 충격 초과), 16 ms 0/0(추천과 같음, 충격 초과), 백래시 1.5° 0/50, 영점 1° 0/36** → 지연 약점 해소, 백래시 강점 유지.
+  500k 전체 평가 진행(25조건×16, 6조건×200, 종합 v14f, 허용 범위 42조건×50; 출력 `myeongyul_runs/m3_e2e_v15s2_delay_ft/`).
+- **교체 후보 v15s2(지연 확장 500k) 전체 평가 완료(2026-12-26 08:1x)** — `myeongyul_runs/m3_e2e_v15s2_delay_ft/M3_E2E/snapshots/transitions_000500000.pt`(jit `myeongyul_runs/m3_e2e_v15s2_delay_ft/actor_500k.jit`). 계보: v15_full_seed2(단일 실행, seed 20261223) → 경로 보상 3.0 250k(`m3_e2e_v15s2_path_ft`) → 지연 12·14 ms 프로필 추가 500k(`m3_e2e_v15s2_delay_ft`). 추천 정책 대비(같은 설정·seed):
+  - 지형 61~63 25조건×16회(`configs/m3_e2e_v14_eval_cf3.json`): 넘어짐 **0/400**·통과 **400/400**(추천 1/400·399/400).
+  - 지형 12~14 6조건×200회: 넘어짐 **2/1200**(잔디 직진 1, 잔디 정지·재출발 1)·통과 1198/1200(추천 16/1200·1184/1200, 잔디 정지·재출발 16).
+  - 종합 v14f **184/184**, 걸음 품질 **9/9 OK**(추천 8/9).
+  - 허용 범위 42조건×50회(`configs/m3_e2e_v14_envelope.json`, 필터 없음): 넘어짐 합계 **557 → 283**, 기준 통과 1197 → 1484. 백래시 1.25° 30→0, 1.5° 49→0, 2° 50→0 / 영점 1° 7→0, 2° 27→9 / IMU 장착 4° 22→8 / 바이어스 1°/s 8→1 / 패킷 3·5 % 3·5→0 / 힘 80 % 43→0 / 지연 12·16·18 ms 0·1·10 → 0·0·10(같음). 나빠진 곳: 밀기 6 N 21→23(비슷), 5 N 10→4는 개선, 디딤발 오판 2 %(필터 없음) 22→27(필터를 켠 운용 설정에서는 경로 250k 기준 동일).
+  → **모든 핵심 화면에서 추천 이상**. 추천 정책 교체·번들 재생성은 사용자 확인 후 진행(추천 파일은 그대로 둠).
+- 주의: zsh에서 `$W`처럼 여러 단어를 담은 변수는 나뉘지 않음(인자 오류로 한 번 실패). `m3_reliability.py --checks`에 `report`와 개별 조건을 섞으면 오류 → 따로 실행. `cycle_env_delay20`은 지원하지 않는 프로필(이전 결과의 0/0도 같은 이유).
+
+### 2026-12-26 Claude — 추천 정책 교체(사용자 승인): v15s2
+- 새 추천 정책 폴더 `myeongyul_runs/m3_e2e_v15s2_rec/`: `checkpoints/recommended.pt`(= `m3_e2e_v15s2_delay_ft/M3_E2E/snapshots/transitions_000500000.pt`), `recommended_actor.jit`, `README.md`(계보). 이전 추천 정책 파일(`m3_e2e_v13e_avg`)은 그대로 둠.
+- 번들 `myeongyul_runs/m3_e2e_v15s2_rec/deploy_bundle_v14f/`:
+  `python -B tools/export_deploy.py --work myeongyul_runs/m3_e2e_v13c_terrain_ft --config configs/m3_e2e_v14f_eval.json --checkpoint myeongyul_runs/m3_e2e_v15s2_rec/checkpoints/recommended.pt --out myeongyul_runs/m3_e2e_v15s2_rec/deploy_bundle_v14f`
+  `python -B tools/check_deploy.py --work myeongyul_runs/m3_e2e_v13c_terrain_ft --config configs/m3_e2e_v14_envelope_cf3.json --checkpoint myeongyul_runs/m3_e2e_v15s2_rec/checkpoints/recommended.pt --bundle myeongyul_runs/m3_e2e_v15s2_rec/deploy_bundle_v14f --cases cycle:nominal,cycle:drop,cycle:env_contact01 --seeds 4 --torch-policy` → **12/12 결과 일치, 행동·추정기 차이 0**.
+- 디딤발 오판(필터 켬, `configs/m3_e2e_v14_envelope_cf3.json`, 50회): 0.5·1·2·5 % 넘어짐 0·1·1·21(이전 정책 0·1·1·26). 출력 `myeongyul_runs/m3_e2e_v15s2_rec/envelope_cf3_contact/`.
+- 영상 14개 `myeongyul_runs/m3_e2e_v15s2_rec/videos_recommended_v14f/`(이전과 같은 목록·설정, 스크립트 `/private/tmp/claude-501/s/481090959724/scratchpad/rec_v15s2.sh`): **모두 8/8 통과**(이전 정책은 cycle_contact01 7/8).
+- 문서 갱신: `README.md`(추천 정책 행), `AGENTS.md`, `docs/HW_ENVELOPE.md`(맨 위에 새 정책 기준 허용치 표 — 백래시 1° → 1.5°, IMU 장착 1° → 2°, 지연 10 → 12 ms, 무작위 손실 1 → 3 %; 이전 표는 아래에 보존; 점검 목록 갱신), `docs/FIELD_TEST.md`(번들 명령·경로), `docs/M3_E2E.md`(v15 절 메모).
+
+### 2026-12-26 Claude — 새 추천 정책도 설정 하나로(v16, 사용자 요청)
+- `configs/m3_e2e_v16_full.json`(생성 스크립트 `/private/tmp/claude-501/s/481090959724/scratchpad/v16/make_v16.py`) = `configs/m3_e2e_v15_full_seed2.json` + 재시작 단계 2개: `p9_path`(= `configs/m3_e2e_v15s2_path_ft.json` robust, 250k, `init_mix` = v15 최종 평균 [[p8_v13c@start, 0.6], [p8_v13c, 0.4]]), `p10_delay`(= `configs/m3_e2e_v15s2_delay_ft.json` robust, 500k, p9 끝에서 시작). 최상위 `final_mix` [[p10_delay, 1.0]] → `checkpoints/final.pt`, `final_actor.jit` = p10 끝.
+- 코드(백업 `myeongyul_runs/code_snapshot_before_v16_full/tools/m3_e2e.py`): `validate_config`의 단계 프로필 검사를 첫 실행 구간 단계에만 적용(뒤 구간은 `validate_phases`가 그 구간 실행 설정으로 검사 — p10의 `extra_profiles` delay12·delay14는 그 구간 run에만 있음). 기존 설정 검증 결과 같음, 알 수 없는 프로필·run에서 extra_profiles를 뺀 경우는 여전히 거절.
+- p9·p10 구간 실행 설정(`run_config`) = 원래 미세 조정 설정(최상위·단계 모두 차이 없음).
+- 뒷부분 시험 진행: init_mix를 뺀 사본으로 `--init myeongyul_runs/m3_e2e_v15_full_seed2/M3_E2E/checkpoints/final.pt --stage p9_path` → final.pt를 추천 정책과 비교.
+- 뒷부분 시험 통과: p9 250k → 재시작 → p10 500k → final_mix, **final.pt = 추천 정책 `m3_e2e_v15s2_rec` recommended.pt(차이 0.0)**.
+- 전체 학습 시작(약 2시간 반 예상):
+  `/opt/anaconda3/envs/myeongyul/bin/python -B tools/m3_e2e.py --work myeongyul_runs/m3_e2e_v16_full --config configs/m3_e2e_v16_full.json train --transitions 25000000 --no-video`
+  기대: 18.0M에 p9, 18.25M에 p10, 18.75M 종료 → `checkpoints/final.pt` = 추천 정책(차이 0).
+- 전체회의(2026-12-26 22:30)용 정리 문서 작성(사용자 요청): Claude Docs 「M3 보행 강화학습 진행 정리 (전체회의용)」 https://claude.ai/artifact/9jmpb11qekf6L8QZ3TdMnm (한눈에 보기, 요청 3가지 대비, 진행 경과, 현재 정책 성능, 하드웨어 조건, 재현성, 남은 과제, 용어·파일 위치). v16 전체 학습 확인 결과가 나오면 재현성 절 5번 갱신 필요.
+- `docs/HW_ENVELOPE.md` 새 정책 표의 밀기 단위 오기 수정("4 N·s" → "4 N(0.4 N·s), 0.1 s 동안").
+- 전체회의용 진행 상황을 사용자 Google 문서 「12.26(토)」(https://docs.google.com/document/d/1KOeka3kDSlzLjgtL6U5WG0dtsrQGPd55cxeqTPzgLqU/edit)에 작성(사용자 요청: 내부 버전 이름·파일 경로 없이). Discord_Archive(Drive, 읽기만) 확인 내용: 12/21 강화학습팀 과제 3가지, 옷 끼임 우려(12/23), 음성팀 Speech-to-Action "제자리 돌기"(정책은 직진 속도·정지만 지원 → 명령 형식 요청), 기계팀 허용 범위 조사 예정(12/23). 문서 구성: 요약, 과제별 진행 표, 성능 표(12/23 정책 대비), 주요 진행, 협조 요청(허용치 표, 제어 보드 연동, 동작 명령, 옷), 남은 과제.
+  - 회의 문서에 향후 일정 추가: 12/29(화) 부팀장과 향후 계획 수립, 1월 초중순 강화학습팀 전체 회의(사용자 요청).
+- **v16 전체 학습 완료(2026-12-26 12:24, 2시간 25분)**: `myeongyul_runs/m3_e2e_v16_full/M3_E2E/checkpoints/final.pt`(+`final_actor.jit`) = 추천 정책 `myeongyul_runs/m3_e2e_v15s2_rec/checkpoints/recommended.pt`, **actor·critic 최대 차이 0.0**. 단계: 걸음 단계 gate 통과 → robust → 10.0M p2 … 17.5M p8 → 18.0M p9_path → 18.25M p10_delay → 18.75M 종료. 마지막 gate 158/160(0.25~0.40 모두 8/8). → **현재 추천 정책을 설정 하나·명령 하나로 처음부터 재현 가능**:
+  `/opt/anaconda3/envs/myeongyul/bin/python -B tools/m3_e2e.py --work <새 폴더> --config configs/m3_e2e_v16_full.json train --transitions 25000000 --no-video`
+- README 갱신(GitHub 업데이트 준비, 사용자 요청): 1절 현재 상태(2026-12-26: 추천 정책 v15s2, 설정 하나로 재현 `configs/m3_e2e_v16_full.json`, 성능, 하드웨어 허용 범위, 실기 준비, 시스템 옵션 5종, 알려진 한계), 2절 빠른 시작(재현 명령, `m3_reliability`·번들 명령, 단일 실행 계보 키 설명), 3절 저장소 구조(새 도구·문서), 5절 버전 이력(v13~v16), 7절 계보. 이전 README 사본 `/private/tmp/claude-501/s/481090959724/scratchpad/README_before_20261226.md`. 커밋은 하지 않음(사용자가 직접).

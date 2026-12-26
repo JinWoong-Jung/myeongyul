@@ -303,7 +303,64 @@ def criteria_rank(summary):
     return summary["passed"], float(satisfied), gait_rank(summary)[1], -float(cost)
 
 
-def video(target, out):
+# Video-only floor look per ground surface (the physics model is not changed):
+# (checker colour 1, checker colour 2, label). Other profiles use the default floor.
+FLOOR_LOOK = {
+    "nominal": ((0.58, 0.62, 0.68), (0.50, 0.54, 0.60), "default floor"),
+    "wood": ((0.72, 0.52, 0.32), (0.62, 0.43, 0.25), "wood"),
+    "marble": ((1.0, 1.0, 0.98), (0.90, 0.88, 0.84), "marble"),
+    "grass": ((0.42, 0.66, 0.30), (0.35, 0.57, 0.24), "grass"),
+    "grass_rough": ((0.38, 0.58, 0.26), (0.30, 0.48, 0.20), "rough grass"),
+    "slippery": ((0.78, 0.88, 0.95), (0.68, 0.80, 0.90), "slippery floor"),
+}
+
+
+def video_model(target, profile, arm_mass=None):
+    """Render copy of the M3 model: bright sky, large floor with a 0.25 m checker whose
+    colour shows the ground surface of the trial."""
+    import mujoco
+
+    spec = mujoco.MjSpec.from_file(str(Path(target) / "Models/M3.xml"))
+    if isinstance(arm_mass, str):
+        from simulator.m3_env import apply_arm_cad
+
+        apply_arm_cad(spec, arm_mass)  # v14 CAD arm case name ("A", "B", "low", "high")
+    elif arm_mass:
+        from simulator.m3_env import apply_arm_model
+
+        apply_arm_model(spec, arm_mass)
+    sky = spec.add_texture()
+    sky.name, sky.type = "video_sky", mujoco.mjtTexture.mjTEXTURE_SKYBOX
+    sky.builtin = mujoco.mjtBuiltin.mjBUILTIN_GRADIENT
+    sky.rgb1, sky.rgb2 = [0.93, 0.96, 1.0], [0.72, 0.83, 0.95]
+    sky.width = sky.height = 256
+    rgb1, rgb2, label = FLOOR_LOOK.get(profile, FLOOR_LOOK["nominal"])
+    grid = spec.add_texture()
+    grid.name, grid.type = "video_floor", mujoco.mjtTexture.mjTEXTURE_2D
+    grid.builtin = mujoco.mjtBuiltin.mjBUILTIN_CHECKER
+    grid.rgb1, grid.rgb2 = list(rgb1), list(rgb2)
+    grid.width = grid.height = 64
+    mat = spec.add_material()
+    mat.name = "video_floor"
+    textures = list(mat.textures)
+    textures[mujoco.mjtTextureRole.mjTEXROLE_RGB] = "video_floor"
+    mat.textures = textures
+    mat.texrepeat, mat.texuniform = [2, 2], True  # one checker square = 0.25 m
+    mat.reflectance = 0.0
+    mat.emission = 0.3
+    for g in spec.geoms:
+        if g.name == "floor":
+            g.material, g.size = "video_floor", [30, 30, 0.1]
+            g.rgba = [1, 1, 1, 1]
+    m = spec.compile()
+    m.vis.headlight.ambient[:] = 0.45
+    m.vis.headlight.diffuse[:] = 0.65
+    m.vis.headlight.specular[:] = 0.1
+    m.vis.map.zfar = 60
+    return m, label
+
+
+def video(target, out, arm_mass=None):
     """Render native meshes when an offscreen context is available; otherwise rasterize the same model geometry on the CPU."""
     import mujoco
     from PIL import Image, ImageDraw, ImageFont
@@ -311,7 +368,7 @@ def video(target, out):
     out = Path(out)
     rows = json.loads((out / "summary.json").read_text())["rows"][:2]
     traces = [dict(np.load(out / "traces" / f"{row['id']}.npz")) for row in rows]
-    m = mujoco.MjModel.from_xml_path(str(Path(target) / "Models/M3.xml"))
+    m, floor_label = video_model(target, rows[0].get("profile", "nominal"), arm_mass)
     d = mujoco.MjData(m)
     font = ImageFont.load_default(size=18)
     renderer = None
@@ -389,7 +446,7 @@ def video(target, out):
                 status = "ended" if j >= len(z["pose"]) else "running"
                 draw.text(
                     (i * 640 + 20, 8),
-                    f"M3 PPO | trial {i+1} | {k*.02:.2f}s | {status}",
+                    f"M3 PPO | trial {i+1} | {k*.02:.2f}s | {status} | {floor_label}",
                     font=font,
                     fill="#142c42",
                 )

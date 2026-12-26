@@ -46,7 +46,10 @@ python -B tools/m3_report.py --work myeongyul_runs/<run> --config configs/m3_e2e
 - 속도 명령은 시뮬레이션과 같은 모양으로 준다. 출발은 0.96 s smoothstep으로 목표 속도까지 올리고, 정지는 1.35 s smoothstep으로 0까지 내린다.
 - 팔은 보행 정책과 별개인 컨트롤러가 움직인다. 정책은 팔 상태를 입력으로 받지 않는다.
 - 센서 패킷이 두 번 연속 끊기면 상태 추정기가 fault(status 5)로 정책을 영구 정지한다(시뮬레이션 1 % 손실에서 8회 중 2회). 패킷이 다시 0.1 s 연속 들어오면 fault를 풀고 재개하는 복구(`fault_recovery_steps` 5)로 시뮬레이션 8/8이 된다. 무른 잔디에서 재출발할 때 추정기의 미끄러짐 감지가 오경보로 fault를 걸기도 한다(시뮬레이션 잔디 정지·재출발 8회 중 4회, 같은 복구로 8/8). 실기에 넣을지는 안전 설계로 결정한다.
+- 복구 가능한 고장(fault) 0.1 s 동안에는 관절 목표를 기본 자세로 보내지 말고 **직전 명령을 유지**해야 한다(`fault_hold_action`). 걷는 중 0.1 s 동안 기본 자세로 당겨지면 넘어질 수 있다(시뮬레이션 1 % 패킷 손실 정지·재출발 200회 중 넘어짐 7 → 2).
 - 자이로 yaw 바이어스는 **정책을 켜기 전, 부팅 후 로봇이 가만히 있는 동안**(약 2 s 평균) 보정해야 한다. 시뮬레이션에서 이 부팅 보정(`gyro_boot_calibration`)을 넣으면 bias 프로필이 0/8 → 8/8이 된다. 보행 중 정지 구간에서 보정하면 정책이 서 있는 동안 방향을 맞추려 제자리 회전을 해서 그 회전이 바이어스로 잘못 학습된다(시뮬레이션에서 확인). 바이어스 0.15°/s가 남아 있으면 36 s 동안 방향이 약 5° 틀어지고 횡이탈이 수십 cm까지 커진다(시뮬레이션 bias 프로필).
+
+- 모터 전원은 12 V로 안정화한다(DC-DC). 시뮬레이션(11.0 V 가정)에서 추천 정책은 모터 힘 85 %부터 포화로 정지·재출발 기준을 못 넘고 80 %에서 75 %가 넘어졌지만, 12 V 공급에서는 힘 80 %까지 넘어짐이 없었다. 실기 서보 토크가 사양의 85 % 이상인지 확인하고, 포화가 가장 큰 무릎(XM430)·고관절 roll(XC430)·허리 yaw(XL430)의 온도를 기록한다.
 
 ## 4. 실험 절차
 
@@ -81,3 +84,36 @@ python -B tools/m3_report.py --work myeongyul_runs/<run> --config configs/m3_e2e
 | 걸음 | 영상에서 종종걸음, 다리 끌기, 다리 오므림, 한쪽으로 쏠림이 없음 |
 
 시뮬레이션과 실기 결과가 크게 다르면 보정값(1절)부터 다시 확인한다.
+
+## 6. 배포 번들 (실기 탑재용, 2026-12-23)
+
+로봇에는 torch와 MuJoCo 없이 numpy와 scipy만으로 정책을 돌리는 번들을 올린다.
+
+```bash
+# 번들 만들기 (추천 정책, 2026-12-26 v15s2로 교체)
+python -B tools/export_deploy.py --work myeongyul_runs/m3_e2e_v13c_terrain_ft \
+  --config configs/m3_e2e_v14f_eval.json \
+  --checkpoint myeongyul_runs/m3_e2e_v15s2_rec/checkpoints/recommended.pt \
+  --out myeongyul_runs/m3_e2e_v15s2_rec/deploy_bundle_v14f
+# 번들이 시뮬레이션 제어기와 같은지 폐루프 확인
+python -B tools/check_deploy.py --work myeongyul_runs/m3_e2e_v13c_terrain_ft \
+  --config configs/m3_e2e_v14_envelope_cf3.json \
+  --checkpoint myeongyul_runs/m3_e2e_v15s2_rec/checkpoints/recommended.pt \
+  --bundle myeongyul_runs/m3_e2e_v15s2_rec/deploy_bundle_v14f --cases cycle:nominal,cycle:drop,cycle:env_contact01 --seeds 4 --torch-policy
+```
+
+- **현재 번들(2026-12-26)**: `myeongyul_runs/m3_e2e_v15s2_rec/deploy_bundle_v14f/`(새 추천 정책 v15s2, 시스템 옵션은 이전 v14f 번들과 같음). `check_deploy --torch-policy` cycle:nominal·drop·env_contact01 각 4시드 12/12 결과 일치, 행동·추정기 차이 0. 이전 정책 번들 `myeongyul_runs/m3_e2e_v13e_avg/deploy_bundle_v14f/`는 비교용으로 남겨 둠. 하드웨어 허용 범위는 새 정책 기준으로 `docs/HW_ENVELOPE.md` 맨 위 표.
+- 번들 내용: `policy.npz`(정책 가중치), `deploy.json`(기본 자세, 행동 스케일, 안전 옵션, 관절 순서), `M3.json`, `estimator/`(상태 추정기), `m3_runtime.py`.
+- 펌웨어 루프(50 Hz): 서보와 IMU에서 `estimator/sensor_interface.py`의 `Packet`(n = 1)을 만들고 `targets, info = runtime.step(packet)`을 호출한 뒤, `targets`(13개 관절 목표각, rad, `deploy.json`의 관절 순서)를 서보로 보낸다.
+- 정책 시작 전 로봇이 가만히 서 있는 동안 약 2 s의 자이로 샘플로 `runtime.boot_calibrate(samples)`를 호출한다.
+- 속도 명령은 `runtime.start(0.35)`, `runtime.stop()`, `runtime.set_goal(v)`로 준다. 출발 0.96 s, 정지 1.35 s smoothstep은 런타임이 만든다.
+- **패킷 누락 처리(2026-12-24 추가, `missing_extrapolate`)**: 관절 패킷이 안 들어온 틱에 펌웨어는 마지막으로 받은 q, dq를 그대로 넣고 `missing = True`로 표시해 `runtime.step`에 넘긴다. 런타임이 관절각을 한 틱 앞으로 예측(q + dq·0.02)해 추정기에 넣는다. 정지할 때 마지막 걸음 착지 순간(감속 시작 0.73 s 뒤) 패킷 하나가 빠지면 발이 앞뒤로 엇갈린 채 멈추고 다음 재출발에서 넘어졌다(강제 손실 시험 5개 시드 중 4개). 예측을 넣으면 정지·재출발 200회 넘어짐이 손실률 0.2 % 3 → 0, 0.5 % 2 → 0, 1 % 5 → 1, 2 % 11 → 2. 이전 번들 `deploy_bundle/`에는 이 처리가 없다(새 번들 `deploy_bundle_v13f/` 사용).
+- **통신 요구 사양(연속 손실, 2026-12-24 시뮬레이션)**: 걷기·정지·재출발 36 s 동안 연속 손실 묶음을 6번 넣었을 때(추천 정책, `missing_extrapolate` 켬, 60회) 넘어짐: 1개 연속 1/60, 3개(60 ms) 10/60, 5개(100 ms) 51/60, 8개(160 ms) 60/60. 연속 손실 동안 정책이 예측 관절각으로 계속 행동하게 해도 3개 13/60, 5개 46/60으로 거의 같다. → **관절 패킷이 2개(40 ms) 넘게 연속으로 빠지지 않아야 한다.** 실기 첫 시험 전에 서보 버스의 연속 손실 길이 분포를 기록·확인한다(필요하면 유선·버스 속도·패킷 크기 조정). 연속 손실이 실제로 잦다면 그때 연속 손실을 넣은 학습을 검토한다.
+- **디딤발 판단 필터(2026-12-25 추가, `contact_filter` 3)**: 런타임이 추정기의 디딤발 판단을 최근 3틱 중앙값으로 쓴다(번들 `estimator/contact_filter.py`, `deploy.json` `contact_filter`). 한 틱짜리 오판을 무시해 디딤발 오판 틱당 0.5·1·2 %에서 정지·재출발 넘어짐 7·10·22/50 → 0·1·1/50, 정상 조건은 그대로(25조건 × 16회 1/400, 6조건 × 200회 16/1200 vs 필터 없음 14/1200). 펌웨어는 별도 작업 없이 번들 런타임을 쓰면 된다. 번들 `deploy_bundle_v14f/`는 `check_deploy --torch-policy` cycle:nominal·drop·env_contact01 각 4시드 12/12 비트 일치(대조: 필터 없는 v13f 번들은 0.12 s에 갈라짐). 이전 번들 `deploy_bundle_v13f/`는 필터 없음.
+- **실기 로그 점검 도구 `tools/field_log_check.py`**: 펌웨어가 틱마다 `runtime.step`에 넘긴 Packet(q, dq, gyro, accel, missing, 선택 flip·joint_age·imu_age·status·gyro_offset)을 `numpy.savez`로 저장하면, 손실률·연속 손실 길이 분포·2틱 초과 연속 손실 수·번들 추정기 재생 상태(0~5)·안전 정지 틱·기록된 상태와의 일치를 보고하고 PASS/CHECK 판정. 서보 버스 연결 시험(로봇을 매단 채)부터 이 로그를 남긴다.
+  `python -B tools/field_log_check.py --bundle myeongyul_runs/m3_e2e_v15s2_rec/deploy_bundle_v14f --log field_logs/run01.npz --boot-ticks 100 --out field_logs/run01.md`
+- 계산량: numpy 정책은 틱당 약 19만 곱셈-덧셈(Mac에서 47 µs)으로 20 ms 주기 안에 충분히 들어간다(로봇 컴퓨터에서 추정기 포함 시간을 한 번 측정할 것).
+- 고장 복구(0.1 s), 고장 중 직전 명령 유지, 패킷 누락 시 직전 명령 유지가 런타임에 들어 있다. `info["safe_stop"]`이 참이면(고장이 0.2 s 넘게 지속) 안전 설계에 따라 정지한다.
+- 검증: torch 정책을 넣은 런타임은 시뮬레이션 제어기와 행동·추정 상태가 비트 단위로 같다(정지·재출발 패킷 손실·잔디·기본, 8/8). numpy 정책은 torch와 3e-7 이내로 같다(보행이 카오스라 수 초 뒤 궤적은 갈라지지만 결과 분포는 같다).
+- macOS numpy(Accelerate)의 float32 행렬곱이 내는 "divide by zero" 경고는 값에 영향이 없다.
+
